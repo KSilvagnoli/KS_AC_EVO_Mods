@@ -7,12 +7,14 @@ once per telemetry frame.
 
 from __future__ import annotations
 
+import asyncio
 from typing import TYPE_CHECKING, Any
 
 from backend.career import CareerEngine
 from backend.cargo import CargoEngine
 from backend.hotkeys import play_cash_sound, play_payout_sound, play_prompt_sound, play_radar_warn_sound
 from backend.money import MoneyEngine
+from backend.real_weight import RealWeight
 from backend.special_jobs import SpecialJobs, SpecialJobsApi
 from backend.workshop import Workshop
 from backend.ws_server import HttpRequest
@@ -25,6 +27,7 @@ class CareerApi(SpecialJobsApi):
     career: CareerEngine
     workshop: Workshop
     cargo: CargoEngine
+    real_weight: RealWeight
     money: MoneyEngine
 
     def _career_setup(self: EifelCompanionApp) -> None:
@@ -34,6 +37,7 @@ class CareerApi(SpecialJobsApi):
         self.career.workshop = self.workshop
         self.cargo = CargoEngine(self.db, self.garage, self.career)
         self.economy.load_fuel = self.cargo
+        self.real_weight = self.cargo.real = RealWeight(self.cargo)
         self.money = MoneyEngine(self.db, self.garage, self.career)
         self.money.on_job = lambda: bool(self.contracts.active or self.messages.active_quest)
         self.economy.insurance = self.money
@@ -114,8 +118,11 @@ class CareerApi(SpecialJobsApi):
             changed = True
         if (changed or workshop_changed) and not events and not bill:
             await self._career_broadcast()
-        if self.cargo.update(frame):
+        cargo_changed = self.cargo.update(frame)
+        if self.real_weight.update(frame, now) or cargo_changed:
             await self._cargo_broadcast()
+        if self.real_weight.due(now):
+            asyncio.create_task(asyncio.to_thread(self.real_weight.send))
 
     async def _cargo_broadcast(self: EifelCompanionApp) -> None:
         await self.server.broadcast_json(

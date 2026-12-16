@@ -404,6 +404,7 @@ export function createCareer({ state, carPictures, apiReq, showNotif, formatEur,
     ["parts_billing", "Pay for New Parts"],
     ["cargo_space", "Cargo Space"],
     ["load_fuel", "Loads Use More Gas"],
+    ["real_weight", "Real Weight", "Single player only. Needs the KS Weight app in the game."],
     ["car_pictures", "Car Pictures"],
     ["car_view", "3D Car in the Shop"],
     ["running_costs", "Insurance & Garage Rent"],
@@ -416,7 +417,7 @@ export function createCareer({ state, carPictures, apiReq, showNotif, formatEur,
     const host = document.getElementById("set-career");
     if (!host || !data().config) return;
     host.innerHTML = "";
-    for (const [key, label] of SETTINGS) {
+    for (const [key, label, note] of SETTINGS) {
       const on = Boolean(data().config[key]);
       const row = make("button", "set-row nav-item");
       row.type = "button";
@@ -426,6 +427,7 @@ export function createCareer({ state, carPictures, apiReq, showNotif, formatEur,
         renderSettings();
       });
       host.append(row);
+      if (note) host.append(make("p", "set-note", note));
     }
   }
 

@@ -32,26 +32,29 @@ class GameLog:
         self._at = 0
         self._lists: dict[str, dict[int, list[Any]]] = {}
 
-    def read(self) -> tuple[dict[str, list[Any]], dict[str, dict[str, float]]]:
-        """(complete parts lists by car folder, power and weight by car folder)"""
+    def _new_lines(self) -> bytes:
+        """Whole lines added since the last call."""
         try:
             newest = max(self.folder.glob("log-*.txt"), key=lambda p: p.name, default=None)
             if newest is None:
-                return {}, {}
+                return b""
             if newest != self._path:
                 self._path, self._at, self._lists = newest, 0, {}
             size = newest.stat().st_size
             if size <= self._at:
-                return {}, {}
+                return b""
             with open(newest, "rb") as log:
                 log.seek(max(self._at, size - MAX_READ))
                 data = log.read()
         except OSError:
-            return {}, {}
+            return b""
         end = data.rfind(b"\n") + 1  # keep a half-written last line for the next time
         self._at = size - (len(data) - end)
-        data = data[:end]
+        return data[:end]
 
+    def read(self) -> tuple[dict[str, list[Any]], dict[str, dict[str, float]]]:
+        """(complete parts lists by car folder, power and weight by car folder)"""
+        data = self._new_lines()
         lists = {}
         for raw in PARTS_LINE.findall(data):
             try:

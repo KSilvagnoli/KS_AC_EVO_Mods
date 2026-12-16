@@ -8,14 +8,15 @@ Working folder: `EifelRP_MyChanges`. The live `EifelRP` folder only changes when
 |---|---|---|
 | 1 | **Named car builds.** Save the parts, wheels and paint on a car under a name, and see what differs from the car now. | Built, try it |
 | 2 | **Fit a build in one press** inside EVO's paint shop. | **Works in the game** (2026-12-16, MX-5): a saved build went on in one press and stayed after Apply. Other cars not tried yet |
-| 3 | **Parts shop at the map's garages.** Real parts for each car. Each garage has a specialty at 15% off. Parts fitted without buying show up as a bill. | Built, needs 2 installed |
+| 3 | **Parts shop at the map's garages.** Real parts for each car. Each garage has a specialty at 15% off. Parts fitted without buying show up as a bill. | Built, try it. The part list from the paint shop app came through in the game on 2026-12-16; buying a part not tried yet |
 | 20 | **Car pictures.** Each car has a picture in the app, and the parts you pick show up on it while you modify it. | Built, try it. Looked at in a browser, not yet in the in-game phone |
-| 21 | **Use your real phone.** Open EifelRP on your own phone: take jobs, set routes and do everything else there, and see it in the game. Off until you switch it on in Settings; how to try it: `research/real_phone.md`. | Built, needs its first test on a real phone and in the game |
+| 21 | **Use your real phone.** Open EifelRP on your own phone: take jobs, set routes and do everything else there, and see it in the game. Off until you switch it on in Settings; how to try it: `research/real_phone.md`. | Built. **A real Android phone paired and connected** on 2026-12-16. Not confirmed yet: a job or route from the phone showing up in the game |
+| 22 | **Tips on everything.** A short plain-English explanation of what each button, switch and number does. | Building |
 | 4 | **Customize from the free roam garage**, without going back to the menus. | Not possible in 0.10.1. Tested in the game on 2026-12-16: no answer in the garage or while driving. Changing to another saved car works (`research/free_roam_customizing.md`) |
-| 5 | **Real weight.** Cargo and passengers make the car heavier in the physics. | Building. **Proven in the game** on 2026-12-16, single player only, up to 100 kg: asking for 80 kg made the car about 75 kg heavier on the scale (`research/real_weight.md`) |
+| 5 | **Real weight.** Cargo and passengers make the car heavier in the physics. | Built, try it. Single player only, up to 100 kg. **Checked in the game** on 2026-12-16 with a test button in the garage: asking for 80 kg made the car about 75 kg heavier, and it came off again. The real app sent 1 kg and took it off again from the driving page the same day. **Not checked yet:** a heavy load with the real app, and the garage with a load (`research/real_weight.md`) |
 | 6 | **Loads use more gas.** The extra gas for the weight on board is its own line on the next pump bill. | Built, try it. The real tank depends on 5 |
 | 7 | **Cargo space.** Each car has seat, back seat and trunk room. The load is placed by size, and big jobs need a bigger car. | Built, try it |
-| 8 | **Cargo you can see** on the seat, in the back or in the trunk. | Looks possible, offline only, by swapping between two saved cars at a garage. Test box ready, not tried in the game (`research/cargo_visible.md`) |
+| 8 | **Cargo you can see** on the seat, in the back or in the trunk. | Offline only, by swapping between saved cars at a garage. **The test box works in the game** on 2026-12-16: it was in the MX-5's parts list and on the passenger seat. Building now: simple objects for each kind of cargo, tied to the job and to the real weight (5). Not tried yet: driving with it and swapping saved cars (`research/cargo_visible.md`) |
 | 9 | **License points that matter.** 8 points suspends rides and NurbTaxi. Clean miles or a course clear them. | Built, try it |
 | 10 | **Wear and servicing.** Oil, tires and brakes wear per car. | Built, try it |
 | 11 | **Used car market** with hidden faults, inspections and haggling. | Built, try it |
@@ -28,7 +29,7 @@ Working folder: `EifelRP_MyChanges`. The live `EifelRP` folder only changes when
 | 18 | **Car loans.** Finance a dealer car: 30% or more down, 8, 16 or 24 instalments, early payoff. | Built, try it |
 | 19 | **Your own company.** Hire drivers who earn while you drive. | Planned |
 
-"Built" means it passed tests outside the game. Nothing here has run in the game yet.
+"Built" means it passed tests outside the game. The State column says what was also tried in the game.
 
 ## Rules for every feature
 

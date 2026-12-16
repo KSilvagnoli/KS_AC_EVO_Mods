@@ -1603,6 +1603,7 @@ class EifelCompanionApp(CareerApi, PhoneLinkApi):
                 tasks.append(hotkey_task)
             await asyncio.gather(*tasks, return_exceptions=True)
             await asyncio.to_thread(self.ingame_nav.close)
+            await asyncio.to_thread(self.real_weight.close)
             await self.server.stop()
             self.reader.close()
             self.db.close()

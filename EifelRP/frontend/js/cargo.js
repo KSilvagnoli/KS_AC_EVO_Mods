@@ -32,6 +32,7 @@ export function spaceLine(space) {
   const text = rooms.map((z) => `${z.label} ${z.estimate ? "~" : ""}${fmtSpace(z.liters)}`).join(" · ");
   const el = make("div", "cg-space");
   el.append(make("strong", "", space.name), make("span", "", space.guess ? `${text} (car not in the list, room is a guess)` : text));
+  if (space.weighed) el.append(make("span", "", weighedText(space.weighed)));
   return el;
 }
 
@@ -62,15 +63,47 @@ function carPlan(load, space) {
   return car;
 }
 
+const NO_REAL_WEIGHT = {
+  off: "Real Weight is off in Settings.",
+  online: "No real weight online, only in single player.",
+  no_app: "No real weight: the KS Weight app isn't in the game yet.",
+  borrowed: "No real weight in a customer's car.",
+  idle: "Real weight comes on in single player free roam.",
+};
+
+/** The weight read from the car's wheels in the game, the last time it stood still. */
+function weighedText({ kg, added }) {
+  const more = added == null ? "" : ` (${added < 0 ? "-" : "+"}${fmtMass(Math.abs(added))})`;
+  return `Car weighs ${fmtMass(kg)}${more}`;
+}
+
+/** What the car in the game really carries, or why it carries nothing. */
+function realLine(job) {
+  const real = job?.real_weight;
+  if (!real) return null;
+  if (real.state !== "on") return make("p", "cg-real", NO_REAL_WEIGHT[real.state]);
+  const when = job.stage === "to_pickup" ? " after pickup" : "";
+  const cap = real.capped ? `. The game carries at most ${fmtMass(real.kg)}.` : "";
+  const el = make("p", "cg-real on", `Real weight: +${fmtMass(real.kg)}${when}${cap}`);
+  if (real.weighed !== undefined) {
+    el.append(make("span", "cg-weighed", real.weighed ? weighedText(real.weighed) : "Stop on flat road for 15 seconds to weigh the car."));
+  }
+  return el;
+}
+
 /** Fills the load plan on an active job card. */
 export function renderLoad(hostId, job, space) {
   const host = document.getElementById(hostId);
   if (!host) return;
   const load = job?.load;
-  host.classList.toggle("hidden", !load || !space);
+  const real = realLine(job);
+  host.classList.toggle("hidden", (!load || !space) && !real);
   host.innerHTML = "";
-  if (!load || !space) return;
+  if (load && space) renderPlan(host, job, load, space);
+  if (real) host.append(real);
+}
 
+function renderPlan(host, job, load, space) {
   const head = make("div", "cg-row");
   head.append(make("span", "cg-head", job.stage === "to_pickup" ? "LOAD PLAN" : "ON BOARD"), make("strong", "", fmtMass(load.kg)));
   host.append(head, carPlan(load, space));

@@ -60,3 +60,12 @@
 .cg-fill { position: absolute; left: 0; right: 0; bottom: 0; background: rgba(217, 70, 239, 0.5); }
 .ride-active .cg-fill { background: rgba(217, 119, 6, 0.6); }
 .taxi-active .cg-fill { background: rgba(220, 38, 38, 0.55); }
+.cg-real, .set-note {
+  margin: 0;
+  font-size: calc(9.8px * var(--text-scale, 1));
+  line-height: 1.35;
+  color: var(--muted);
+}
+.cg-real.on { color: #86efac; }
+.cg-weighed { display: block; }
+.set-note { padding: 0 4px; }

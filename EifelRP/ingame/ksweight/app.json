@@ -1,0 +1,6 @@
+{
+  "version": "1.0.0",
+  "title": "KS Weight",
+  "pages": ["hud.html", "ingame.html", "menu.html", "singleplayer.html", "multiplayer.html", "intro.html"],
+  "scripts": ["ksweight.js"]
+}

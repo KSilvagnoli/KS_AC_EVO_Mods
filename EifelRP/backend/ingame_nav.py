@@ -27,20 +27,23 @@ MAX_TRIES = 40
 game_writes = True  # demo mode turns this off, so a preview never reaches a running game
 
 
-def write_for_game(path: Path, message: dict[str, Any]) -> bool:
-    """Put `message` in a file the game's UI re-reads, only at a moment when it isn't reading."""
+def write_for_game(path: Path, message: dict[str, Any], size: int = FILE_SIZE) -> bool:
+    """Put `message` in a file the game's UI re-reads, only at a moment when it isn't reading.
+
+    `size` has to stay the same for a file, whatever is in it.
+    """
     if not game_writes:
         return False
     data = json.dumps(message).encode("ascii")
-    if len(data) > FILE_SIZE:
+    if len(data) > size:
         raise ValueError("Too much data for the in-game file.")
-    data = data.ljust(FILE_SIZE, b" ")
+    data = data.ljust(size, b" ")
     for _ in range(MAX_TRIES):
         _wait_for_write_window()
         try:
             with open(path, "r+b" if path.is_file() else "wb", buffering=0) as out:
                 out.write(data)
-                out.truncate(FILE_SIZE)
+                out.truncate(size)
             return True
         except OSError:
             time.sleep(0.05)

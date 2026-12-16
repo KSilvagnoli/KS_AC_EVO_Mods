@@ -10,6 +10,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 Versions 0.3.0 and up are Kevin's extended version. They start from the original EifelRP 0.2.0 by stralec. All of them were built on one day, so the dates are the same; the order is what counts. "Not tried in the game yet" is the state when 0.15 was made.
 
+## [0.7.0] - 2026-12-16
+
+### Added
+- Real weight: in single player free roam, cargo and passengers make the car heavier, up to 100 kg. Needs the KS Weight in-game app (in `ingame/`, not installed).
+- The phone shows what the car weighs, read from its wheels at every stop.
+
 ## [0.6.0] - 2026-12-16
 
 ### Added

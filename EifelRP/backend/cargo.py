@@ -262,6 +262,7 @@ class CargoEngine:
         self.garage = garage
         self.career = career  # its `config` holds both switches
         self.jobs: Any = None  # the ContractEngine, set by attach()
+        self.real: Any = None  # RealWeight, set by the app: puts the load on the car in the game
         saved = db.get_meta_json("cargo_state") or {}
         self.last_car: str | None = saved.get("car")
         self.fuel: dict[str, float] = {str(k): float(v) for k, v in (saved.get("fuel") or {}).items()}
@@ -362,6 +363,8 @@ class CargoEngine:
     def view(self, job: dict[str, Any]) -> dict[str, Any]:
         """The job as the phone sees it, with its load plan for the current car."""
         out = {k: v for k, v in job.items() if k != "cargo_load"}
+        if self.real is not None and "stage" in job and not job.get("car_delivery"):  # accepted, not just offered
+            out["real_weight"] = self.real.view(self.job_kg(job))
         if not self.space_on or job.get("car_delivery"):
             return out
         person = job.get("job_type") in ("passenger", "taxi")
@@ -386,6 +389,7 @@ class CargoEngine:
         return {
             "name": name,
             "guess": car not in _RAW_SPACE,
+            "weighed": self.real.weighed if self.real is not None else None,
             "zones": [
                 {"zone": z, "label": ZONES[z], "liters": room["liters"], "estimate": room["source"] is None}
                 for z, room in car_space(car).items()

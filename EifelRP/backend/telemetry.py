@@ -358,6 +358,7 @@ class ACEvoTelemetryReader:
             car_damage = [round(_read_f32(p_raw, 224 + i * 4), 2) for i in range(5)]
             clutch = _read_f32(p_raw, 364, 0.0)
             max_rpm = _read_i32(p_raw, 588, 0)
+            wheel_load = sum(_read_f32(p_raw, 72 + i * 4, 0.0) for i in range(4))
             ignition_on = bool(_read_i32(p_raw, 772, 0))
             engine_running = bool(_read_i32(p_raw, 780, 0))
 
@@ -381,6 +382,7 @@ class ACEvoTelemetryReader:
             car_damage = list(self._last_damage)
             clutch = 0.0
             max_rpm = 0
+            wheel_load = 0.0
             ignition_on = False
             engine_running = False
 
@@ -428,6 +430,7 @@ class ACEvoTelemetryReader:
                 "acc_g": acc_g,
                 "velocity": velocity,
                 "car_damage": car_damage,
+                "wheel_load": round(wheel_load, 1),  # newtons, all four wheels
                 "ignition_on": ignition_on,
                 "engine_running": engine_running,
             },
