@@ -1,0 +1,447 @@
+/**
+ * EifelOS — Career screens: license card, used car market, and the Shop tab
+ * (servicing, parts fitted in ACE, the parts shop and named builds).
+ * `phone.js` hands over its shared state and helpers and calls the render functions.
+ */
+
+const PART_STATE = { fitted: "Fitted", ordered: "Ordered", owned: "In your garage" };
+
+export function createCareer({ state, apiReq, showNotif, formatEur, fmtKm, fmtMass, unitText, rerenderGarage }) {
+  const view = { carKey: null, shelfOpen: false, armed: null, armTimer: 0, busy: false, buildName: "", carName: null };
+
+  const data = () => state.career || {};
+  const balance = () => Number(state.economy?.wallet?.balance ?? 0);
+
+  // --- Small DOM helpers ---
+  function make(tag, cls, text) {
+    const el = document.createElement(tag);
+    if (cls) el.className = cls;
+    if (text != null) el.textContent = text;
+    return el;
+  }
+
+  function button(label, cls, onClick) {
+    const btn = make("button", `gar-act-btn nav-item ${cls}`, label);
+    btn.type = "button";
+    btn.addEventListener("click", (ev) => {
+      ev.stopPropagation();
+      onClick();
+    });
+    return btn;
+  }
+
+  /** A button that spends money: the first tap asks, the second one does it. */
+  function payButton(key, label, price, onPay, cls = "buy") {
+    const armed = view.armed === key;
+    const short = price - balance();
+    const btn = button(armed ? "Confirm?" : `${label}${price > 0 ? ` ${formatEur(price, 0)}` : ""}`, armed ? "armed" : cls, () => {
+      if (short > 0) {
+        showNotif("Not Enough Money", `You need ${formatEur(short, 0)} more.`, "€", 2800, "warn");
+        return;
+      }
+      clearTimeout(view.armTimer);
+      if (armed || price <= 0) {
+        view.armed = null;
+        onPay();
+        return;
+      }
+      view.armed = key;
+      view.armTimer = setTimeout(() => {
+        view.armed = null;
+        rerender();
+      }, 3500);
+      rerender();
+    });
+    if (short > 0) btn.classList.add("dim");
+    return btn;
+  }
+
+  async function send(path, body, failTitle) {
+    if (view.busy) return null;
+    view.busy = true;
+    try {
+      const res = await apiReq("POST", path, body);
+      if (res.career) state.career = res.career;
+      return res;
+    } catch (err) {
+      showNotif(failTitle, err.message, "!", 4200, "warn");
+      return null;
+    } finally {
+      view.busy = false;
+      rerender();
+    }
+  }
+
+  function rerender() {
+    if (state.screen === "garage") rerenderGarage();
+    if (state.screen === "profile") renderLicense();
+  }
+
+  function bar(left) {
+    const track = make("div", "veh-bar");
+    const fill = make("div", `veh-bar-fill cr-life${left < 10 ? " low" : left < 25 ? " mid" : ""}`);
+    fill.style.width = `${Math.max(2, Math.min(100, left))}%`;
+    track.appendChild(fill);
+    return track;
+  }
+
+  // --- Driver Profile: license ---
+  function renderLicense() {
+    const host = document.getElementById("prof-license");
+    if (!host) return;
+    const lic = data().license;
+    const on = Boolean(lic && data().config?.license);
+    host.classList.toggle("hidden", !on);
+    if (!on) return;
+    host.innerHTML = "";
+    host.classList.toggle("suspended", lic.suspended);
+
+    const top = make("div", "cr-row");
+    top.append(make("strong", "cr-title", lic.suspended ? "License Suspended" : "Driver's License"));
+    top.append(make("span", "cr-mono", `${lic.points} of ${lic.limit} points`));
+    const pips = make("div", "cr-pips");
+    for (let i = 0; i < lic.limit; i += 1) pips.appendChild(make("i", i < lic.points ? "on" : ""));
+
+    let text;
+    if (lic.suspended) {
+      text = `No rides or NurbTaxi for ${fmtKm(lic.suspended_km)} more without a ticket. Courier jobs stay open.`;
+    } else if (lic.points === 0) {
+      text = `Clean. At ${lic.limit} points you lose rides and NurbTaxi for a while.`;
+    } else {
+      text = `Drive ${fmtKm(lic.next_point_km)} without a ticket to clear a point.`;
+    }
+    host.append(top, pips, make("p", "cr-note", text));
+
+    if (lic.points > 0 || lic.suspended) {
+      const foot = make("div", "cr-row");
+      if (!lic.suspended && lic.course_km > 0) {
+        foot.append(make("span", "cr-mono", `Next course in ${fmtKm(lic.course_km)}`));
+      } else {
+        foot.append(make("span", "cr-mono", lic.suspended ? "Course ends it now" : `Course clears ${lic.course_points} points`));
+        foot.append(payButton("course", "Take course", lic.course_eur, () => send("/api/career/course", {}, "Course Failed")));
+      }
+      host.appendChild(foot);
+    }
+  }
+
+  // --- Garage: used cars ---
+  function listingCard(car) {
+    const card = make("div", "gar-card cr-static");
+    const top = make("div", "gar-row-top");
+    const badges = make("div", "gar-badges");
+    badges.append(make("span", `gar-tier-tag ${car.tier}`, `${car.tier_code} ${car.tier_label}`));
+    badges.append(make("span", "gar-mult", `${car.year || ""}${car.power_hp ? ` · ${car.power_hp} hp` : ""}`));
+    top.append(badges, make("span", "gar-price", formatEur(car.ask, 0)));
+    card.append(top, make("div", "gar-name", car.name));
+    card.append(make("div", "gar-stat", `${fmtKm(car.km, 0).replace(/\B(?=(\d{3})+(?!\d))/g, ",")} · ${car.claim} · New ${formatEur(car.new_price, 0)}`));
+    card.append(make("p", "cr-quote", `“${car.blurb}” ${car.seller}`));
+
+    if (car.wear) {
+      card.append(make("div", "gar-stat", car.wear.map((w) => `${w.label} ${w.left}%`).join(" · ")));
+      card.append(
+        car.fault
+          ? make("div", "cr-flag bad", `${car.fault.name} · ${formatEur(car.fault.cost, 0)} to fix`)
+          : make("div", "cr-flag good", "Inspected: no hidden faults")
+      );
+    }
+    if (car.reply) card.append(make("p", "cr-reply", unitText(car.reply)));
+
+    const btns = make("div", "cr-btns");
+    if (!car.agreed) {
+      for (const pct of [5, 10, 20]) {
+        btns.append(
+          button(`-${pct}%`, "sell", async () => {
+            const res = await send(
+              "/api/market/offer",
+              { listing_id: car.id, amount: car.ask * (1 - pct / 100) },
+              "Offer Failed"
+            );
+            if (res?.outcome === "gone") showNotif("No Deal", `${car.seller} sold the ${car.name} to someone else.`, "!", 3400, "warn");
+          })
+        );
+      }
+    }
+    if (!car.inspected) {
+      btns.append(payButton(`look:${car.id}`, "Inspect", car.inspect_eur, () => send("/api/market/inspect", { listing_id: car.id }, "Inspection Failed"), "link"));
+    }
+    btns.append(
+      payButton(`used:${car.id}`, car.agreed ? "Buy" : "Pay", car.ask, async () => {
+        const res = await send("/api/market/buy", { listing_id: car.id }, "Purchase Failed");
+        if (res) state.garageTab = "owned";
+        rerender();
+      })
+    );
+    card.append(btns);
+    return card;
+  }
+
+  function renderMarket(feed) {
+    const market = data().market || {};
+    if (!data().config?.market) {
+      feed.append(make("div", "mini-empty", "The used car market is switched off in Settings."));
+      return;
+    }
+    if (!(state.garage?.owned || []).length) {
+      feed.append(make("div", "mini-empty", "Claim your free starter in My Cars first."));
+      return;
+    }
+    const mins = Math.max(1, Math.ceil(Number(market.left_sec || 0) / 60));
+    feed.append(make("div", "cr-hint", `Make an offer, inspect it, or pay up. New adverts after ${mins} min of driving.`));
+    for (const car of market.listings || []) feed.append(listingCard(car));
+    if (!(market.listings || []).length) feed.append(make("div", "mini-empty", "Everything is sold. New adverts are on the way."));
+  }
+
+  // --- Garage: shop (service, parts, builds) ---
+  /** Career cars first, then cars saved in ACE that are not part of the career. */
+  function shopCars() {
+    const owned = state.garage?.owned || [];
+    const saved = data().workshop?.cars || [];
+    const driving = state.garage?.current?.owned_car_id;
+    const list = [];
+    for (const car of owned) {
+      const matches = saved.filter((s) => s.catalog_id === car.catalog_id);
+      for (const s of matches.length ? matches : [null]) {
+        list.push({ key: s ? s.guid : `car:${car.id}`, label: s?.name || car.name, career: (data().cars || []).find((c) => c.id === car.id), saved: s, driving: car.id === driving });
+      }
+    }
+    list.sort((a, b) => Number(b.driving) - Number(a.driving));
+    for (const s of saved) if (!s.owned) list.push({ key: s.guid, label: s.name || s.model, career: null, saved: s, driving: false });
+    return list;
+  }
+
+  function section(feed, title, right) {
+    const head = make("div", "cr-sec");
+    head.append(make("span", "", title));
+    if (right) head.append(make("span", "cr-mono", right));
+    feed.append(head);
+  }
+
+  function renderService(feed, car) {
+    if (!car || !data().config?.servicing) return;
+    section(feed, "Service", car.here ? "Garage price" : "Mobile mechanic +40%");
+    const card = make("div", "gar-card cr-static");
+    const worn = car.parts.filter((p) => p.left < 99.5);
+    for (const part of car.parts) {
+      const row = make("div", "cr-part");
+      const name = make("div", "cr-part-name");
+      name.append(make("span", "", part.label), make("span", "cr-mono", `${Math.round(part.left)}%`));
+      const body = make("div", "cr-part-body");
+      body.append(name, bar(part.left));
+      row.append(body);
+      if (part.left < 99.5) {
+        row.append(payButton(`svc:${car.id}:${part.key}`, "", part.price, () => send("/api/career/service", { car_id: car.id, jobs: [part.key] }, "Service Failed"), part.left < 25 ? "buy" : "sell"));
+      }
+      card.append(row);
+    }
+    if (car.fault) {
+      const row = make("div", "cr-part");
+      row.append(make("div", "cr-flag bad", car.fault.name));
+      row.append(payButton(`svc:${car.id}:fault`, "Fix", car.fault.price, () => send("/api/career/service", { car_id: car.id, jobs: ["fault"] }, "Repair Failed")));
+      card.append(row);
+    }
+    if (worn.length > 1) {
+      const total = worn.reduce((sum, p) => sum + p.price, 0);
+      card.append(payButton(`svc:${car.id}:all`, "Service all", total, () => send("/api/career/service", { car_id: car.id, jobs: worn.map((p) => p.key) }, "Service Failed"), "link"));
+    }
+    feed.append(card);
+  }
+
+  function renderParts(feed, car) {
+    const power = car.power ? `${car.power.hp} hp · ${fmtMass(car.power.kg)}` : "";
+    section(feed, "Fitted in ACE", power);
+    const card = make("div", "gar-card cr-static");
+    for (const part of car.parts) {
+      const row = make("div", "cr-fit");
+      const left = make("span", "cr-fit-name");
+      if (part.hex) {
+        const dot = make("i", "cr-dot");
+        dot.style.background = part.hex;
+        left.append(dot);
+      }
+      left.append(make("span", "", part.label));
+      row.append(left, make("span", `cr-mono${part.price > 0 ? " due" : ""}`, part.price > 0 ? formatEur(part.price, 0) : part.group));
+      card.append(row);
+    }
+    if (car.bill > 0) {
+      const foot = make("div", "cr-part");
+      foot.append(make("div", "cr-flag bad", "New parts to pay for"));
+      foot.append(payButton(`bill:${car.guid}`, "Pay", car.bill, () => send("/api/workshop/pay", { guid: car.guid }, "Payment Failed")));
+      card.append(foot);
+    }
+    feed.append(card);
+  }
+
+  function renderShelf(feed, car) {
+    const here = data().at_garage;
+    const special = data().workshop?.specialty;
+    section(feed, "Parts Shop", here || "Not at a garage");
+    if (!car.shelf.length) {
+      feed.append(make("div", "mini-empty", "Open this car in ACE's paint shop once. KS Workshop reads the parts it can take, and they show up here."));
+      return;
+    }
+    if (here && special) feed.append(make("div", "cr-hint", `15% off ${special} here.`));
+    if (!here) feed.append(make("div", "cr-hint", "Park at any garage on the map to buy."));
+    const ready = car.shelf.filter((p) => p.state === "new" || p.state === "owned").length;
+    feed.append(button(view.shelfOpen ? "Hide parts" : `Show ${ready} parts you can add`, "link", () => {
+      view.shelfOpen = !view.shelfOpen;
+      rerender();
+    }));
+    if (!view.shelfOpen) return;
+    const card = make("div", "gar-card cr-static");
+    for (const part of car.shelf) {
+      const row = make("div", "cr-fit");
+      row.append(make("span", "cr-fit-name", part.label));
+      if (part.state === "fitted" || part.state === "ordered") row.append(make("span", "cr-mono", PART_STATE[part.state]));
+      else if (!here) row.append(make("span", "cr-mono", part.state === "owned" ? PART_STATE.owned : formatEur(part.price, 0)));
+      else {
+        row.append(payButton(`part:${car.guid}:${part.key}`, part.state === "owned" ? "Use" : "", part.state === "owned" ? 0 : part.price, () => send("/api/workshop/order", { guid: car.guid, key: part.key }, "Order Failed"), part.deal ? "free" : "buy"));
+      }
+      card.append(row);
+    }
+    feed.append(card);
+  }
+
+  function nameField(placeholder, value, action, onInput, onDone) {
+    const row = make("div", "cr-name");
+    const input = make("input", "cr-input");
+    input.type = "text";
+    input.maxLength = 32;
+    input.placeholder = placeholder;
+    input.value = value;
+    input.addEventListener("input", () => onInput(input.value));
+    input.addEventListener("keydown", (ev) => {
+      if (ev.key === "Enter") onDone(input.value);
+      ev.stopPropagation();
+    });
+    input.addEventListener("blur", () => setTimeout(rerender, 150));
+    row.append(input, button(action, "link", () => onDone(input.value)));
+    return row;
+  }
+
+  function renderBuilds(feed, car) {
+    section(feed, "Named Builds", car.builds.length ? `${car.builds.length} saved` : "");
+    for (const build of car.builds) {
+      const card = make("div", `gar-card cr-static${build.fitted ? " driving" : ""}`);
+      const top = make("div", "gar-row-top");
+      top.append(make("span", "gar-name", build.name), make("span", "cr-mono", build.fitted ? "On the car now" : `${build.count} parts`));
+      card.append(top);
+      if (!build.fitted) {
+        if (build.fit.length) card.append(make("div", "cr-note", `Fit: ${build.fit.join(", ")}`));
+        if (build.remove.length) card.append(make("div", "cr-note", `Take off: ${build.remove.join(", ")}`));
+      }
+      const armed = view.armed === `del:${build.id}`;
+      const btns = make("div", "cr-btns");
+      btns.append(
+        button(armed ? "Delete it?" : "Delete", armed ? "armed" : "sell", () => {
+          if (armed) {
+            view.armed = null;
+            send("/api/workshop/build/delete", { build_id: build.id }, "Delete Failed");
+            return;
+          }
+          view.armed = `del:${build.id}`;
+          rerender();
+        })
+      );
+      card.append(btns);
+      feed.append(card);
+    }
+    feed.append(
+      nameField("Name this build…", view.buildName, "Save build", (v) => (view.buildName = v), async (v) => {
+        const res = await send("/api/workshop/build", { guid: car.guid, name: v }, "Build Not Saved");
+        if (!res) return;
+        view.buildName = "";
+        showNotif("Build Saved", `${v.trim()} is saved with everything on the car now.`, "🔧");
+        rerender();
+      })
+    );
+    feed.append(
+      nameField("Name this car…", view.carName ?? car.name, "Rename", (v) => (view.carName = v), async (v) => {
+        const res = await send("/api/workshop/name", { guid: car.guid, name: v }, "Rename Failed");
+        if (res) view.carName = null;
+        rerender();
+      })
+    );
+  }
+
+  function renderShop(feed) {
+    const cars = shopCars();
+    if (!cars.length) {
+      feed.append(make("div", "mini-empty", "Claim your free starter in My Cars first."));
+      return;
+    }
+    const cur = cars.find((c) => c.key === view.carKey) || cars[0];
+    if (cars.length > 1) {
+      const chips = make("div", "cr-chips");
+      for (const car of cars) {
+        const chip = make("button", `gt-pill nav-item${car === cur ? " active" : ""}`, car.label);
+        chip.type = "button";
+        chip.addEventListener("click", () => {
+          Object.assign(view, { carKey: car.key, shelfOpen: false, buildName: "", carName: null });
+          rerender();
+        });
+        chips.append(chip);
+      }
+      feed.append(chips);
+    }
+    renderService(feed, cur.career);
+    if (cur.saved) {
+      renderParts(feed, cur.saved);
+      if (cur.saved.owned) renderShelf(feed, cur.saved);
+      renderBuilds(feed, cur.saved);
+    } else {
+      feed.append(make("div", "mini-empty", "Not saved in ACE yet. Customize this car once in ACE's paint shop to manage its parts here."));
+    }
+  }
+
+  // --- Settings ---
+  const SETTINGS = [
+    ["license", "License Points"],
+    ["servicing", "Wear & Servicing"],
+    ["market", "Used Car Market"],
+    ["parts_billing", "Pay for New Parts"],
+  ];
+
+  function renderSettings() {
+    const host = document.getElementById("set-career");
+    if (!host || !data().config) return;
+    host.innerHTML = "";
+    for (const [key, label] of SETTINGS) {
+      const on = Boolean(data().config[key]);
+      const row = make("button", "set-row nav-item");
+      row.type = "button";
+      row.append(make("span", "", label), make("strong", "", on ? "ON" : "OFF"));
+      row.addEventListener("click", async () => {
+        await send("/api/career/config", { [key]: !on }, "Setting Not Saved");
+        renderSettings();
+      });
+      host.append(row);
+    }
+  }
+
+  return {
+    /** Draws the Used and Shop tabs. Returns false for the tabs phone.js draws itself. */
+    renderTab(feed, tab) {
+      if (tab !== "used" && tab !== "shop") return false;
+      if (feed.contains(document.activeElement) && document.activeElement.tagName === "INPUT") return true;
+      const at = feed.dataset.tab === tab ? feed.scrollTop : 0;
+      feed.dataset.tab = tab;
+      feed.innerHTML = "";
+      if (tab === "used") renderMarket(feed);
+      else renderShop(feed);
+      feed.scrollTop = at;
+      return true;
+    },
+    renderLicense,
+    /** New state from the server. */
+    update(career) {
+      state.career = career;
+      const alert = (career.cars || []).some((c) => c.fault || c.parts.some((p) => p.left < 25)) || (career.workshop?.cars || []).some((c) => c.bill > 0);
+      document.getElementById("gtab-shop")?.classList.toggle("cr-alert", alert && Boolean(career.config?.servicing || career.config?.parts_billing));
+      rerender();
+      renderSettings();
+    },
+    blockReason(jobType) {
+      return unitText(data().block?.[jobType] || "");
+    },
+  };
+}

@@ -1,0 +1,190 @@
+"""
+EifelRP — Phone endpoints and live hooks for the career engine and the workshop.
+
+Kept apart from `server.py`: the companion app mixes this class in and calls `_career_tick`
+once per telemetry frame.
+"""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Any
+
+from backend.career import CareerEngine
+from backend.hotkeys import play_cash_sound, play_payout_sound, play_prompt_sound, play_radar_warn_sound
+from backend.workshop import Workshop
+from backend.ws_server import HttpRequest
+
+if TYPE_CHECKING:
+    from backend.server import EifelCompanionApp
+
+
+class CareerApi:
+    career: CareerEngine
+    workshop: Workshop
+
+    def _career_setup(self: EifelCompanionApp) -> None:
+        self.workshop = Workshop(self.db)
+        self.workshop.poll(0.0, force=True)
+        self.career = CareerEngine(self.db, self.garage)
+        self.career.workshop = self.workshop
+        self._last_career_market_min = -1
+
+    def _career_routes(self: EifelCompanionApp) -> None:
+        add = self.server.add_route
+        add("GET", "/api/career", self._api_get_career)
+        add("POST", "/api/career/config", self._api_career_config)
+        add("POST", "/api/career/course", self._api_career_course)
+        add("POST", "/api/career/service", self._api_career_service)
+        add("POST", "/api/market/inspect", self._api_market_inspect)
+        add("POST", "/api/market/offer", self._api_market_offer)
+        add("POST", "/api/market/buy", self._api_market_buy)
+        add("POST", "/api/workshop/pay", self._api_workshop_pay)
+        add("POST", "/api/workshop/order", self._api_workshop_order)
+        add("POST", "/api/workshop/name", self._api_workshop_name)
+        add("POST", "/api/workshop/build", self._api_workshop_build)
+        add("POST", "/api/workshop/build/delete", self._api_workshop_build_delete)
+
+    # --- Shared ---
+    def _career_snapshot(self: EifelCompanionApp) -> dict[str, Any]:
+        owned = {str(c["catalog_id"]) for c in self.garage.owned}
+        return {
+            **self.career.get_snapshot(),
+            "workshop": self.workshop.get_snapshot(
+                owned, self.career.config["parts_billing"], self.career.at_garage
+            ),
+        }
+
+    async def _career_broadcast(self: EifelCompanionApp, event: dict[str, Any] | None = None, *, money: bool = False) -> dict[str, Any]:
+        """Send the new state to every open phone; `money` also refreshes bank and garage."""
+        snap = self._career_snapshot()
+        if money:
+            await self.server.broadcast_json({"type": "economy_updated", "economy": self.db.get_economy_snapshot()})
+            await self.server.broadcast_json(
+                {"type": "garage_updated", "garage": self.garage.get_snapshot(include_catalog=False)}
+            )
+        msg: dict[str, Any] = {"type": "career_updated", "career": snap}
+        if event:
+            msg["event"] = event
+            print(f"[Career] {event['title']} — {event['message']}", flush=True)
+        await self.server.broadcast_json(msg)
+        return snap
+
+    async def _career_announce(self: EifelCompanionApp, event: dict[str, Any]) -> None:
+        """Something that happened while driving: sound, pocket banner and phone notification."""
+        if event["variant"] == "blitzer":
+            play_radar_warn_sound(enabled=self.enable_beep)
+        else:
+            play_prompt_sound(enabled=self.enable_beep)
+        if callable(self.on_phone_peek):
+            self.on_phone_peek(event["title"], event["message"], event["icon"], False, event["variant"])
+        await self._career_broadcast(event)
+
+    # --- Live hooks ---
+    async def _career_tick(self: EifelCompanionApp, frame: dict[str, Any], now: float) -> None:
+        workshop_changed = self.workshop.poll(now)
+        events, changed = self.career.update(frame, self._cached_pois, now)
+        for event in events:
+            await self._career_announce(event)
+        minutes = int(self.career.market["left_sec"] // 60)
+        if minutes != self._last_career_market_min:
+            self._last_career_market_min = minutes
+            changed = True
+        if (changed or workshop_changed) and not events:
+            await self._career_broadcast()
+
+    async def _career_ticket(self: EifelCompanionApp, ticket: dict[str, Any]) -> None:
+        event = self.career.note_ticket(int(ticket.get("points") or 0))
+        if event:
+            await self._career_announce(event)
+        else:
+            await self._career_broadcast()
+
+    # --- Endpoints ---
+    async def _api_get_career(self: EifelCompanionApp, _req: HttpRequest, _params: dict[str, str]) -> tuple[int, Any]:
+        self.workshop.poll(0.0, force=True)
+        return 200, {"career": self._career_snapshot()}
+
+    async def _api_career_config(self: EifelCompanionApp, req: HttpRequest, _params: dict[str, str]) -> tuple[int, Any]:
+        was_billing = self.career.config["parts_billing"]
+        self.career.set_config(req.json())
+        if self.career.config["parts_billing"] and not was_billing:
+            self.workshop.accept_fitted()
+        return 200, {"career": await self._career_broadcast(money=True)}
+
+    async def _api_career_course(self: EifelCompanionApp, _req: HttpRequest, _params: dict[str, str]) -> tuple[int, Any]:
+        event = self.career.take_course(self.latest_telemetry)
+        play_cash_sound(enabled=self.enable_beep)
+        return 200, {"career": await self._career_broadcast(event, money=True)}
+
+    async def _api_career_service(self: EifelCompanionApp, req: HttpRequest, _params: dict[str, str]) -> tuple[int, Any]:
+        body = req.json()
+        event = self.career.service(int(body["car_id"]), [str(j) for j in body.get("jobs") or []], self.latest_telemetry)
+        play_cash_sound(enabled=self.enable_beep)
+        return 200, {"career": await self._career_broadcast(event, money=True)}
+
+    async def _api_market_inspect(self: EifelCompanionApp, req: HttpRequest, _params: dict[str, str]) -> tuple[int, Any]:
+        self.career.inspect(str(req.json().get("listing_id")), self.latest_telemetry)
+        play_cash_sound(enabled=self.enable_beep)
+        return 200, {"career": await self._career_broadcast(money=True)}
+
+    async def _api_market_offer(self: EifelCompanionApp, req: HttpRequest, _params: dict[str, str]) -> tuple[int, Any]:
+        body = req.json()
+        outcome = self.career.offer(str(body.get("listing_id")), float(body.get("amount") or 0.0))
+        return 200, {"outcome": outcome, "career": await self._career_broadcast()}
+
+    async def _api_market_buy(self: EifelCompanionApp, req: HttpRequest, _params: dict[str, str]) -> tuple[int, Any]:
+        car, event = self.career.buy_used(str(req.json().get("listing_id")), self.latest_telemetry)
+        self.workshop.accept_fitted(car["catalog_id"])
+        play_payout_sound(enabled=self.enable_beep)
+        snap = await self._career_broadcast(event, money=True)
+        await self._sync_and_broadcast_messages(always_broadcast=True)
+        return 200, {"career": snap}
+
+    async def _api_workshop_pay(self: EifelCompanionApp, req: HttpRequest, _params: dict[str, str]) -> tuple[int, Any]:
+        guid = str(req.json().get("guid"))
+        car = self.workshop.get_car(guid)
+        bill = self.workshop.bill(car)
+        if bill <= 0.0:
+            raise ValueError("Nothing to pay on this car.")
+        fitted = ", ".join(p["label"] for p in self.workshop.unpaid(car))
+        self.career.charge(bill, "parts", f"Parts · {car['model']}", fitted, self.latest_telemetry)
+        self.workshop.mark_paid(guid)
+        play_cash_sound(enabled=self.enable_beep)
+        event = {"title": "Parts Paid", "message": f"{car['model']}: {fitted} (€{bill:,.0f})", "icon": "🔧", "variant": "default"}
+        return 200, {"career": await self._career_broadcast(event, money=True)}
+
+    async def _api_workshop_order(self: EifelCompanionApp, req: HttpRequest, _params: dict[str, str]) -> tuple[int, Any]:
+        body = req.json()
+        guid, garage = str(body.get("guid")), self.career.at_garage
+        if garage is None:
+            raise ValueError("Park at a garage on the map to buy parts.")
+        car = self.workshop.get_car(guid)
+        if car["catalog_id"] not in {str(c["catalog_id"]) for c in self.garage.owned}:
+            raise ValueError("You don't own that car.")
+        part = self.workshop.quote(guid, str(body.get("key")), garage)
+        if part["price"] > 0.0:
+            self.career.charge(part["price"], "parts", f"Parts · {car['model']}", f"{part['label']} · {garage}", self.latest_telemetry)
+        self.workshop.order(guid, part["key"])
+        play_cash_sound(enabled=self.enable_beep)
+        event = {
+            "title": "Part Ordered" if part["price"] > 0.0 else "Part Ready",
+            "message": f"{part['label']} for your {car['model']}. Fit it in ACE's paint shop.",
+            "icon": "🔧",
+            "variant": "default",
+        }
+        return 200, {"career": await self._career_broadcast(event, money=True)}
+
+    async def _api_workshop_name(self: EifelCompanionApp, req: HttpRequest, _params: dict[str, str]) -> tuple[int, Any]:
+        body = req.json()
+        self.workshop.rename_car(str(body.get("guid")), str(body.get("name") or ""))
+        return 200, {"career": await self._career_broadcast()}
+
+    async def _api_workshop_build(self: EifelCompanionApp, req: HttpRequest, _params: dict[str, str]) -> tuple[int, Any]:
+        body = req.json()
+        self.workshop.poll(0.0, force=True)
+        self.workshop.save_build(str(body.get("guid")), str(body.get("name") or ""))
+        return 200, {"career": await self._career_broadcast()}
+
+    async def _api_workshop_build_delete(self: EifelCompanionApp, req: HttpRequest, _params: dict[str, str]) -> tuple[int, Any]:
+        self.workshop.delete_build(str(req.json().get("build_id")))
+        return 200, {"career": await self._career_broadcast()}
