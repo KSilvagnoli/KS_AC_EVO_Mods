@@ -6,7 +6,7 @@
 
 const PART_STATE = { fitted: "Fitted", ordered: "Ordered", owned: "In your garage" };
 
-export function createCareer({ state, apiReq, showNotif, formatEur, fmtKm, fmtMass, unitText, rerenderGarage }) {
+export function createCareer({ state, carPictures, apiReq, showNotif, formatEur, fmtKm, fmtMass, unitText, rerenderGarage }) {
   const view = { carKey: null, shelfOpen: false, armed: null, armTimer: 0, busy: false, buildName: "", carName: null };
 
   const data = () => state.career || {};
@@ -172,6 +172,7 @@ export function createCareer({ state, apiReq, showNotif, formatEur, fmtKm, fmtMa
       })
     );
     card.append(btns);
+    carPictures.addTo(card, car.catalog_id, "band");
     return card;
   }
 
@@ -201,11 +202,11 @@ export function createCareer({ state, apiReq, showNotif, formatEur, fmtKm, fmtMa
     for (const car of owned) {
       const matches = saved.filter((s) => s.catalog_id === car.catalog_id);
       for (const s of matches.length ? matches : [null]) {
-        list.push({ key: s ? s.guid : `car:${car.id}`, label: s?.name || car.name, career: (data().cars || []).find((c) => c.id === car.id), saved: s, driving: car.id === driving });
+        list.push({ picture: s ? s.folder : car.catalog_id, key: s ? s.guid : `car:${car.id}`, label: s?.name || car.name, career: (data().cars || []).find((c) => c.id === car.id), saved: s, driving: car.id === driving });
       }
     }
     list.sort((a, b) => Number(b.driving) - Number(a.driving));
-    for (const s of saved) if (!s.owned) list.push({ key: s.guid, label: s.name || s.model, career: null, saved: s, driving: false });
+    for (const s of saved) if (!s.owned) list.push({ picture: s.folder, key: s.guid, label: s.name || s.model, career: null, saved: s, driving: false });
     return list;
   }
 
@@ -290,7 +291,7 @@ export function createCareer({ state, apiReq, showNotif, formatEur, fmtKm, fmtMa
     const card = make("div", "gar-card cr-static");
     for (const part of car.shelf) {
       const row = make("div", "cr-fit");
-      row.append(make("span", "cr-fit-name", part.label));
+      row.append(carPictures.tappable(make("span", "cr-fit-name", part.label), part.key, part.label));
       if (part.state === "fitted" || part.state === "ordered") row.append(make("span", "cr-mono", PART_STATE[part.state]));
       else if (!here) row.append(make("span", "cr-mono", part.state === "owned" ? PART_STATE.owned : formatEur(part.price, 0)));
       else {
@@ -383,6 +384,7 @@ export function createCareer({ state, apiReq, showNotif, formatEur, fmtKm, fmtMa
       }
       feed.append(chips);
     }
+    carPictures.stage(feed, cur.picture, cur.saved, view.shelfOpen && Boolean(cur.saved?.shelf.length));
     renderService(feed, cur.career);
     if (cur.saved) {
       renderParts(feed, cur.saved);
@@ -401,6 +403,8 @@ export function createCareer({ state, apiReq, showNotif, formatEur, fmtKm, fmtMa
     ["parts_billing", "Pay for New Parts"],
     ["cargo_space", "Cargo Space"],
     ["load_fuel", "Loads Use More Gas"],
+    ["car_pictures", "Car Pictures"],
+    ["car_view", "3D Car in the Shop"],
   ];
 
   function renderSettings() {

@@ -38,6 +38,7 @@ from backend.carplay import (
     sanitize_station_record,
 )
 from backend.career_api import CareerApi
+from backend.car_pictures import CarPictures
 from backend.contracts import ContractEngine
 from backend.database import EifelDatabase, POI_CATEGORIES
 from backend.economy import EconomyEngine
@@ -62,6 +63,7 @@ from backend.nordschleife import (
     _extract_max_zone_damage as extract_max_zone_damage,
     _is_car_wrecked,
 )
+from backend.phone_link import PHONE_PORT, PhoneLinkApi
 from backend.router import EifelRoadRouter
 from backend.seed_pois import build_starter_pois
 from backend.telemetry import ACEvoTelemetryReader, DemoTelemetryReader, is_eifel_free_roam
@@ -73,7 +75,7 @@ DEFAULT_PORT = 8765
 DEFAULT_FALLBACK_PORTS: tuple[int, ...] = (18765, 28765, 38765, 0)
 
 
-class EifelCompanionApp(CareerApi):
+class EifelCompanionApp(CareerApi, PhoneLinkApi):
     """Shared modular core that Phase 2–4 plugins will plug into."""
 
     def __init__(
@@ -91,6 +93,9 @@ class EifelCompanionApp(CareerApi):
         on_phone_prompt: Any = None,
         on_phone_command: Any = None,
         overlay_state_provider: Any = None,
+        lan: bool = False,
+        lan_address: str | None = None,
+        lan_port: int | None = None,
     ) -> None:
         self.host = host
         self.port = port
@@ -127,6 +132,7 @@ class EifelCompanionApp(CareerApi):
         if demo_mode:
             ingame_nav.game_writes = False
         self._career_setup()
+        self._phone_link_setup(lan, lan_address, lan_port)
         self.lap_tracker = NordschleifeLapTracker(self.db, self.vectors_path)
         self._last_nord_live: dict[str, Any] = dict(self.lap_tracker.latest_live)
         self.contracts = ContractEngine(self.db, self.router)
@@ -176,7 +182,9 @@ class EifelCompanionApp(CareerApi):
             port=self.port,
             static_dir=REPO_ROOT / "frontend",
             on_ws_connect=self._on_ws_connect,
+            on_ws_disconnect=self._phone_went,
             on_ws_message=self._on_ws_message,
+            guard=self.phone_access.guard,
         )
         self._register_routes()
 
@@ -240,8 +248,10 @@ class EifelCompanionApp(CareerApi):
         self.server.add_route("GET", "/api/map/vectors", self._api_get_map_vectors)
         self.server.add_route("POST", "/api/map/vectors/refresh", self._api_refresh_map_vectors)
         self.server.add_route("GET", "/api/nav/route", self._api_nav_route)
-        self.server.add_route("POST", "/api/nav/ingame", self._api_nav_ingame)
         self._career_routes()
+        self.car_pictures = CarPictures(REPO_ROOT / "data" / "car_pictures")
+        self.car_pictures.add_routes(self.server, lambda: self.workshop.cars)
+        self._phone_link_routes()
         self.server.add_route("GET", "/api/trail", self._api_get_trail)
         self.server.add_route("DELETE", "/api/trail", self._api_clear_trail)
 
@@ -253,6 +263,7 @@ class EifelCompanionApp(CareerApi):
 
     # --- WebSocket lifecycle ---
     async def _on_ws_connect(self, client: WebSocketClient) -> None:
+        await self._phone_came(client)
         overlay_cfg = self.db.get_overlay_config()
         if callable(self.overlay_state_provider):
             extra = self.overlay_state_provider() or {}
@@ -265,7 +276,7 @@ class EifelCompanionApp(CareerApi):
                 "type": "init",
                 "telemetry": self.latest_telemetry,
                 "pois": self._cached_pois,
-                "trail": self.db.list_trail_points(),
+                "trail": [] if client.remote else self.db.list_trail_points(),  # only the PC dashboard draws it
                 "categories": POI_CATEGORIES,
                 "economy": self.db.get_economy_snapshot(),
                 "economy_status": self.economy.latest_status,
@@ -278,6 +289,7 @@ class EifelCompanionApp(CareerApi):
                 ),
                 "carplay": self._carplay_snapshot(),
                 "career": self._career_snapshot(),
+                "nav": self.shared_route.snapshot(),
                 "config": {
                     "pin_key": self.pin_key,
                     "demo_mode": self.demo_mode,
@@ -1113,14 +1125,6 @@ class EifelCompanionApp(CareerApi):
         )
         return 200, result
 
-    async def _api_nav_ingame(self, req: HttpRequest, _params: dict[str, str]) -> tuple[int, Any]:
-        body = req.json()
-        try:
-            shown = await asyncio.to_thread(self.ingame_nav.set_route, body.get("waypoint"))
-        except (KeyError, TypeError, ValueError) as exc:
-            raise ValueError("waypoint needs numeric x and z, or null.") from exc
-        return 200, {"ok": True, "shown": shown}
-
     async def _api_get_trail(self, req: HttpRequest, _params: dict[str, str]) -> tuple[int, Any]:
         track = req.query.get("track", [None])[0]
         return 200, {"points": self.db.list_trail_points(track=track)}
@@ -1520,6 +1524,7 @@ class EifelCompanionApp(CareerApi):
             elif t0 - last_idle_broadcast >= 0.5:
                 last_idle_broadcast = t0
                 await self.server.broadcast_json({"type": "telemetry", "telemetry": frame})
+            await self._route_tick(frame)
 
             elapsed = time.monotonic() - t0
             await asyncio.sleep(max(0.005, period - elapsed))
@@ -1567,6 +1572,7 @@ class EifelCompanionApp(CareerApi):
         # Take a route left over from an earlier session off the in-game map.
         await asyncio.to_thread(self.ingame_nav.set_route, None)
         telemetry_task = asyncio.create_task(self._telemetry_loop())
+        phones_task = asyncio.create_task(self._phones_watch())
         hotkey_task = asyncio.create_task(self.hotkey.run()) if self.hotkey is not None else None
         if not self.vectors_path.is_file():
             asyncio.create_task(self._ensure_vectors_background(force=False))
@@ -1578,7 +1584,8 @@ class EifelCompanionApp(CareerApi):
             if self.hotkey is not None:
                 self.hotkey.stop()
             telemetry_task.cancel()
-            tasks = [telemetry_task]
+            phones_task.cancel()
+            tasks = [telemetry_task, phones_task]
             if hotkey_task is not None:
                 hotkey_task.cancel()
                 tasks.append(hotkey_task)
@@ -1595,6 +1602,9 @@ class EifelCompanionApp(CareerApi):
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="EifelRP — Companion & Map Server")
     parser.add_argument("--host", default="127.0.0.1", help="Bind host (default: 127.0.0.1)")
+    parser.add_argument("--lan", action="store_true", help="Let paired real phones in over your home network, for this run")
+    parser.add_argument("--lan-address", default=None, help="This PC's address for real phones, if the automatic one is wrong")
+    parser.add_argument("--lan-port", type=int, default=None, help=f"Port for real phones (default: {PHONE_PORT}, never changes by itself)")
     parser.add_argument("--port", type=int, default=None, help="Local server port (default: 8765 with automatic fallback)")
     parser.add_argument("--hz", type=float, default=20.0, help="Telemetry stream rate in Hz (default: 20)")
     parser.add_argument(
@@ -1613,6 +1623,10 @@ def parse_args() -> argparse.Namespace:
 
 
 def main() -> int:
+    # A console or log file that can't show "→" must not stop the telemetry loop.
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(errors="replace")
     if sys.platform == "win32":
         try:
             import ctypes
@@ -1628,6 +1642,9 @@ def main() -> int:
         pin_key=args.pin_key,
         enable_beep=not args.no_beep,
         demo_mode=args.demo,
+        lan=args.lan,
+        lan_address=args.lan_address,
+        lan_port=args.lan_port,
     )
     try:
         asyncio.run(app.run())

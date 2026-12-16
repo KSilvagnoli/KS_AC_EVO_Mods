@@ -16,8 +16,11 @@
     const LOOK_EVERY_MS = 500;
     const PERIOD_MS = 250;
     const SLOT_MS = 40;
-    const ROWS_PER_LINE = 8;
-    const STEP_TIMEOUT_MS = 6000;
+    const LINE_CHARS = 850;
+    // While the car is redrawn (about 0.7 s) the game drops every request without an answer.
+    const REDRAW_MS = 900;
+    const ANSWER_MS = 1500;
+    const MAX_ASKS = 5;
 
     const el = function (parent, css, text) {
         const node = document.createElement("div");
@@ -75,13 +78,22 @@
 
         const rows = parts.Parts.list.map(function (item) { return row(item, "part"); })
             .concat(parts.Rims.list.map(function (item) { return row(item, "rim"); }));
-        const lines = Math.ceil(rows.length / ROWS_PER_LINE);
+        const lines = [[]];
+        let used = 0;
 
-        for (let i = 0; i < lines; i += 1) {
-            console.log("KSWPARTS " + JSON.stringify({
-                car: folder, i: i, n: lines, rows: rows.slice(i * ROWS_PER_LINE, (i + 1) * ROWS_PER_LINE)
-            }));
-        }
+        // By length, not by count: paths are long, and no line over 982 characters was ever seen in a log.
+        rows.forEach(function (one) {
+            const size = JSON.stringify(one).length + 1;
+
+            if (used && used + size > LINE_CHARS) { lines.push([]); used = 0; }
+
+            lines[lines.length - 1].push(one);
+            used += size;
+        });
+
+        lines.forEach(function (some, i) {
+            console.log("KSWPARTS " + JSON.stringify({ car: folder, i: i, n: lines.length, rows: some }));
+        });
 
         me.log(folder + ": " + rows.length + " parts and wheels listed");
     };
@@ -124,47 +136,207 @@
 
     // ---- fitting ----
 
-    /** The steps from the car on screen to the build: take off, put on, then the wheels. */
-    const plan = function (parts, build) {
-        const wanted = build.parts || [];
-        const steps = [];
-        const missing = [];
+    const REPLACEMENT = "AttachmentType_Replacement";
 
-        parts.Parts.list.forEach(function (item) {
-            if (!build.add && item.is_installed && wanted.indexOf(item.part_path) < 0) {
-                steps.push({ label: item.description, run: function () { return parts.togglePart(item.part_path, false); } });
-            }
+    const each = function (list, fn) {
+        for (let i = 0; list && i < list.length; i += 1) { fn(list[i]); }
+    };
+
+    const has = function (list, value) {
+        return Boolean(list) && list.indexOf(value) >= 0;
+    };
+
+    const find = function (list, test) {
+        return list.filter(test)[0] || null;
+    };
+
+    /**
+     * The list entry for a part. Of a kit the paint shop lists only the first part, while a saved
+     * car names them all, so the others are looked up through the kit's name.
+     */
+    const listed = function (parts, path) {
+        const direct = find(parts.Parts.list, function (one) { return one.part_path === path; });
+
+        if (direct) { return direct; }
+
+        const car = parts.FinalCar || {};
+        let kit = "";
+
+        each([car.oem_parts, car.aftermarket_parts], function (group) {
+            each(group, function (one) {
+                if (one.item && one.item.key === path && one.kits && one.kits[0]) { kit = one.kits[0]; }
+            });
         });
 
-        wanted.forEach(function (path) {
-            const item = parts.Parts.list.filter(function (one) { return one.part_path === path; })[0];
+        return kit ? find(parts.Parts.list, function (one) { return Boolean(one.kits) && one.kits[0] === kit; }) : null;
+    };
 
-            if (!item) { missing.push(path); return; }
+    /** What the build asks for, in terms of what the paint shop lists now. */
+    const wantedFrom = function (parts, build) {
+        const wanted = { items: [], missing: [], rim: null, design: null };
 
-            if (!item.is_installed) {
-                steps.push({ label: item.description, run: function () { return parts.togglePart(path, true); } });
-            }
+        each(build.parts, function (path) {
+            const item = listed(parts, path);
+
+            if (!item) { wanted.missing.push(path); } else if (!has(wanted.items, item)) { wanted.items.push(item); }
         });
 
-        const rim = build.rim ? parts.Rims.list.filter(function (one) { return one.part_path === build.rim; })[0] : null;
+        if (build.rim) {
+            wanted.rim = find(parts.Rims.list, function (one) { return one.part_path === build.rim; });
 
-        if (rim && !rim.is_installed) {
-            steps.push({ label: "wheels", run: function () { return parts.installRim(rim, build.design || undefined); } });
+            if (!wanted.rim) { wanted.missing.push(build.rim); }
         }
 
-        return { steps: steps, missing: missing };
+        if (wanted.rim && build.design) {
+            wanted.design = find(wanted.rim.designs || [], function (one) { return one.item.key === build.design; });
+
+            if (!wanted.design) { wanted.missing.push(build.design); }
+        }
+
+        return wanted;
     };
 
-    const withTimeout = function (promise) {
-        return Promise.race([promise, new Promise(function (resolve, reject) {
-            window.setTimeout(function () { reject(new Error("no answer from the game")); }, STEP_TIMEOUT_MS);
-        })]);
+    /** The paint shop's own rule for what makes way when `added` goes on. */
+    const makesWay = function (added, item) {
+        if (item === added) { return false; }
+
+        return (Boolean(added.attachment_bone) && item.attachment_bone === added.attachment_bone
+            && added.attachment_type === REPLACEMENT) || has(added.not_allowed_part_paths, item.original_part_path);
     };
 
-    const refreshPage = function () {
+    const leftovers = function (parts, build, wanted) {
+        return build.add ? [] : parts.Parts.list.filter(function (item) {
+            return item.is_installed && item.is_forced !== true && !has(wanted.items, item);
+        });
+    };
+
+    /**
+     * The next thing to ask for, or null. Worked out again after every answer, because fitting one
+     * part can take another off and a request is a switch, not "on" or "off". The order: take off
+     * what nothing replaces, wheels, parts, then whatever did not make way by itself.
+     */
+    const nextStep = function (parts, build, asked) {
+        const wanted = wantedFrom(parts, build);
+        const due = wanted.items.filter(function (item) { return !item.is_installed; });
+        const extra = leftovers(parts, build, wanted);
+
+        const part = function (item, on, limit) {
+            const key = (on ? "on " : "off ") + item.part_path;
+
+            return (asked[key] || 0) >= limit ? null : {
+                key: key, label: item.description, part: item, on: on,
+                run: function () { return parts.togglePart(item.part_path, on); }
+            };
+        };
+
+        const first = function (items, on, limit) {
+            for (let i = 0; i < items.length; i += 1) {
+                const step = part(items[i], on, limit);
+
+                if (step) { return step; }
+            }
+
+            return null;
+        };
+
+        const wheels = function () {
+            if (wanted.rim && !wanted.rim.is_installed) {
+                // Without the design: the paint shop asks for it too early, while the car is redrawn.
+                return asked.rim ? null : { key: "rim", label: "wheels", on: true, run: function () { return parts.installRim(wanted.rim); } };
+            }
+
+            if (wanted.design && !wanted.design.is_installed && !asked.design) {
+                return { key: "design", label: "wheel color", on: true, run: function () { return parts.setRimDesign(wanted.design); } };
+            }
+
+            return null;
+        };
+
+        const inTheWay = function (item) { return due.some(function (one) { return makesWay(one, item); }); };
+
+        return first(extra.filter(function (item) { return !inTheWay(item); }), false, 1)
+            || wheels()
+            || first(due, true, 1)
+            || first(extra, false, 1)
+            || first(due, true, 2);
+    };
+
+    /** After a switch the game sends every part's state; without it, the page's own rule. */
+    const takeOver = function (parts, step, answer) {
+        const now = {};
+
+        each([answer && answer.oem_parts, answer && answer.aftermarket_parts], function (group) {
+            each(group, function (one) { if (one.item) { now[one.item.key] = Boolean(one.is_installed); } });
+        });
+
+        const path = step.part.part_path;
+
+        if (now[path] === step.on) {
+            parts.Parts.list.forEach(function (item) {
+                if (item.part_path in now) { item.is_installed = now[item.part_path]; }
+            });
+
+            return;
+        }
+
+        if (path in now) { me.log(step.label + ": the game's list says " + (now[path] ? "on" : "off") + ", check the car"); }
+
+        if (step.on) {
+            parts.Parts.list.forEach(function (item) { if (makesWay(step.part, item)) { item.is_installed = false; } });
+        }
+    };
+
+    /**
+     * Asks, and asks again while the game stays silent: a request it drops never gets an answer.
+     * Of several tries the paint shop settles one and refuses the others, so any yes counts.
+     */
+    const ask = function (state, run) {
+        return new Promise(function (resolve, reject) {
+            let tries = 0;
+            let open = 0;
+            let done = false;
+            let timer = 0;
+
+            const end = function (how, value) {
+                if (done) { return; }
+
+                done = true;
+                window.clearTimeout(timer);
+                how(value);
+            };
+
+            const send = function () {
+                if (done) { return; }
+
+                if (state.closed || tries === MAX_ASKS) { end(reject, { silent: true }); return; }
+
+                tries += 1;
+                open += 1;
+                timer = window.setTimeout(send, ANSWER_MS);
+
+                let answer;
+
+                try { answer = run(); } catch (problem) { end(reject, problem); return; }
+
+                answer.then(function (value) { end(resolve, value); }, function (problem) {
+                    open -= 1;
+
+                    if (problem || !open) { end(reject, problem); }
+                });
+            };
+
+            send();
+        });
+    };
+
+    const refreshPage = function (parts, wheels) {
         const page = document.querySelector("ks-page-paintshop");
 
         try {
+            if (wheels && parts.installedRim) {
+                parts.refreshMaterials(parts.installedRim).catch(function () { me.log("wheel paint list not refreshed"); });
+            }
+
             page.updatePartStatus("");
             page.markDirty();
         } catch (problem) {
@@ -172,45 +344,101 @@
         }
     };
 
+    /** Everything that still differs from the build, by name. */
+    const notDone = function (parts, build) {
+        const wanted = wantedFrom(parts, build);
+        const left = wanted.items.filter(function (item) { return !item.is_installed; })
+            .concat(leftovers(parts, build, wanted)).map(function (item) { return item.description; });
+
+        if (wanted.rim && !wanted.rim.is_installed) {
+            left.push("wheels");
+        } else if (wanted.design && !wanted.design.is_installed) {
+            left.push("wheel color");
+        }
+
+        return { left: left, missing: wanted.missing };
+    };
+
     const fit = function (state, build) {
-        const parts = shop();
+        const start = shop();
 
-        if (!parts || state.busy) { return; }
+        if (!start || state.busy) { return; }
 
-        const todo = plan(parts, build);
-        const failed = [];
+        const folder = currentFolder(start);
+        const asked = {};
+        let steps = 0;
 
-        if (!todo.steps.length) { state.message = build.name + " is already fitted."; state.draw(); return; }
+        if (folder !== build.car) { return; }
 
-        state.busy = true;
-
-        const next = function (index) {
-            if (state.closed) { return; }
-
-            if (index < todo.steps.length) {
-                const step = todo.steps[index];
-
-                state.message = "Fitting " + build.name + " (" + (index + 1) + " of " + todo.steps.length + ")";
-                state.draw();
-
-                withTimeout(step.run()).catch(function (problem) {
-                    failed.push(step.label);
-                    me.log(step.label + " failed: " + (problem && (problem.message || problem.response) || "refused"));
-                }).then(function () { next(index + 1); });
-
-                return;
-            }
+        const finish = function (parts, note) {
+            const result = parts ? notDone(parts, build) : { left: [], missing: [] };
 
             state.busy = false;
-            refreshPage();
-            state.message = failed.length ? "Not fitted: " + failed.join(", ") + ". Check the car before saving."
-                : build.name + " fitted. Press Apply to keep it.";
-            me.log(build.name + ": " + todo.steps.length + " step(s), " + failed.length + " failed, "
-                + todo.missing.length + " not in the list");
+
+            if (parts && steps) { refreshPage(parts, asked.rim || asked.design); }
+
+            if (note) {
+                state.message = note;
+            } else if (result.left.length) {
+                state.message = "Not fitted: " + result.left.join(", ") + ". Check the car before saving.";
+            } else {
+                state.message = build.name + (steps ? " fitted. Press Apply to keep it." : " is already fitted.");
+            }
+
+            if (result.missing.length) { state.message += " Not offered for this car: " + result.missing.length + "."; }
+
+            me.log("build done: " + build.name + ", " + steps + " step(s), not fitted: " + (result.left.join(", ") || "none")
+                + ", not offered: " + (result.missing.map(function (path) { return path.split(/[\\/]/).pop(); }).join(", ") || "none"));
             state.draw();
         };
 
-        next(0);
+        const next = function () {
+            const parts = shop();
+
+            if (state.closed) { return; }
+
+            if (!parts || currentFolder(parts) !== folder) { finish(null, "The car changed. Nothing more was fitted."); return; }
+
+            const step = nextStep(parts, build, asked);
+
+            if (!step) { finish(parts, ""); return; }
+
+            const go = function () {
+                if (state.closed) { return; }
+
+                steps += 1;
+                asked[step.key] = (asked[step.key] || 0) + 1;
+                state.message = "Fitting " + build.name + ": " + step.label;
+                state.draw();
+
+                const name = "step " + steps + ": " + step.label + (step.on ? " on" : " off");
+
+                ask(state, step.run).then(function (answer) {
+                    if (step.part) { takeOver(parts, step, answer); }
+
+                    me.log(name + ", done");
+                    next();
+                }, function (problem) {
+                    if (state.closed) { return; }
+
+                    if (problem && problem.silent) {
+                        me.log(name + ", no answer from the game");
+                        finish(parts, "The game stopped answering. Check the car before saving.");
+
+                        return;
+                    }
+
+                    me.log(name + ", refused: " + (problem && (problem.message || problem.response) || problem || "no reason given"));
+                    next();
+                });
+            };
+
+            if (steps) { window.setTimeout(go, REDRAW_MS); } else { go(); }
+        };
+
+        state.busy = true;
+        me.log("build start: " + build.name);
+        next();
     };
 
     // ---- panel ----

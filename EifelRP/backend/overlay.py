@@ -12,8 +12,8 @@ Display compatibility:
     Borderless Windowed, and Windowed mode (tracks AssettoCorsaEVO.exe rect).
   - Multi-monitor & Triple-Screen Surround (automatically targets the center
     third when aspect ratio >= 3.2, with manual monitor override in Settings).
-  - Bonus: pass --lan to also open http://<your-PC-IP>:8765/phone.html on a
-    real physical phone or tablet mounted to your sim rig.
+  - A real phone or tablet can show the same phone: switch it on under
+    Settings -> Real Phone, or pass --lan, and pair it once with a code.
 
 Default global hotkeys (customizable live inside Phone -> Settings):
   F10   — Slide smartphone UP / pocket it down (0% compositing while hidden)
@@ -29,7 +29,6 @@ import ctypes
 import os
 from pathlib import Path
 import queue
-import socket
 import sys
 import threading
 import time
@@ -109,15 +108,6 @@ EXTRA_TOGGLE_KEYS = {k: v[0] for k, v in HOTKEY_SPECS.items()}
 def _ease_out_cubic(t: float) -> float:
     inv = 1.0 - max(0.0, min(1.0, t))
     return 1.0 - inv * inv * inv
-
-
-def _get_lan_ip() -> str:
-    try:
-        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
-            s.connect(("8.8.8.8", 80))
-            return str(s.getsockname()[0])
-    except OSError:
-        return "127.0.0.1"
 
 
 def _wait_for_backend(port: int, timeout_sec: float = 8.0) -> bool:
@@ -733,7 +723,9 @@ def parse_args() -> argparse.Namespace:
     key_choices = sorted(HOTKEY_SPECS.keys())
     parser = argparse.ArgumentParser(description="EifelRP — Pull-Up Smartphone Overlay")
     parser.add_argument("--port", type=int, default=None, help="Local server port (default: 8765 with automatic fallback)")
-    parser.add_argument("--lan", action="store_true", help="Bind 0.0.0.0 so your real phone on Wi-Fi can also open /phone.html")
+    parser.add_argument("--lan", action="store_true", help="Let paired real phones in over your home network, for this run (Settings -> Real Phone keeps it on)")
+    parser.add_argument("--lan-address", default=None, help="This PC's address for real phones, if the automatic one is wrong")
+    parser.add_argument("--lan-port", type=int, default=None, help="Port for real phones, if the usual one is taken for good")
     parser.add_argument("--phone-key", default=None, choices=key_choices, help="Override global hotkey to show/hide phone (default: saved setting / F10)")
     parser.add_argument("--mouse-key", default=None, choices=key_choices, help="Override global hotkey to toggle mouse click mode (default: saved setting / ALT+M)")
     parser.add_argument("--pin-key", default="NONE", choices=["NONE", *sorted(VK_MAP.keys())], help="Optional global hotkey to instant-pin POI (default: NONE / disabled)")
@@ -745,18 +737,20 @@ def parse_args() -> argparse.Namespace:
 
 
 def main() -> int:
+    # A console or log file that can't show "→" must not stop the telemetry loop.
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(errors="replace")
     try:
         ctypes.windll.kernel32.SetConsoleTitleW(f"EifelRP v{APP_VERSION} - Smartphone Overlay")
     except Exception:
         pass
     args = parse_args()
-    host = "0.0.0.0" if args.lan else "127.0.0.1"
 
     controller_ref: list[PhoneOverlayController] = []
 
     requested_port = args.port if args.port is not None else 8765
     app = EifelCompanionApp(
-        host=host,
         port=requested_port,
         allow_port_fallback=args.port is None,
         hz=20.0,
@@ -768,6 +762,9 @@ def main() -> int:
         on_phone_prompt=lambda open_flag: controller_ref[0].notify_prompt(open_flag) if controller_ref else None,
         on_phone_command=lambda cmd: controller_ref[0].notify_command(cmd) if controller_ref else None,
         overlay_state_provider=lambda: controller_ref[0].get_overlay_state() if controller_ref else {},
+        lan=args.lan,
+        lan_address=args.lan_address,
+        lan_port=args.lan_port,
     )
     controller = PhoneOverlayController(
         app=app,
@@ -814,10 +811,8 @@ def main() -> int:
     pin_tag = f" | [{args.pin_key}] Quick-Pin" if args.pin_key != "NONE" else ""
     print(f"  Phone UI  : [{controller.phone_key}] Slide Up/Hide | [{controller.mouse_key}] Mouse/Drive Mode{pin_tag}", flush=True)
     print(f"  Display   : {controller.geom['detected_mode']} (anchor: {controller.cfg['anchor_mode']})", flush=True)
-    if args.lan:
-        print(f"  Real Phone: http://{_get_lan_ip()}:{actual_port}/phone.html  (same Wi-Fi / LAN)", flush=True)
-    else:
-        print(f"  Overlay UI: http://127.0.0.1:{actual_port}/phone.html  (PC only; run --lan for real phone)", flush=True)
+    print(f"  Overlay UI: http://127.0.0.1:{actual_port}/phone.html", flush=True)
+    print(f"  Real Phone: {'ON' if app.phone_access.enabled else 'OFF'} (phone Settings -> Real Phone)", flush=True)
     print("=" * 72, flush=True)
 
     g = controller.geom

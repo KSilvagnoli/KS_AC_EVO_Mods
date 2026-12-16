@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f2419" />
+  <meta name="apple-mobile-web-app-title" content="EifelRP" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>EifelRP — Pair This Phone</title>
+  <link rel="icon" href="/icons/phone-192.png" />
+  <link rel="apple-touch-icon" href="/icons/phone-180.png" />
+  <!-- Everything else is in this one file: an unpaired phone gets nothing more from the server. -->
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { min-height: 100%; background: #080c12; }
+    body {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: max(20px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left));
+      color: #f1f5f9;
+      font: 16px/1.45 "Segoe UI", system-ui, -apple-system, sans-serif;
+      background: radial-gradient(circle at 22% 16%, rgba(34, 120, 68, 0.48) 0%, transparent 52%), linear-gradient(180deg, #0f2419 0%, #0b141c 56%, #080d14 100%) fixed;
+    }
+    form { width: min(360px, 100%); display: grid; gap: 12px; }
+    h1 { font-size: 24px; }
+    p, label { color: #94a3b8; font-size: 14px; }
+    input {
+      width: 100%;
+      margin-top: 4px;
+      padding: 13px 14px;
+      border-radius: 14px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(18, 25, 34, 0.8);
+      color: #f1f5f9;
+      font: inherit;
+    }
+    #code { font-size: 28px; letter-spacing: 0.3em; text-align: center; }
+    button {
+      min-height: 52px;
+      border: 1px solid rgba(134, 239, 172, 0.65);
+      border-radius: 14px;
+      background: linear-gradient(145deg, #22c55e, #15803d);
+      color: #fff;
+      font: 700 17px/1 inherit;
+      font-family: inherit;
+    }
+    button:disabled { opacity: 0.55; }
+    #error { min-height: 1.4em; color: #fca5a5; }
+  </style>
+</head>
+<body>
+  <form id="form">
+    <h1>Pair this phone</h1>
+    <p>On the PC, open the phone's Settings, go to Real Phone and press Pair a Phone. Type the code you see there.</p>
+    <label>Code
+      <input id="code" inputmode="numeric" autocomplete="off" maxlength="7" required />
+    </label>
+    <label>Name of this phone
+      <input id="name" maxlength="40" autocomplete="off" />
+    </label>
+    <button id="go">Pair</button>
+    <p id="error" role="alert"></p>
+  </form>
+  <script>
+    const el = (id) => document.getElementById(id);
+    const ua = navigator.userAgent;
+    el("name").value = /iPhone/.test(ua) ? "iPhone" : /iPad/.test(ua) ? "iPad" : /Android/.test(ua) ? "Android phone" : "Phone";
+
+    async function pair() {
+      el("go").disabled = true;
+      el("error").textContent = "";
+      try {
+        const res = await fetch("/api/pair", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ code: el("code").value.replace(/\D/g, ""), name: el("name").value }),
+        });
+        if (res.ok) {
+          location.replace("/phone.html");
+          return;
+        }
+        const data = await res.json().catch(() => ({}));
+        el("error").textContent = data.error || "Pairing failed.";
+        el("code").value = "";
+      } catch {
+        el("error").textContent = "No connection to the PC. Is this phone on the same Wi-Fi?";
+      }
+      el("go").disabled = false;
+    }
+
+    el("form").addEventListener("submit", (ev) => {
+      ev.preventDefault();
+      pair();
+    });
+
+    // From the QR code: the code sits behind the #, so it never went to a server. Take it out of the address.
+    function useQr() {
+      const fromQr = location.hash.slice(1).replace(/\D/g, "");
+      if (location.hash) history.replaceState(null, "", location.pathname);
+      if (!fromQr) return;
+      el("code").value = fromQr;
+      pair();
+    }
+    window.addEventListener("hashchange", useQr);
+    useQr();
+  </script>
+</body>
+</html>

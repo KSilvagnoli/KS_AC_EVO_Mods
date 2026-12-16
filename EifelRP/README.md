@@ -1,4 +1,4 @@
-# EifelRP 0.4.0, Kevin's extended version
+# EifelRP 0.5.0, Kevin's extended version
 
 **This is not the original.** It is Kevin's extended version of [EifelRP by stralec](https://github.com/stralec/EifelRP), based on its version 0.2.0. All credit for the original app goes to stralec. Both are under the [MIT License](LICENSE). Please don't report problems with this version to stralec.
 
@@ -12,7 +12,7 @@ What this version adds is in [CHANGELOG.md](CHANGELOG.md). The newest version ha
 - Frameless Windows Edge WebView2 smartphone overlay that slides up over **Fullscreen, Borderless, Windowed, and Triple-Screen** setups.
 - Automatically activates only inside **Eifel Free Roam** and hides cleanly on Alt+Tab, main menus, replays, or other game modes.
 - Opens ready for mouse clicks by default (**Auto-Mouse on Open**), anchored at **Bottom-Left** so it never covers ACE's default bottom-right gauges (`F10` to show/hide, `ALT+M` to toggle click-through Driving Mode) — plus live **Phone Scale** & **Opacity** sliders, customizable in-app keybinds, selectable **Speed-Trap Sound** (*Radar Detector*, *Police Siren*, or *Off*), **GPS Voice (beta)**, a first-launch **Quick-Start Checklist**, and a **Driver Profile & Career Rank** screen.
-- Optional `--lan` mode lets you open `EifelOS` on a real smartphone or tablet mounted to your sim rig.
+- Optional **Real Phone** switch in Settings: pair your own phone or tablet once with a QR code, then use `EifelOS` there over your home Wi-Fi.
 
 ### Live GPS Maps & Turn-by-Turn Routing
 - **World Map** (ACE-styled OpenFreeMap vector roads, forests, buildings, and villages) + **Satellite** imagery toggle.
@@ -72,7 +72,7 @@ You can place the `EifelRP` folder **anywhere** on your PC (e.g. `C:\Games\Eifel
 | Mode | Command / Launcher | Notes |
 | :--- | :--- | :--- |
 | **Smartphone Overlay** (default) | Double-click `start_eifelrp.bat` | Native pull-up smartphone overlay over ACE |
-| **Real Phone / Tablet on Wi-Fi** | `start_eifelrp.bat --lan` | Prints your LAN URL (`http://<PC-IP>:8765/phone.html`) |
+| **Real Phone / Tablet on Wi-Fi** | Phone Settings -> Real Phone -> Pair a Phone | Only paired phones get in. `start_eifelrp.bat --lan` switches it on for one run |
 | **Browser-Only / 2nd Monitor** | Double-click `start_browser_only.bat` | Zero pip dependencies — open `http://127.0.0.1:8765/` |
 | **Demo Mode (no game needed)** | `start_eifelrp.bat --demo` | Synthetic Eifel drive for testing UI & settings |
 

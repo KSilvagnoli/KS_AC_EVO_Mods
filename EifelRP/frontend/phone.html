@@ -2,10 +2,21 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>EifelOS — In-Game Phone</title>
   <link rel="stylesheet" href="/phone.css" />
   <link rel="stylesheet" href="/cargo.css" />
+  <link rel="stylesheet" href="/car_pictures.css" />
+  <!-- Real phone: layout, name and icon on the home screen, no browser bars there -->
+  <link rel="stylesheet" href="/mobile.css" />
+  <link rel="manifest" href="/manifest.webmanifest" crossorigin="use-credentials" />
+  <link rel="icon" href="/icons/phone-192.png" />
+  <link rel="apple-touch-icon" href="/icons/phone-180.png" />
+  <meta name="apple-mobile-web-app-title" content="EifelRP" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" content="#0f2419" />
 </head>
 <body>
   <div class="phone-stage">
@@ -52,7 +63,7 @@
               <button class="fm-btn decline" id="svc-btn-decline">Decline</button>
               <button class="fm-btn accept" id="svc-btn-accept">Accept</button>
             </div>
-            <div class="fm-hint">DRIVE MODE: ←/→ CHOOSE · ENTER CONFIRM</div>
+            <div class="fm-hint pc-only">DRIVE MODE: ←/→ CHOOSE · ENTER CONFIRM</div>
           </div>
         </div>
 
@@ -103,7 +114,7 @@
               <span class="ob-chk" id="ob-chk-2">2</span>
               <span>Complete your first <strong>Courier</strong> run or <strong>Ride</strong></span>
             </button>
-            <button class="ob-step" id="ob-step-3" data-open="settings">
+            <button class="ob-step pc-only" id="ob-step-3" data-open="settings">
               <span class="ob-chk">⌨</span>
               <span id="ob-keys-tip"><strong>F10</strong> show/hide · <strong>ALT+M</strong> Mouse (customizable)</span>
             </button>
@@ -208,7 +219,7 @@
           </div>
 
           <!-- Home FM Radio Mini Player Bar -->
-          <div class="carplay-mini" id="home-carplay-bar">
+          <div class="carplay-mini pc-only" id="home-carplay-bar">
             <button class="cpm-main nav-item" id="cpm-open-btn" data-open="carplay">
               <div class="cpm-icon" id="cpm-eq">
                 <span class="eq-bar b1"></span>
@@ -227,7 +238,7 @@
           </div>
 
           <!-- Separate Home Volume Slider -->
-          <div class="carplay-vol-bar" id="home-carplay-vol">
+          <div class="carplay-vol-bar pc-only" id="home-carplay-vol">
             <button class="cpm-vol-mute" id="cpm-mute-btn" title="Mute / Unmute">🔊</button>
             <input class="cp-vol-slider" id="cpm-vol-slider" type="range" min="0" max="100" value="55" aria-label="FM Radio volume" />
             <span class="cp-vol-pct" id="cpm-vol-pct">55%</span>
@@ -823,6 +834,7 @@
               </div>
               <button class="mic-close" id="gd-close-btn" title="Close specs">✕</button>
             </div>
+            <div class="hidden" id="gd-picture"></div>
             <div class="gd-title-row">
               <div class="gd-title-txt">
                 <div class="gd-make" id="gd-make">Mazda</div>
@@ -1068,11 +1080,11 @@
             <h1>Settings</h1>
           </div>
           <div class="set-list">
-            <div class="set-info">
+            <div class="set-info pc-only">
               <span>Detected Display</span>
               <strong id="set-display">Browser Mode</strong>
             </div>
-            <div class="set-slider-card">
+            <div class="set-slider-card pc-only">
               <div class="set-slider-top">
                 <span>Phone Scale</span>
                 <strong id="set-scale-val">1.0×</strong>
@@ -1086,22 +1098,22 @@
               </div>
               <input class="cp-vol-slider" id="set-text-scale-slider" type="range" min="85" max="145" step="5" value="100" aria-label="Text size" />
             </div>
-            <div class="set-slider-card">
+            <div class="set-slider-card pc-only">
               <div class="set-slider-top">
                 <span>Phone Opacity</span>
                 <strong id="set-opacity-val">98%</strong>
               </div>
               <input class="cp-vol-slider" id="set-opacity-slider" type="range" min="50" max="100" step="2" value="98" aria-label="Phone opacity" />
             </div>
-            <button class="set-row nav-item" id="set-phone-key-btn">
+            <button class="set-row nav-item pc-only" id="set-phone-key-btn">
               <span>Show / Hide Phone Key</span>
               <strong id="set-phone-key-val">F10 ›</strong>
             </button>
-            <button class="set-row nav-item" id="set-mouse-key-btn">
+            <button class="set-row nav-item pc-only" id="set-mouse-key-btn">
               <span>Mouse Mode Key</span>
               <strong id="set-mouse-key-val">ALT+M ›</strong>
             </button>
-            <button class="set-row nav-item" id="set-automouse-btn">
+            <button class="set-row nav-item pc-only" id="set-automouse-btn">
               <span>Auto-Mouse on Open</span>
               <strong id="set-automouse-val">ON</strong>
             </button>
@@ -1140,11 +1152,12 @@
               <input class="cp-vol-slider" id="set-gps-voice-vol-slider" type="range" min="0" max="100" step="5" value="85" aria-label="GPS voice volume" />
             </div>
             <div class="set-career" id="set-career"></div>
-            <button class="set-row nav-item" id="set-anchor-btn">
+            <div class="set-phones" id="set-phones"></div>
+            <button class="set-row nav-item pc-only" id="set-anchor-btn">
               <span>Screen Anchor</span>
               <strong id="set-anchor-val">Auto (Bottom-Left)</strong>
             </button>
-            <button class="set-row nav-item accent" id="set-peek-btn">
+            <button class="set-row nav-item accent pc-only" id="set-peek-btn">
               <span>Test Peek Notification</span>
               <strong>Run ›</strong>
             </button>
@@ -1152,7 +1165,7 @@
               <span>Restore ACE Starter POIs</span>
               <strong>Sync</strong>
             </button>
-            <button class="set-row nav-item" id="set-hide-btn">
+            <button class="set-row nav-item pc-only" id="set-hide-btn">
               <span>Pocket Phone</span>
               <strong id="set-hk-phone">F10</strong>
             </button>
@@ -1161,7 +1174,7 @@
               <strong>Reset ›</strong>
             </button>
           </div>
-          <div class="hotkey-help" id="hotkey-help">
+          <div class="hotkey-help pc-only" id="hotkey-help">
             <div><strong>F10</strong> Pull up / pocket phone</div>
             <div><strong>ALT+M</strong> Toggle Mouse vs Driving mode</div>
             <div><strong>Drag Top Bar</strong> Move phone anywhere on screen</div>
@@ -1210,8 +1223,8 @@
         </nav>
 
         <!-- Mode Hint & Home Pill -->
-        <div class="mode-strip" id="mode-strip">DRIVE MODE · ALT+M MOUSE · F10 HIDE</div>
-        <div class="home-indicator-wrap"><div class="home-indicator"></div></div>
+        <div class="mode-strip pc-only" id="mode-strip">DRIVE MODE · ALT+M MOUSE · F10 HIDE</div>
+        <div class="home-indicator-wrap pc-only"><div class="home-indicator"></div></div>
 
       </div>
     </div>

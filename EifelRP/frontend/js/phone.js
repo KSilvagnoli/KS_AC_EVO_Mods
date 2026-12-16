@@ -10,6 +10,8 @@ import { EvoVectorMap } from "./evo_vector_map.js";
 import { CATEGORY_STYLE } from "./radar.js";
 import { createCareer } from "./career.js";
 import { loadLine, renderLoad, spaceLine } from "./cargo.js";
+import { createCarPictures } from "./car_pictures.js";
+import { createRealPhone, isRealPhone } from "./mobile.js";
 import {
   setUnits,
   isImperial,
@@ -280,12 +282,16 @@ function normalizeStyle(s) {
 const SCALE_OPTIONS = [0.85, 1.0, 1.15, 1.3];
 
 async function apiReq(method, path, body) {
+  if (realPhone.keeps(method, path, body)) return {};
   const opts = { method, headers: {} };
   if (body !== undefined) {
     opts.headers["Content-Type"] = "application/json";
     opts.body = JSON.stringify(body);
   }
-  const res = await fetch(path, opts);
+  const res = await fetch(path, opts).catch((err) => {
+    throw isRealPhone ? new Error("No connection to your PC.") : err;
+  });
+  if (res.status === 401) location.replace("/pair.html");
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
   return data;
@@ -1241,6 +1247,7 @@ function renderCarDetail() {
 
   document.getElementById("gd-make").textContent = item.make || "ACE Vehicle";
   document.getElementById("gd-name").textContent = item.name || cid;
+  carPictures.showIn(document.getElementById("gd-picture"), cid);
 
   const isDriving = Boolean(ownedEntry && cur.owned_car_id === ownedEntry.id);
   const stTag = document.getElementById("gd-status-tag");
@@ -1454,6 +1461,7 @@ function buildCatalogCard(entry, { isOwned, needsStarter, balance, starterMode }
 
   foot.append(stat, btns);
   card.append(top, name, specLine, foot);
+  carPictures.addTo(card, entry.id);
   return card;
 }
 
@@ -1618,6 +1626,7 @@ function renderGarage() {
       }
       foot.append(stat, btns);
       card.append(top, name, specLine, foot);
+      carPictures.addTo(card, car.catalog_id, "band");
       feed.appendChild(card);
     }
     if (state.screen === "garage") renderFocus();
@@ -1649,8 +1658,10 @@ function renderGarage() {
 }
 
 // --- License, used cars, servicing, parts & builds ---
+const carPictures = createCarPictures({ state, rerenderGarage: () => renderGarage() });
 const career = createCareer({
   state,
+  carPictures,
   apiReq,
   showNotif,
   formatEur,
@@ -1687,6 +1698,26 @@ const pMap = {
 };
 
 const MAP_DRAG_THRESHOLD_PX = 8;
+
+// --- Real phone: layout, touch, reconnecting, pairing ---
+const realPhone = createRealPhone({
+  state,
+  apiReq,
+  showNotif,
+  reconnect: () => connectWS(),
+  goBack() {
+    if (state.screen === "home") return false;
+    handlePhoneNav("back");
+    return true;
+  },
+  unlockAudio: () => getAlertAudioCtx(),
+  cancelMapDrag: () => cancelMapDrag(),
+  mapCanvas,
+  pMap,
+});
+const MAP_HINT = isRealPhone ? "Hold the map" : "Right-click map";
+if (isRealPhone) document.querySelector(".ps-tip").textContent = "Hold the map (or a pin) to route · Tap pin to inspect";
+document.getElementById("pm-coords").textContent = `${MAP_HINT} to navigate`;
 
 function isNavModeActive() {
   return true;
@@ -1729,6 +1760,7 @@ function eventToCanvasCoords(ev) {
   const stageRect = (mapStage || mapCanvas).getBoundingClientRect();
   const sx = ev.clientX - stageRect.left;
   const sy = ev.clientY - stageRect.top;
+  if (isRealPhone) return { x: ev.offsetX, y: ev.offsetY }; // a finger hides the spot, so include the tilt
   if (mapCanvas.classList.contains("nav-3d")) {
     return {
       x: sx + stageRect.width * 0.31,
@@ -1866,7 +1898,7 @@ mapCanvas.addEventListener("contextmenu", (ev) => {
   if (state.waypoint) {
     const wsp = worldToPhoneScreen(state.waypoint.x, state.waypoint.z);
     if (Math.hypot(sx - wsp.x, sy - wsp.y) <= 22) {
-      clearWaypoint(true);
+      stopRoute();
       return;
     }
   }
@@ -2082,7 +2114,7 @@ function updateTripDockFreeRoam(nearestText, subText) {
   etaEl.classList.remove("warn", "danger");
   etaEl.classList.add("cruise");
   etaEl.textContent = nearestText || "Eifel Free Roam";
-  metaEl.textContent = subText || "Right-click map to route · Tap pin";
+  metaEl.textContent = subText || `${MAP_HINT} to route · Tap pin`;
   setTripDockAction("places");
 }
 
@@ -2171,9 +2203,9 @@ function updateMapBottomCard() {
   card?.classList.remove("navigating");
   clearBtn?.classList.add("hidden");
   let nearLabel = "Eifel Free Roam";
-  let nearSub = "Right-click map to navigate";
+  let nearSub = `${MAP_HINT} to navigate`;
   if (car) {
-    nearSub = "Right-click map to route · Tap pin";
+    nearSub = `${MAP_HINT} to route · Tap pin`;
     if (state.pois.length) {
       let best = null;
       let bestD = Infinity;
@@ -2233,27 +2265,44 @@ async function fetchWaypointRoute(isRecalc = false) {
   }
 }
 
-// Repeats the phone's route on EvoNav's in-game map. A job keeps its key while the phone refreshes
-// it, so a route cancelled on the in-game map stays cancelled until the next stop.
-let ingameNavKey = null;
-let ingameNavBusy = false;
+// All phones and the in-game map show one route. The server holds it: it sets the stops of your job
+// and passes on what you pick here. Every page follows the newest `nav` it gets.
+let navSeq = -1;
 
-function syncIngameNav() {
-  const wp = state.waypoint;
-  const key = wp ? wp.jobKey || wp : null;
-  if (key === ingameNavKey || ingameNavBusy) return;
-  ingameNavKey = key;
-  ingameNavBusy = true;
-  apiReq("POST", "/api/nav/ingame", {
-    waypoint: wp ? { x: wp.x, z: wp.z, name: wp.name || "" } : null,
-  })
-    .catch(() => {})
-    .finally(() => {
-      ingameNavBusy = false;
-    });
+function routeKey(wp) {
+  return wp ? wp.jobKey || `${Number(wp.x).toFixed(1)}:${Number(wp.z).toFixed(1)}:${wp.name}` : "";
+}
+
+function followSharedRoute(nav, fresh = false) {
+  if (!nav || (!fresh && nav.seq < navSeq)) return;
+  navSeq = nav.seq;
+  if (routeKey(nav.waypoint) === routeKey(state.waypoint)) return;
+  if (nav.waypoint) showWaypoint(nav.waypoint, !nav.waypoint.jobKey && !fresh);
+  else clearWaypoint(false);
+}
+
+function sendRoute(path, body) {
+  apiReq("POST", path, body)
+    .then((res) => followSharedRoute(res.nav))
+    .catch((err) => showNotif("Route Not Sent", err.message, "!", 3200, "warn"));
 }
 
 function setWaypoint(wp, notify = true) {
+  showWaypoint(wp, notify);
+  sendRoute("/api/nav/ingame", { waypoint: wp });
+}
+
+function stopRoute() {
+  clearWaypoint(true);
+  sendRoute("/api/nav/ingame", { waypoint: null });
+}
+
+/** Back to the route of the current job, after a detour or after leaving it. */
+function showJobRoute() {
+  sendRoute("/api/nav/job", {});
+}
+
+function showWaypoint(wp, notify = true) {
   state.waypoint = wp;
   state.inspectedPoi = null;
   renderInspectCard();
@@ -2275,81 +2324,6 @@ function setWaypoint(wp, notify = true) {
   updateGpsNavBanner();
   if (notify) showNotif("Route Set", wp.name, "➤", 2200);
   fetchWaypointRoute(false);
-}
-
-function syncJobWaypoint(force = false) {
-  const active = state.contracts?.active;
-  const activeQuest = state.messages?.active_quest;
-  if (!active && activeQuest) {
-    if (activeQuest.kind === "btg_lap" && (state.nordschleife?.live?.armed || state.nordschleife?.live?.active)) {
-      if (state.waypoint?.jobKey) clearWaypoint(false);
-      return;
-    }
-    const qKey = `quest:${activeQuest.quest_id}:${activeQuest.current_stop_idx || 0}`;
-    if (!force && state.waypoint?.jobKey === qKey) return;
-    setWaypoint(
-      {
-        x: activeQuest.target_x,
-        z: activeQuest.target_z,
-        name: activeQuest.target_name || activeQuest.title,
-        category: "quest",
-        poiId: null,
-        radius_m: Math.max(Number(activeQuest.target_radius_m || 0), 75),
-        jobKey: qKey,
-        jobStage: "quest",
-        jobType: "quest",
-      },
-      false
-    );
-    return;
-  }
-  if (active?.job_type === "taxi" && active.stage === "on_lap") {
-    const armed = Boolean(state.contractLive?.lap_armed || state.nordschleife?.live?.armed);
-    if (armed) {
-      if (state.waypoint?.jobKey) clearWaypoint(false);
-      return;
-    }
-    const gKey = `${active.id}:to_gate`;
-    if (!force && state.waypoint?.jobKey === gKey) return;
-    setWaypoint(
-      {
-        x: 3979.2,
-        z: 4883.8,
-        name: "Touristenfahrten Gate",
-        category: "landmark",
-        poiId: null,
-        radius_m: 40,
-        jobKey: gKey,
-        jobStage: "to_gate",
-        jobType: "taxi",
-      },
-      false
-    );
-    return;
-  }
-  if (!active || active.stage === "on_lap") {
-    if (state.waypoint?.jobKey) clearWaypoint(false);
-    return;
-  }
-  const stage = active.stage === "to_dropoff" ? "to_dropoff" : "to_pickup";
-  const stop = stage === "to_dropoff" ? active.dropoff : active.pickup;
-  if (!stop) return;
-  const key = `${active.id}:${stage}`;
-  if (!force && state.waypoint?.jobKey === key) return;
-  setWaypoint(
-    {
-      x: stop.x,
-      z: stop.z,
-      name: stop.name,
-      category: stop.category,
-      poiId: stop.poi_id,
-      radius_m: Math.max(Number(stop.radius_m || 0), 75),
-      jobKey: key,
-      jobStage: stage,
-      jobType: active.job_type === "taxi" ? "taxi" : active.job_type === "passenger" ? "passenger" : "courier",
-    },
-    false
-  );
 }
 
 function formatLapTime(sec) {
@@ -3457,7 +3431,7 @@ async function acceptSpecialQuest(questId) {
     state.selectedContactId = null;
     renderContracts();
     renderMessages();
-    syncJobWaypoint(true);
+    showJobRoute();
     updateMapBottomCard();
     updateDynamicIsland();
     showNotif("Quest Accepted", res.quest?.title || "Special Quest", "★", 3000);
@@ -3838,7 +3812,7 @@ async function acceptContractOffer(offerId, jobType = "courier") {
     const res = await apiReq("POST", "/api/contracts/accept", { offer_id: offerId });
     if (res.contracts) state.contracts = res.contracts;
     renderContracts();
-    syncJobWaypoint(true);
+    showJobRoute();
     openScreen("maps");
     recenterMap();
   } catch (err) {
@@ -5231,11 +5205,11 @@ document.getElementById("pm-zoom-in").addEventListener("click", () => {
 document.getElementById("pm-zoom-out").addEventListener("click", () => {
   pMap.pxPerMeter = Math.max(0.08, pMap.pxPerMeter / 1.35);
 });
-document.getElementById("pm-nav-clear").addEventListener("click", () => clearWaypoint(true));
+document.getElementById("pm-nav-clear").addEventListener("click", stopRoute);
 document.getElementById("pm-td-exit")?.addEventListener("click", () => {
   const mode = document.getElementById("pm-td-exit")?.dataset.dockAction || (state.waypoint ? "exit" : "places");
   if (mode === "exit" && state.waypoint) {
-    clearWaypoint(true);
+    stopRoute();
   } else if (mode === "taxi") {
     openScreen("taxi");
   } else {
@@ -6587,7 +6561,6 @@ async function performFullCareerReset() {
     state.selectedContactId = null;
     renderMessages();
   }
-  syncJobWaypoint(false);
   renderContracts();
   renderMessages();
   updateMapBottomCard();
@@ -6732,7 +6705,7 @@ document.getElementById("job-refresh-btn").addEventListener("click", async () =>
 });
 
 document.getElementById("job-route-btn").addEventListener("click", () => {
-  syncJobWaypoint(true);
+  showJobRoute();
   openScreen("maps");
   recenterMap();
 });
@@ -6808,7 +6781,7 @@ document.getElementById("txe-end-btn").addEventListener("click", async () => {
 });
 
 document.getElementById("taxi-route-btn").addEventListener("click", () => {
-  syncJobWaypoint(true);
+  showJobRoute();
   openScreen("maps");
   recenterMap();
 });
@@ -6838,7 +6811,6 @@ elTaxiCancel.addEventListener("click", async () => {
     if (res.contracts) state.contracts = res.contracts;
     state.contractLive = null;
     renderContracts();
-    syncJobWaypoint(false);
     updateMapBottomCard();
     updateDynamicIsland();
   } catch (err) {
@@ -6847,14 +6819,14 @@ elTaxiCancel.addEventListener("click", async () => {
 });
 
 document.getElementById("ride-route-btn").addEventListener("click", () => {
-  syncJobWaypoint(true);
+  showJobRoute();
   openScreen("maps");
   recenterMap();
 });
 
 document.getElementById("msg-thread-back").addEventListener("click", closeMessageThread);
 document.getElementById("quest-route-btn").addEventListener("click", () => {
-  syncJobWaypoint(true);
+  showJobRoute();
   openScreen("maps");
   recenterMap();
 });
@@ -6884,7 +6856,6 @@ elQuestCancel.addEventListener("click", async () => {
     if (res.messages) state.messages = res.messages;
     renderContracts();
     renderMessages();
-    syncJobWaypoint(false);
     updateMapBottomCard();
     updateDynamicIsland();
   } catch (err) {
@@ -6916,7 +6887,6 @@ elRideCancel.addEventListener("click", async () => {
     const res = await apiReq("POST", "/api/contracts/cancel");
     if (res.contracts) state.contracts = res.contracts;
     state.contractLive = null;
-    syncJobWaypoint(false);
     renderContracts();
     updateDynamicIsland();
   } catch (err) {
@@ -6948,7 +6918,6 @@ elJobCancel.addEventListener("click", async () => {
     const res = await apiReq("POST", "/api/contracts/cancel");
     if (res.contracts) state.contracts = res.contracts;
     state.contractLive = null;
-    syncJobWaypoint(false);
     renderContracts();
     updateDynamicIsland();
   } catch (err) {
@@ -7069,7 +7038,6 @@ function updateDynamicIsland() {
 
 function applyTelemetry(t) {
   state.telemetry = t;
-  syncIngameNav();
   const dot = document.getElementById("di-dot");
   const diText = document.getElementById("di-text");
   dot.classList.remove("live", "pause", "off");
@@ -7154,13 +7122,23 @@ async function fetchVectors() {
   } catch {}
 }
 
+let socket = null;
+let reconnectTimer = null;
+
 function connectWS() {
+  clearTimeout(reconnectTimer);
   const proto = location.protocol === "https:" ? "wss:" : "ws:";
   const ws = new WebSocket(`${proto}//${location.host}/ws`);
+  const previous = socket;
+  socket = ws;
+  previous?.close();
+  realPhone.connecting();
   ws.addEventListener("open", () => {
     state.wsConnected = true;
   });
   ws.addEventListener("message", (ev) => {
+    if (ws !== socket) return;
+    realPhone.heard();
     let msg;
     try { msg = JSON.parse(ev.data); } catch { return; }
     switch (msg.type) {
@@ -7174,6 +7152,7 @@ function connectWS() {
         }
         if (msg.config?.overlay) {
           state.overlayCfg = { ...state.overlayCfg, ...msg.config.overlay };
+          realPhone.applyOwnSettings();
           syncUnits();
           if (msg.config.overlay.phone_key) state.hotkeys.phone = msg.config.overlay.phone_key;
           if (msg.config.overlay.mouse_key) state.hotkeys.mouse = msg.config.overlay.mouse_key;
@@ -7197,7 +7176,8 @@ function connectWS() {
         renderServiceModal();
         updateSettingsUI();
         applyTelemetry(msg.telemetry);
-        syncJobWaypoint(false);
+        followSharedRoute(msg.nav, true);
+        realPhone.phonesChanged();
         break;
       case "telemetry":
         applyTelemetry(msg.telemetry);
@@ -7251,7 +7231,6 @@ function connectWS() {
         if (msg.contracts) state.contracts = msg.contracts;
         if (msg.contract_live !== undefined) state.contractLive = msg.contract_live;
         renderContracts();
-        syncJobWaypoint(false);
         break;
       case "rides_cooldown":
         if (state.contracts && msg.remaining_sec != null) {
@@ -7280,9 +7259,6 @@ function connectWS() {
           state.nordschleife.live = msg.live;
           renderNordschleifeLive();
           renderServiceModal();
-          if (state.contracts?.active?.job_type === "taxi" || state.messages?.active_quest?.kind === "btg_lap") {
-            syncJobWaypoint(false);
-          }
           updateMapBottomCard();
           updateDynamicIsland();
         }
@@ -7314,9 +7290,6 @@ function connectWS() {
       case "contract_live":
         state.contractLive = msg.contract_live || null;
         renderContractLive();
-        if (state.contracts?.active?.job_type === "taxi") {
-          syncJobWaypoint(false);
-        }
         updateMapBottomCard();
         updateDynamicIsland();
         break;
@@ -7333,7 +7306,6 @@ function connectWS() {
         }
         renderContracts();
         renderDriverProfile();
-        syncJobWaypoint(msg.event?.kind === "contract_picked_up" || msg.event?.kind === "contract_lap_done");
         updateMapBottomCard();
         updateDynamicIsland();
         if (msg.event) {
@@ -7394,7 +7366,7 @@ function connectWS() {
         fetchVectors();
         break;
       case "overlay_state":
-        if (typeof msg.mouse_active === "boolean") {
+        if (typeof msg.mouse_active === "boolean" && !isRealPhone) {
           state.mouseActive = msg.mouse_active;
           if (!msg.mouse_active) cancelMapDrag();
         }
@@ -7404,8 +7376,15 @@ function connectWS() {
         }
         if (msg.hotkeys) state.hotkeys = { ...state.hotkeys, ...msg.hotkeys };
         if (msg.overlay) state.overlayCfg = { ...state.overlayCfg, ...msg.overlay };
+        realPhone.applyOwnSettings();
         syncUnits();
         updateSettingsUI();
+        break;
+      case "nav_updated":
+        followSharedRoute(msg.nav);
+        break;
+      case "phones_updated":
+        realPhone.phonesChanged();
         break;
       case "carplay_updated":
         if (msg.carplay) {
@@ -7455,7 +7434,6 @@ function connectWS() {
         renderContracts();
         renderMessages();
         renderDriverProfile();
-        syncJobWaypoint(msg.event?.type === "quest_accepted" || msg.event?.type === "quest_progress");
         updateMapBottomCard();
         updateDynamicIsland();
         if (msg.event) {
@@ -7491,8 +7469,10 @@ function connectWS() {
     }
   });
   ws.addEventListener("close", () => {
+    if (ws !== socket) return;
     state.wsConnected = false;
-    setTimeout(connectWS, 1500);
+    realPhone.lost();
+    reconnectTimer = setTimeout(connectWS, 1500);
   });
   ws.addEventListener("error", () => ws.close());
 }

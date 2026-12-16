@@ -1,0 +1,6 @@
+{
+  "version": "0.1.0",
+  "title": "KS Garage Probe",
+  "pages": ["ingame.html", "hud.html"],
+  "scripts": ["ksgarageprobe.js"]
+}

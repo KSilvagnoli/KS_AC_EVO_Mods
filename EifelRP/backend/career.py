@@ -81,7 +81,7 @@ SELLERS = (
 FAULT_WEAR_MULT = 2.5
 
 DEFAULT_CONFIG = {"license": True, "servicing": True, "market": True, "parts_billing": True,
-                  "cargo_space": True, "load_fuel": True}
+                  "cargo_space": True, "load_fuel": True, "car_pictures": True, "car_view": True}
 SAVE_EVERY_KM = 0.25
 
 

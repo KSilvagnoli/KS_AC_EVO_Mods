@@ -129,7 +129,7 @@ def part_group(path: str, slot: int = 0) -> tuple[str, float]:
 
 
 def _own_words(folder: str) -> tuple[str, ...]:
-    return (*folder.split("_"), "miata", "cntqv", "mx5na")
+    return (*folder.split("_"), "miata", "cntqv", "mx5na", "ampart", "m4gt3", "mcgt2", "gt4csmr")
 
 
 def _rim_label(path: str) -> str:
@@ -212,6 +212,7 @@ class Workshop:
         self.lists: dict[str, list[list[Any]]] = db.get_meta_json("workshop_lists") or {}
         self.power: dict[str, dict[str, float]] = db.get_meta_json("workshop_power") or {}
         self._sent: Any = None
+        self._unsent = False
         self.paid: dict[str, list[str]] = db.get_meta_json("workshop_paid") or {}
         self.names: dict[str, str] = db.get_meta_json("workshop_names") or {}
         self.builds: list[dict[str, Any]] = db.get_meta_json("workshop_builds") or []
@@ -273,6 +274,7 @@ class Workshop:
             changed = True
         if changed:
             self._clear_fitted_orders()
+        if changed or self._unsent:  # the in-game app may be installed only after EifelRP started
             self._send()
         return changed
 
@@ -306,6 +308,7 @@ class Workshop:
             )
         if out != self._sent and send_builds(out):
             self._sent = out
+        self._unsent = out != self._sent
 
     # --- Bills ---
     @staticmethod
@@ -463,6 +466,7 @@ class Workshop:
                     "guid": car["guid"],
                     "name": self.names.get(car["guid"], ""),
                     "model": car["model"],
+                    "folder": car["folder"],
                     "catalog_id": car["catalog_id"],
                     "owned": mine,
                     "bill": self.bill(car) if unpaid else 0.0,

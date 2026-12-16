@@ -7,15 +7,15 @@ Working folder: `EifelRP_MyChanges`. The live `EifelRP` folder only changes when
 | # | Feature | State |
 |---|---|---|
 | 1 | **Named car builds.** Save the parts, wheels and paint on a car under a name, and see what differs from the car now. | Built, try it |
-| 2 | **Fit a build in one press** inside EVO's paint shop. | Built, needs its first in-game test |
+| 2 | **Fit a build in one press** inside EVO's paint shop. | Built, checked against the game's code, needs its first in-game test: `research/first_game_test.md` |
 | 3 | **Parts shop at the map's garages.** Real parts for each car. Each garage has a specialty at 15% off. Parts fitted without buying show up as a bill. | Built, needs 2 installed |
-| 20 | **Car pictures.** Each car has a picture in the app, and the parts you pick show up on it while you modify it. | Research |
-| 21 | **Use your real phone.** Open EifelRP on your own phone: take jobs, set routes and do everything else there, and see it in the game. | Building |
-| 4 | **Customize from the free roam garage**, without going back to the menus. | Research |
-| 5 | **Real weight.** Cargo and passengers make the car heavier in the physics. | Research |
+| 20 | **Car pictures.** Each car has a picture in the app, and the parts you pick show up on it while you modify it. | Built, try it. Looked at in a browser, not yet in the in-game phone |
+| 21 | **Use your real phone.** Open EifelRP on your own phone: take jobs, set routes and do everything else there, and see it in the game. Off until you switch it on in Settings; how to try it: `research/real_phone.md`. | Built, needs its first test on a real phone and in the game |
+| 4 | **Customize from the free roam garage**, without going back to the menus. | Looks blocked: the game ignores part changes outside its paint shop. Changing to another saved car works. One short test left (`research/free_roam_customizing.md`) |
+| 5 | **Real weight.** Cargo and passengers make the car heavier in the physics. | Looks possible in single player only, up to 100 kg. Test app ready, not tried in the game (`research/real_weight.md`) |
 | 6 | **Loads use more gas.** The extra gas for the weight on board is its own line on the next pump bill. | Built, try it. The real tank depends on 5 |
 | 7 | **Cargo space.** Each car has seat, back seat and trunk room. The load is placed by size, and big jobs need a bigger car. | Built, try it |
-| 8 | **Cargo you can see** on the seat, in the back or in the trunk. | Research, the main question right now |
+| 8 | **Cargo you can see** on the seat, in the back or in the trunk. | Looks possible, offline only, by swapping between two saved cars at a garage. Test box ready, not tried in the game (`research/cargo_visible.md`) |
 | 9 | **License points that matter.** 8 points suspends rides and NurbTaxi. Clean miles or a course clear them. | Built, try it |
 | 10 | **Wear and servicing.** Oil, tires and brakes wear per car. | Built, try it |
 | 11 | **Used car market** with hidden faults, inspections and haggling. | Built, try it |
@@ -46,4 +46,6 @@ Working folder: `EifelRP_MyChanges`. The live `EifelRP` folder only changes when
 - The extra gas for a load is the real-world figure (0.3 L per 100 kg and 100 km), so it is a few cents per trip. One number in `backend/cargo.py` changes it.
 - Cargo room is a published figure for 33 cars, at least for one trunk. Seats, race cars and the rest are estimates, marked in `backend/cargo.py` and with ~ on the phone.
 - Big jobs need a bigger car but pay the same as small ones.
+- Real weight (5) and cargo you can see (8) are for single player. On other people's servers a load only counts for pay and gas.
+- The `W:` number in the game's log is fixed, so it can't prove a weight change. `tools/weigh_car.py` reads the real weight off the wheels.
 - Parts already on a car when EifelRP first sees it are free.

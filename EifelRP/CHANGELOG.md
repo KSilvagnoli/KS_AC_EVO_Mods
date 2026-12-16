@@ -10,6 +10,20 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 Versions 0.3.0 and up are Kevin's extended version. They start from the original EifelRP 0.2.0 by stralec. All of them were built on one day, so the dates are the same; the order is what counts. "Not tried in the game yet" is the state when 0.15 was made.
 
+## [0.5.0] - 2026-12-16
+
+### Added
+- Real Phone: pair your own phone with a QR code and use EifelRP there over home Wi-Fi, in portrait or landscape. Off by default, on its own port 18777.
+- Car pictures, and a 3D car in the Shop that shows the parts you try on. Both are made on your PC from your own game.
+- `tools/weigh_car.py` weighs the car from the load on its wheels.
+
+### Changed
+- All screens and the in-game map now share one route, held by the server.
+- `--lan` no longer opens EifelRP to every device on the network. Phones have to be paired, and websites can't call the server.
+
+### Fixed
+- A console that can't show an arrow no longer stops the telemetry loop.
+
 ## [0.4.0] - 2026-12-16
 
 ### Added

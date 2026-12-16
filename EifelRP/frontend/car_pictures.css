@@ -1,0 +1,49 @@
+/* EifelOS — car pictures and the Shop's 3D car (js/car_pictures.js) */
+.cp-img { display: block; pointer-events: none; user-select: none; }
+
+/* Beside the text of a list card, fading out towards it */
+.cp-on-side { position: relative; min-height: 84px; overflow: hidden; flex-shrink: 0; }
+.cp-on-side > :not(.cp-img) { position: relative; }
+.cp-on-side > .gar-name, .cp-on-side > .gar-name + * { text-shadow: 0 1px 4px rgba(8, 12, 20, 0.95); }
+.cp-side {
+  position: absolute;
+  right: 16px;
+  top: 41%;
+  width: 56%;
+  aspect-ratio: 2;
+  object-fit: cover;
+  transform: translateY(-50%);
+  opacity: 0.9;
+  -webkit-mask-image: radial-gradient(ellipse 54% 60% at 52% 50%, #000 62%, transparent);
+  mask-image: radial-gradient(ellipse 54% 60% at 52% 50%, #000 62%, transparent);
+}
+
+/* Across the top of a card */
+.cp-on-band { overflow: hidden; flex-shrink: 0; }
+.cp-band { width: calc(100% + 20px); max-width: none; margin: -8px -10px 2px; aspect-ratio: 2.3; object-fit: cover; }
+
+/* On the spec sheet */
+.cp-sheet { width: 100%; aspect-ratio: 2.2; object-fit: cover; border-radius: 11px; }
+#gd-picture { flex-shrink: 0; }
+
+/* The Shop's car stays in view while its Parts Shop list is scrolled */
+.cp-stage { overflow: hidden; background: #111721; }
+.cp-stage.stay { position: sticky; top: 0; z-index: 3; }
+.cp-canvas {
+  display: block;
+  width: calc(100% + 20px);
+  height: 168px;
+  margin: -8px -10px 0;
+  touch-action: pan-y;
+  cursor: grab;
+  background: radial-gradient(ellipse at 50% 72%, #2a3342 0%, #151c28 58%, #0e131c 100%);
+}
+.cp-canvas:active { cursor: grabbing; }
+.cp-line { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 24px; }
+.cp-line .cr-mono { white-space: normal; }
+.cp-trying { font-size: calc(10.6px * var(--text-scale, 1)); font-weight: 700; color: #bfdbfe; min-width: 0; }
+.cp-stage.trying { border-color: rgba(147, 197, 253, 0.6); }
+.cp-tap { cursor: pointer; text-decoration: underline dotted rgba(147, 197, 253, 0.6); text-underline-offset: 3px; }
+.cp-tap.active { color: #bfdbfe; font-weight: 700; }
+.cp-parts .gt-pill { border: 1px solid var(--glass-border); background: rgba(255, 255, 255, 0.06); color: #cbd5e1; }
+.cp-parts .gt-pill.active { border-color: rgba(147, 197, 253, 0.7); background: rgba(59, 130, 246, 0.35); color: #fff; }
