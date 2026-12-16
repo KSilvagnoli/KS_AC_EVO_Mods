@@ -49,6 +49,7 @@ CLEAN_DAMAGE_LIMIT = 5.0
 CLEAN_STREAK_MAX = 5
 CLEAN_STREAK_STEP_PCT = 5  # +5% on base pay per clean job/ride streak (max +25%)
 EXPRESS_AVG_KMH = 68.0
+WANTED_TRIPS = 10  # that match a filter; enough to choose from, so stop asking for routes
 DEFAULT_RIDE_OFFER_COUNT = 3
 RIDE_REFRESH_COOLDOWN_SEC = 1200.0  # 20 minutes of live in-game time
 DEFAULT_TAXI_OFFER_COUNT = 2
@@ -437,6 +438,8 @@ class ContractEngine:
         self.active: dict[str, Any] | None = self._sanitize_loaded_active(db.get_active_contract())
         self.latest_live: dict[str, Any] | None = None
         self.cargo: Any = None  # CargoEngine, set by the app; None when only this engine runs
+        self.extras: Any = None  # JobExtras (what a job pays on top), set by the app
+        self.filters: Any = None  # JobFilters (what the player looks for), set by the app
         self.special: Any = None  # SpecialJobs (car delivery, night work), set by the app
 
         self._dwell_since: float | None = None
@@ -631,12 +634,17 @@ class ContractEngine:
             return []
 
         self._rng.shuffle(raw_pairs)
+        wish = self.filters.wish("courier") if self.filters is not None else None
+        if wish is not None:
+            self._wanted_first(raw_pairs, wish, cx, cz, has_car)
+        wanted = 0
         sample_cap = min(len(raw_pairs), 44)
         buckets: dict[str, list[dict[str, Any]]] = {"short": [], "mid": [], "long": []}
 
         for a, b, straight in raw_pairs[:sample_cap]:
-            if len(buckets["short"]) >= 4 and len(buckets["mid"]) >= 4 and len(buckets["long"]) >= 4:
+            if len(buckets["short"]) >= 4 and len(buckets["mid"]) >= 4 and len(buckets["long"]) >= 4 or wanted >= WANTED_TRIPS:
                 break
+            res: dict[str, Any] = {}
             if has_vectors:
                 res = self.router.route(float(a["x"]), float(a["z"]), float(b["x"]), float(b["z"]))
                 if res.get("mode") != "road":
@@ -652,12 +660,17 @@ class ContractEngine:
                 {
                     "a": a,
                     "b": b,
+                    "route": res,
                     "road_m": road_m,
                     "approach_m": approach_m,
                     "tier": tier,
                     "routed": has_vectors,
                 }
             )
+            if wish is not None:
+                rank = wish.trip_rank(str(b.get("category") or "custom"), road_m, approach_m, has_car)
+                buckets[tier][-1]["rank"] = rank
+                wanted += rank == 0
 
         chosen: list[tuple[dict[str, Any], bool]] = []
         used_pairs: set[tuple[int, int]] = set()
@@ -677,6 +690,21 @@ class ContractEngine:
             if prefer_new_pickup:
                 return pick_from(pool, prefer_new_pickup=False)
             return None
+
+        if wish is not None:
+            found = [item for tier in buckets.values() for item in tier]
+            self._rng.shuffle(found)
+            ranks = sorted({item["rank"] for item in found})
+            while len(chosen) < count:
+                hit = next((hit for rank in ranks if (hit := pick_from([i for i in found if i["rank"] == rank])) is not None), None)
+                if hit is None:
+                    break
+                chosen.append((hit, False))
+            express_left = wish.express
+            for n in reversed(range(len(chosen))):
+                if express_left and chosen[n][0]["road_m"] >= 1600.0:
+                    chosen[n] = (chosen[n][0], True)
+                    express_left -= 1
 
         # Aim for 1 short hop, 1 mid run, 1 long haul, plus 1 Express bonus contract
         for t_key in ("short", "mid", "long"):
@@ -705,21 +733,22 @@ class ContractEngine:
         # On top of those, a few jobs the current car has no room for
         fitting = len(chosen)
         sized = self.cargo is not None and self.cargo.space_on
-        if sized and fitting >= count:
+        if sized and fitting >= count and not (wish is not None and wish.fits):
             chosen += [(hit, False) for hit in (pick_from(all_pool) for _ in range(TOO_BIG_JOBS)) if hit is not None]
 
         used_cargo: set[str] = set()
         offers: list[dict[str, Any]] = []
+        routes: dict[str, tuple[dict[str, Any], float]] = {}
         for n, (item, is_express) in enumerate(chosen):
             dest_cat = str(item["b"].get("category") or "custom")
             load: dict[str, Any] | None
             if n >= fitting:
-                load = self.cargo.pick_too_big(dest_cat, used_cargo, self._rng)
+                load = self.cargo.pick_too_big(dest_cat, used_cargo, self._rng, wish.loads(n) if wish else ())
                 if load is None:
                     continue  # this car takes everything that goes there
                 load["too_big"] = True
             elif sized:
-                load = self.cargo.pick_load(dest_cat, used_cargo, self._rng)
+                load = self.cargo.pick_load(dest_cat, used_cargo, self._rng, wish.loads(n) if wish else ())
             else:
                 titles = list(CARGO_BY_DEST_CATEGORY.get(dest_cat, CARGO_BY_DEST_CATEGORY["custom"]))
                 self._rng.shuffle(titles)
@@ -748,10 +777,36 @@ class ContractEngine:
                 }
             )
 
+            routes[offers[-1]["id"]] = (item["route"], item["road_m"])
+        if self.extras is not None:
+            self.extras.roll(offers, routes, pois, wish)
+
         tier_order = {"short": 0, "mid": 1, "long": 2, "express": 3}
         offers.sort(key=lambda o: (bool(o.get("too_big")), tier_order.get(o["tier"], 9), o["distance_m"]))
         self.offers = self.special.roll(offers, pois, telemetry) if self.special is not None else offers
         return list(self.offers)
+
+    @staticmethod
+    def _wanted_first(
+        pairs: list[tuple[dict[str, Any], dict[str, Any], float]], wish: Any, cx: float, cz: float, has_car: bool, person: bool = False
+    ) -> None:
+        """Puts the trips first that look like what the filter asks for, so that those get a route."""
+
+        def rank(pair: tuple[dict[str, Any], dict[str, Any], float]) -> int:
+            a, b, straight = pair
+            approach_m = math.hypot(float(a["x"]) - cx, float(a["z"]) - cz) if has_car else 0.0
+            return wish.trip_rank(str(b.get("category") or "custom"), straight * 1.4, approach_m, has_car, person)
+
+        pairs.sort(key=rank)
+
+    @staticmethod
+    def _pick_ride(candidates: list[dict[str, Any]], used_pickups: set[int], wish: Any, has_car: bool) -> dict[str, Any]:
+        """Rather a pickup that isn't on the board yet, and first of all what the filter asks for."""
+        pool = candidates
+        if wish is not None:
+            ranks = [wish.trip_rank("", c["road_m"], c["approach_m"], has_car, True) for c in candidates]
+            pool = [c for c, rank in zip(candidates, ranks) if rank == min(ranks)]
+        return next((c for c in pool if int(c["a"]["id"]) not in used_pickups), pool[0])
 
     def ensure_offers(self, pois: list[dict[str, Any]], telemetry: dict[str, Any] | None = None) -> list[dict[str, Any]]:
         if not self.offers:
@@ -791,6 +846,9 @@ class ContractEngine:
             return []
 
         self._rng.shuffle(raw_pairs)
+        wish = self.filters.wish("rides") if self.filters is not None else None
+        if wish is not None:
+            self._wanted_first(raw_pairs, wish, cx, cz, has_car, person=True)
         candidates: list[dict[str, Any]] = []
         used_pickups: set[int] = set()
         for a, b, straight in raw_pairs[:40]:
@@ -815,11 +873,16 @@ class ContractEngine:
         style_seq = ["chill", "vip", "thrill"]
         while len(style_seq) < count:
             style_seq.append(self._rng.choice(("chill", "vip", "thrill")))
+        if wish is not None:
+            if wish.styles:
+                styles = [s for s in style_seq[:3] if s in wish.styles]
+                style_seq = sorted((styles * count)[:count], key=style_seq.index)
+            candidates.sort(key=lambda c: wish.trip_rank("", c["road_m"], c["approach_m"], has_car, True))
 
         ride_offers: list[dict[str, Any]] = []
         used_names: set[str] = set()
         for style_key in style_seq[:count]:
-            pick = next((c for c in candidates if int(c["a"]["id"]) not in used_pickups), candidates[0])
+            pick = self._pick_ride(candidates, used_pickups, wish, has_car)
             candidates = [c for c in candidates if c is not pick] or candidates
             used_pickups.add(int(pick["a"]["id"]))
 
@@ -896,8 +959,11 @@ class ContractEngine:
         pool = self._build_ride_candidates_only(pois, telemetry)
         if not pool:
             return existing
-        pick = next((c for c in pool if int(c["a"]["id"]) not in existing_pickups), pool[0])
+        wish = self.filters.wish("rides") if self.filters is not None else None
+        pick = self._pick_ride(pool, existing_pickups, wish, bool(pool[0].get("has_car")))
         sk = style_key if style_key in RIDE_STYLES else "chill"
+        if wish is not None and wish.styles and sk not in wish.styles:
+            sk = self._rng.choice(sorted(wish.styles))
         scfg = RIDE_STYLES[sk]
         riders = list(scfg["riders"])
         self._rng.shuffle(riders)
@@ -957,6 +1023,9 @@ class ContractEngine:
             if i != j and math.hypot(float(b["x"]) - float(a["x"]), float(b["z"]) - float(a["z"])) >= MIN_STRAIGHT_M
         ]
         self._rng.shuffle(raw_pairs)
+        wish = self.filters.wish("rides") if self.filters is not None else None
+        if wish is not None:
+            self._wanted_first(raw_pairs, wish, cx, cz, has_car, person=True)
         out: list[dict[str, Any]] = []
         for a, b, straight in raw_pairs[:24]:
             if len(out) >= 5:
@@ -1033,6 +1102,9 @@ class ContractEngine:
             chosen.append(str(style_key))
         pool = [s for s in styles if s not in chosen]
         self._rng.shuffle(pool)
+        wish = self.filters.wish("taxi") if self.filters is not None else None
+        if wish is not None:
+            pool.sort(key=lambda s: s not in wish.styles)
         chosen.extend(pool[: max(0, n - len(chosen))])
         order = {"tourist": 0, "hotlap": 1, "pro": 2}
         chosen.sort(key=lambda s: order.get(s, 9))
@@ -1077,6 +1149,9 @@ class ContractEngine:
             candidates = [k for k in ("tourist", "hotlap", "pro") if k not in existing_styles]
         if not candidates:
             candidates = [k for k in ("tourist", "hotlap", "pro") if k != style_key] or ["tourist", "hotlap", "pro"]
+        wish = self.filters.wish("taxi") if self.filters is not None else None
+        if wish is not None:  # the guest who was just driven still has to wait
+            candidates = [k for k in candidates if k in wish.styles] or candidates
         next_style = self._rng.choice(candidates)
         existing.append(self._make_taxi_offer(next_style, tf_stop, exclude_names=existing_names))
         order = {"tourist": 0, "hotlap": 1, "pro": 2}
@@ -1152,8 +1227,10 @@ class ContractEngine:
             "elapsed_sec": 0.0,
             "accepted_at": time.time(),
             **(self.cargo.mark() if self.cargo is not None else {}),
+            **(self.extras.mark(offer, base_eur) if self.extras is not None else {}),
             **(self.special.mark(offer, job_type, base_eur) if self.special is not None else {}),
         }
+        active.pop("deal", None)  # now it is a promise, in `extra_pay`
         self.active = active
         self._dwell_since = None
         self._last_live_ts = None
@@ -1260,7 +1337,15 @@ class ContractEngine:
             active_out = {k: v for k, v in self.active.items() if k != "_offer_backup"}
         streak = self.db.get_clean_streak()
         offers, rides, taxis = list(self.offers), list(self.ride_offers), list(self.taxi_offers)
-        space = None
+        space = filters = None
+        if self.filters is not None:
+            offers, rides, taxis = (self.filters.arrange(s, pool) for s, pool in zip(("courier", "rides", "taxi"), (offers, rides, taxis)))
+            filters = {s: self.filters.snapshot(s, pool) for s, pool in zip(("courier", "rides", "taxi"), (offers, rides, taxis))}
+        if self.extras is not None:  # first: it knows a load by its plain name
+            mult = float(self.cargo.garage.latest_current.get("payout_mult") or 1.0)
+            offers = [self.extras.view(o, mult) for o in offers]
+            if active_out:
+                active_out.update(self.extras.live(active_out, {}))
         if self.cargo is not None:
             offers, rides, taxis = ([self.cargo.view(o) for o in pool] for pool in (offers, rides, taxis))
             active_out = self.cargo.view(active_out) if active_out else None
@@ -1269,6 +1354,7 @@ class ContractEngine:
             offers, rides = ([self.special.view(o) for o in pool] for pool in (offers, rides))
         return {
             "car_space": space,
+            "filters": filters,
             "special": self.special.snapshot() if self.special is not None else None,
             "offers": offers,
             "ride_offers": rides,
@@ -1694,7 +1780,12 @@ class ContractEngine:
                 else:
                     self._off_track_sec = 0.0
 
-            if ts - self._last_persist_ts >= 5.0:
+            missed = []
+            if self.extras is not None:
+                goal = active["dropoff"]
+                missed = self.extras.watch(active, telemetry, math.hypot(x - float(goal["x"]), z - float(goal["z"])))
+                events += missed
+            if missed or ts - self._last_persist_ts >= 5.0:
                 self._last_persist_ts = ts
                 self.db.set_active_contract(active)
         else:
@@ -1731,6 +1822,8 @@ class ContractEngine:
                         self._thrill_cheered = False
                         self._last_feedback_ts = ts - max(0.0, RIDE_FEEDBACK_COOLDOWN_SEC - 2.0)
                     pickup_text = self.special.picked_up(active) if self.special is not None else {}
+                    if self.extras is not None:
+                        pickup_text = self.extras.picked_up(active, pickup_text)
                     self._last_haul_damage = damage
                     self._last_persist_ts = ts
                     self.db.set_active_contract(active)
@@ -1932,9 +2025,10 @@ class ContractEngine:
                         streak_pct = prev_streak * CLEAN_STREAK_STEP_PCT if clean else 0
                         streak_bonus = _round10(base_eur * (streak_pct / 100.0)) if streak_pct > 0 else 0.0
                         new_streak = self.db.set_clean_streak(min(CLEAN_STREAK_MAX, prev_streak + 1) if clean else 0)
-                        total_eur = round(base_eur + clean_bonus + time_bonus + streak_bonus, 2)
+                        extra_eur, extra_tags = self.extras.settle(active) if self.extras is not None else (0.0, [])
+                        total_eur = round(base_eur + clean_bonus + time_bonus + streak_bonus + extra_eur, 2)
                         total_eur, special_tags, special_note = add_special(total_eur)
-                        tags = [f"{dist_km:.1f} km", *special_tags]
+                        tags = [f"{dist_km:.1f} km", *extra_tags, *special_tags]
                         if float(active.get("payout_mult") or 1.0) > 1.0:
                             tags.append(f"{float(active['payout_mult']):.2g}×")
                         if clean_bonus > 0:
@@ -2027,6 +2121,8 @@ class ContractEngine:
                 live["max_off_tracks"] = active["max_off_tracks"] if "max_off_tracks" in active else tcfg_live.get("max_off_tracks")
                 if active.get("btg_sec") is not None:
                     live["btg_sec"] = float(active["btg_sec"])
+        if self.extras is not None:
+            live.update(self.extras.live(active, telemetry))
         if self.special is not None:
             live.update(self.special.live(active))
         self.latest_live = live

@@ -19,6 +19,7 @@
   <meta name="theme-color" content="#0f2419" />
   <link rel="stylesheet" href="/money.css" />
   <link rel="stylesheet" href="/special_jobs.css" />
+  <link rel="stylesheet" href="/job_filters.css" />
   <link rel="stylesheet" href="/tips.css" />
 </head>
 <body>
@@ -578,6 +579,7 @@
                 <button class="btab nav-item active" id="jtab-offers" data-jobs-tab="offers" data-tip="courier.offers">Available</button>
                 <button class="btab nav-item" id="jtab-history" data-jobs-tab="history" data-tip="courier.history">History</button>
               </div>
+              <button class="job-refresh-btn job-filter-btn nav-item" id="job-filter-btn" data-tip="filter.open">Filter</button>
               <button class="job-refresh-btn nav-item" id="job-refresh-btn" data-tip="courier.refresh">↻ New</button>
             </div>
             <div class="jobs-summary hidden" id="jobs-summary" data-tip="courier.totals"></div>
@@ -668,6 +670,7 @@
                 <button class="btab nav-item active" id="rtab-offers" data-rides-tab="offers" data-tip="rides.offers">Requests</button>
                 <button class="btab nav-item" id="rtab-history" data-rides-tab="history" data-tip="rides.history">History</button>
               </div>
+              <button class="job-refresh-btn job-filter-btn nav-item" id="ride-filter-btn" data-tip="filter.open">Filter</button>
               <button class="job-refresh-btn ride-refresh nav-item" id="ride-refresh-btn" data-tip="rides.refresh">↻ New</button>
             </div>
             <div class="ride-cd-hint hidden" id="ride-refresh-hint" data-tip="rides.wait"></div>
@@ -776,6 +779,7 @@
                 <button class="btab nav-item active" id="ttab-offers" data-taxi-tab="offers" data-tip="taxi.offers">Contracts</button>
                 <button class="btab nav-item" id="ttab-laps" data-taxi-tab="laps" data-tip="taxi.laps">Lap Log</button>
               </div>
+              <button class="job-refresh-btn job-filter-btn nav-item" id="taxi-filter-btn" data-tip="filter.open">Filter</button>
               <button class="job-refresh-btn ride-refresh nav-item" id="taxi-refresh-btn" data-tip="taxi.refresh">↻ New</button>
             </div>
             <div class="ride-cd-hint hidden" id="taxi-refresh-hint" data-tip="taxi.wait"></div>

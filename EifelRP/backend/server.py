@@ -137,7 +137,9 @@ class EifelCompanionApp(CareerApi, PhoneLinkApi):
         self._last_nord_live: dict[str, Any] = dict(self.lap_tracker.latest_live)
         self.contracts = ContractEngine(self.db, self.router)
         self.cargo.attach(self.contracts)
+        self.extras.attach(self.contracts)
         self.special.attach(self.contracts)
+        self.filters.attach(self.contracts)
         if not self.contracts.taxi_offers and not (
             self.contracts.active and self.contracts.active.get("job_type") == "taxi"
         ):

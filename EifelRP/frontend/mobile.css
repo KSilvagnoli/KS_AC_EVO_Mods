@@ -108,7 +108,7 @@ body.real-phone .app-grid { gap: 10px 12px; }
 body.real-phone .app-icon { width: 56px; height: 56px; }
 body.real-phone .hero-rank-pill { min-height: 34px; padding: 4px 14px; }
 body.real-phone .back-btn { width: 44px; height: 44px; }
-body.real-phone :is(.set-row, .btab, .bact-btn, .fm-btn, .job-refresh-btn, .jlb-btn, .txl-route-btn, .gar-act-btn, .gcc-tbtn, .gt-pill, .msg-thread-back, .gar-lock-pill, .ps-qbtn, .ps-filt, .ps-row, .ob-step, .hc-job-strip, .veh-profile-btn) {
+body.real-phone :is(.set-row, .btab, .bact-btn, .fm-btn, .job-refresh-btn, .jlb-btn, .txl-route-btn, .gar-act-btn, .gcc-tbtn, .gt-pill, .jf-chip, .jf-clear, .msg-thread-back, .gar-lock-pill, .ps-qbtn, .ps-filt, .ps-row, .ob-step, .hc-job-strip, .veh-profile-btn) {
   min-height: 44px;
 }
 body.real-phone .mic-close,

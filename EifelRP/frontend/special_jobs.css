@@ -32,3 +32,24 @@
 .sj-active { display: flex; flex-direction: column; gap: 5px; }
 .sj-state.ok { color: #86efac; }
 .sj-state.wait { color: #fde68a; }
+
+/* Job extras */
+.jx-why, .jx-need, .jx-live {
+  font-size: calc(10px * var(--text-scale, 1));
+  line-height: 1.35;
+}
+.jx-why { color: #86efac; }
+.jx-need { display: flex; flex-direction: column; color: var(--muted); }
+.jx-need strong { color: #fdba74; }
+.jx-live {
+  padding: 5px 8px;
+  border-radius: 8px;
+  background: var(--glass);
+  border-left: 3px solid #86efac;
+  color: var(--muted);
+}
+.jx-head { display: flex; justify-content: space-between; gap: 8px; color: #86efac; }
+.jx-live.wait { border-color: #fdba74; }
+.jx-live.wait .jx-head { color: #fdba74; }
+.jx-live.missed { border-color: #fca5a5; }
+.jx-live.missed .jx-head { color: #fca5a5; }

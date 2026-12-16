@@ -10,6 +10,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 Versions 0.3.0 and up are Kevin's extended version. They start from the original EifelRP 0.2.0 by stralec. All of them were built on one day, so the dates are the same; the order is what counts. "Not tried in the game yet" is the state when 0.15 was made.
 
+## [0.11.0] - 2026-12-16
+
+### Added
+- Job extras: courier jobs pay more for big, heavy or delicate loads and bendy roads. About one job in four has a requirement, such as no new damage or a time limit, that pays 20 to 50% more. Missing it only loses that extra.
+- Filters on Courier, Rides and NurbTaxi: choose distance, cargo, size, guest, pay and more, and sort the list. New jobs are picked with your filter in mind.
+
 ## [0.10.0] - 2026-12-16
 
 ### Added

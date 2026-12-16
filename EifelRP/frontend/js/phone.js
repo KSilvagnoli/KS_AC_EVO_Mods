@@ -13,6 +13,8 @@ import { loadLine, renderLoad, spaceLine, whyLine } from "./cargo.js";
 import { createCarPictures } from "./car_pictures.js";
 import { createRealPhone, isRealPhone } from "./mobile.js";
 import { billKind, createMoney } from "./money.js";
+import { extraSum } from "./job_extras.js";
+import { createJobFilters } from "./job_filters.js";
 import { createSpecialJobs } from "./special_jobs.js";
 import { createTips, tip } from "./tips.js";
 import {
@@ -1736,6 +1738,9 @@ const money = createMoney({
   tools: career.tools,
 });
 
+// --- Filters on the three job boards ---
+const jobFilters = createJobFilters({ state, apiReq, showNotif, rerender: () => renderContracts() });
+
 // --- Car deliveries & night work ---
 const specialJobs = createSpecialJobs({
   state,
@@ -2872,7 +2877,9 @@ function renderTaxi() {
   const gCur = state.garage?.current || {};
   const pMult = Math.max(1, Number(gCur.payout_mult || 1));
 
+  jobFilters.boardTop("taxi", feed, offers);
   for (const o of offers) {
+    jobFilters.divider("taxi", feed, o);
     const sKey = o.ride_style || "tourist";
     const btn = document.createElement("button");
     btn.className = `job-card taxi-card nav-item${!allowed ? " locked" : ""}`;
@@ -3216,7 +3223,7 @@ function renderContracts() {
     stg.classList.toggle("deliver", isDrop);
     const aMult = Number(activeCourier.payout_mult || 1);
     document.getElementById("ja-pay").textContent =
-      aMult > 1 ? `${formatEur(activeCourier.base_eur, 0)} · ${aMult}×` : formatEur(activeCourier.base_eur, 0);
+      formatEur(Number(activeCourier.base_eur || 0) + extraSum(activeCourier, state.contractLive), 0) + (aMult > 1 ? ` · ${aMult}×` : "");
     document.getElementById("ja-cargo").textContent = activeCourier.cargo || "Courier Parcel";
     document.getElementById("ja-pick-name").textContent = activeCourier.pickup?.name || "—";
     document.getElementById("ja-drop-name").textContent = activeCourier.dropoff?.name || "—";
@@ -3302,7 +3309,9 @@ function renderContracts() {
   const roomEl = spaceLine(data.car_space);
   if (roomEl) feed.appendChild(roomEl);
   specialJobs.boardTop(feed);
+  jobFilters.boardTop("courier", feed, offers);
   for (const o of offers) {
+    jobFilters.divider("courier", feed, o);
     if (o.car_delivery) {
       feed.appendChild(specialJobs.deliveryCard(o));
       continue;
@@ -3341,7 +3350,7 @@ function renderContracts() {
     const pay = document.createElement("span");
     pay.className = "jc-pay";
     tip(pay, "job.pay");
-    pay.textContent = formatEur(dispBase, 0);
+    pay.textContent = formatEur(dispBase + extraSum(o), 0);
     const bonusSum = dispClean + dispTime;
     const bonus = document.createElement("span");
     bonus.className = "jc-bonus";
@@ -3827,7 +3836,9 @@ function renderRides() {
   const gCur = state.garage?.current || {};
   const pMult = Math.max(1, Number(gCur.payout_mult || 1));
 
+  jobFilters.boardTop("rides", feed, offers);
   for (const o of offers) {
+    jobFilters.divider("rides", feed, o);
     const styleKey = o.ride_style || "chill";
     const btn = document.createElement("button");
     btn.className = `job-card ride-card nav-item${!allowed ? " locked" : ""}`;
@@ -4748,6 +4759,7 @@ function openScreen(name) {
   const target = document.getElementById(`screen-${name}`);
   if (!target) return;
   tips.hide();
+  jobFilters.close();
   state.screen = name;
   state.focusIndex = 0;
   document.querySelectorAll(".screen").forEach((s) => s.classList.toggle("active", s === target));
@@ -4853,6 +4865,7 @@ function handlePhoneNav(action) {
     return;
   }
   if (action === "back") {
+    if (jobFilters.close()) return;
     if (state.screen === "settings" && state.keybindTarget) {
       closeKeybindModal();
       return;
@@ -7461,7 +7474,7 @@ function connectWS() {
             msg.event.message || "",
             msg.event.icon || "📦",
             msg.event.kind === "contract_completed" ? 4200 : 3200,
-            msg.event.variant === "danger" ? "blitzer" : "default"
+            msg.event.variant === "danger" ? "blitzer" : msg.event.variant === "warn" ? "warn" : "default"
           );
         }
         break;

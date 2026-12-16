@@ -157,7 +157,10 @@ export const TIPS = {
   "job.other_open": "Opens the job you are working on.",
   "job.streak": "Clean jobs in a row raise your pay. A ticket, a big crash or a car reset ends the streak.",
   "job.stage": "Which step of the job you are on.",
-  "job.pay": "The pay without bonuses. Your car's pay boost is already in it.",
+  "job.pay": "The pay with its extras. Your car's pay boost is already in it, bonuses come on top.",
+  "extra.why": "Why this job pays more. These extras are already in the pay above.",
+  "extra.need": "Do this for the extra, which is in the pay above. Miss it and you only lose the extra.",
+  "extra.state": "Tells you if you still earn this extra. If you miss it, the rest of the pay stays.",
   "job.mult": "Your car's pay boost. A higher tier multiplies your pay by more.",
   "job.distance": "How far the next stop is, in a straight line.",
   "job.dwell": "Keep the car still inside the zone until this bar is full.",
@@ -168,6 +171,16 @@ export const TIPS = {
   "job.blocked": "You can't take this one now. Press it to read why.",
   "job.night": "Extra pay because it is night in the game.",
   "job.night_now": "It is night in the game: jobs and rides pay more until this time.",
+
+  // --- Filters on the three job boards ---
+  "filter.open": "Choose what you are looking for. The number says how many filters are on.",
+  "filter.sort": "The order of the list. Jobs that match your filter always come first.",
+  "filter.choice": "Press to choose it, press again to take it back. New jobs are picked with it in mind.",
+  "filter.clear": "Switches all filters here off.",
+  "filter.show": "Saves this and shows the list. It stays on until you clear it.",
+  "filter.close": "Closes this without changing anything.",
+  "filter.state": "How many jobs on this list are what you are looking for, and why if none are.",
+  "filter.rest": "These don't match your filter, but you can still take them.",
 
   // --- Courier ---
   "courier.done": "How many deliveries you have finished.",
@@ -467,6 +480,7 @@ export const TIPS = {
   "setting.servicing": "Oil, tires and brakes wear down as you drive, and renewing them costs money.",
   "setting.market": "Adds used cars to the garage: cheaper than new, but some have a hidden fault.",
   "setting.parts_billing": "New parts you fit in the game cost money here too. OFF: parts are free.",
+  "setting.job_extras": "Courier jobs pay more for big, heavy or delicate loads, and for special requirements.",
   "setting.cargo_space": "Loads take up room in your car. Some jobs on the board are too big for it, and say why.",
   "setting.load_fuel": "The weight of your loads costs extra gas, added to your next fuel bill.",
   "setting.real_weight": "Adds the weight of your load to your car in the game, up to 100 kg. Single player only.",

@@ -6,6 +6,7 @@
  */
 
 import { loadLine } from "./cargo.js";
+import { extraLines, needLines } from "./job_extras.js";
 import { tip } from "./tips.js";
 
 export function createSpecialJobs({ state, apiReq, showNotif, formatEur, fmtKm, formatClock, accept, rerender }) {
@@ -70,7 +71,7 @@ export function createSpecialJobs({ state, apiReq, showNotif, formatEur, fmtKm, 
 
   /** Extra lines for a normal courier or ride card. */
   function offerLines(job, mult) {
-    const lines = [];
+    const lines = extraLines(job);
     if (job.unmarked) lines.push(tip(make("div", "sj-limit", `${formatClock(job.target_sec)} from pickup to drop-off, or no pay`), "courier.unmarked_limit"));
     const night = nightLine(job, mult);
     if (night) lines.push(night);
@@ -138,7 +139,7 @@ export function createSpecialJobs({ state, apiReq, showNotif, formatEur, fmtKm, 
   function renderActive(hostId, job, live) {
     const host = document.getElementById(hostId);
     if (!host) return;
-    const lines = [];
+    const lines = needLines(job, live, formatEur);
     const driving = job?.stage === "to_dropoff";
     const deal = job?.car_delivery;
     if (deal) {

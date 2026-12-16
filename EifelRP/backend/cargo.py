@@ -555,16 +555,21 @@ class CargoEngine:
         every = [{"cargo": t, "cargo_size": size} for t in [*base, *BIG_CARGO.get(dest_category, BIG_CARGO["custom"])] for size in sizes(t)]
         return [load for load in every if (self.plan(load) is not None) == fits]
 
-    def pick_load(self, dest_category: str, used: set[str], rng: Any) -> dict[str, str]:
-        """A load that fits the current car, not one of the titles in `used` when that can be avoided."""
+    def pick_load(self, dest_category: str, used: set[str], rng: Any, wanted: tuple[Any, ...] = ()) -> dict[str, str]:
+        """
+        A load that fits the current car, not one of the titles in `used` when that can be avoided.
+        `wanted`: tests for a load, the best first; the first one that leaves something counts.
+        """
         loads = self._loads(dest_category, True)
+        loads = next((good for test in wanted if (good := [load for load in loads if test(load)])), loads)
         titles = sorted({load["cargo"] for load in loads} - used) or sorted({load["cargo"] for load in loads})
         title = rng.choice(titles)
         return rng.choice([load for load in loads if load["cargo"] == title])
 
-    def pick_too_big(self, dest_category: str, used: set[str], rng: Any) -> dict[str, str] | None:
+    def pick_too_big(self, dest_category: str, used: set[str], rng: Any, wanted: tuple[Any, ...] = ()) -> dict[str, str] | None:
         """A load the current car can't take, rather one that another car of the player can."""
         loads = [load for load in self._loads(dest_category, False) if load["cargo"] not in used]
+        loads = next((good for test in wanted if (good := [load for load in loads if test(load)])), loads)
         cars = [str(c["catalog_id"]) for c in self.garage.owned]
         good = [load for load in loads if any(self.plan(load, car) for car in cars)]
         return rng.choice(good or loads) if loads else None
@@ -645,6 +650,7 @@ class CargoEngine:
         may be too big for it.
         """
         offers, on = list(self.jobs.offers), self.space_on
+        wish = self.jobs.filters.wish("courier") if self.jobs.filters is not None else None
         if not on:
             offers = [o for o in offers if not o.get("too_big")]
         ours = [o for o in offers if not o.get("car_delivery") and not o.get("unmarked")]
@@ -665,7 +671,7 @@ class CargoEngine:
             dest = str((offer.get("dropoff") or {}).get("category") or "custom")
             used = {o["cargo"] for o in offers}
             if on:
-                offers[i] = {**offer, **self.pick_load(dest, used, self.jobs._rng)}
+                offers[i] = {**offer, **self.pick_load(dest, used, self.jobs._rng, wish.loads(i) if wish else ())}
                 continue
             plain = {k: v for k, v in offer.items() if k != "cargo_size"}
             if offer["cargo"] in _BIG_TITLES:
@@ -725,7 +731,7 @@ class CargoEngine:
         if self.garage.latest_current.get("raw_model") and car_id != self.last_car:
             self.last_car = car_id
             self._save()
-        seen = (self.space_on, car_id, len(self.garage.owned))
+        seen = (self.space_on, car_id, len(self.garage.owned), self.career.config["job_extras"])
         changed = seen != self._seen
         if self.jobs is not None and (changed or self._fitted is not self.jobs.offers):
             # Offers are rolled on another thread, so a fresh board is checked here as well.

@@ -12,6 +12,8 @@ from typing import TYPE_CHECKING, Any
 
 from backend.career import CareerEngine
 from backend.cargo import CargoEngine
+from backend.job_extras import JobExtras
+from backend.job_filters import JobFilters
 from backend.hotkeys import play_cash_sound, play_payout_sound, play_prompt_sound, play_radar_warn_sound
 from backend.money import MoneyEngine
 from backend.real_weight import RealWeight
@@ -28,6 +30,8 @@ class CareerApi(SpecialJobsApi):
     career: CareerEngine
     workshop: Workshop
     cargo: CargoEngine
+    extras: JobExtras
+    filters: JobFilters
     real_weight: RealWeight
     visible_cargo: VisibleCargo
     money: MoneyEngine
@@ -44,7 +48,9 @@ class CareerApi(SpecialJobsApi):
         self.money = MoneyEngine(self.db, self.garage, self.career)
         self.money.on_job = lambda: bool(self.contracts.active or self.messages.active_quest)
         self.economy.insurance = self.money
+        self.extras = JobExtras(self.cargo, self.economy)
         self.special = SpecialJobs(self.garage, self.career, self.economy, self.cargo)
+        self.filters = JobFilters(self.db, self.cargo, self.extras, self.special)
         self._last_career_market_min = -1
 
     def _career_routes(self: EifelCompanionApp) -> None:
@@ -57,6 +63,7 @@ class CareerApi(SpecialJobsApi):
         add("POST", "/api/market/inspect", self._api_market_inspect)
         add("POST", "/api/market/offer", self._api_market_offer)
         add("POST", "/api/market/buy", self._api_market_buy)
+        add("POST", "/api/jobs/filter", self._api_job_filter)
         add("POST", "/api/money/bill", self._api_money_bill)
         add("POST", "/api/loan/quote", self._api_loan_quote)
         add("POST", "/api/loan/sign", self._api_loan_sign)
@@ -171,6 +178,16 @@ class CareerApi(SpecialJobsApi):
         """Another place in the car for the active load: {"zone", "pieces"}. No zone: our own plan again."""
         body = req.json()
         self.cargo.move(str(body.get("zone") or ""), int(body.get("pieces") or 0))
+        await self._cargo_broadcast()
+        return 200, {"contracts": self.contracts.get_snapshot()}
+
+    async def _api_job_filter(self: EifelCompanionApp, req: HttpRequest, _params: dict[str, str]) -> tuple[int, Any]:
+        """What the player looks for: {"section": courier, rides or taxi, "set": {row: [choices]}, "sort"}."""
+        body = req.json()
+        section = str(body.get("section") or "")
+        # New courier jobs are free at any time, so they are looked for right away. Rides and NurbTaxi wait for theirs.
+        if self.filters.choose(section, body) and section == "courier":
+            await asyncio.to_thread(self.contracts.generate_offers, list(self._cached_pois), dict(self.latest_telemetry))
         await self._cargo_broadcast()
         return 200, {"contracts": self.contracts.get_snapshot()}
 
