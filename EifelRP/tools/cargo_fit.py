@@ -1,14 +1,15 @@
 """
-Does every cargo object fit on the car's seat? Checked against the car's own meshes, with
+Does every cargo object planned for the seat fit on the car's seat? Checked against the car's own meshes, with
 pictures to look at. Needs numpy and Pillow. Reads the game's archive and changes nothing.
 
     python tools/cargo_fit.py "<game>/content.kspkg" <output folder>
 
 Prints how deep the car pokes into each object: `seat` is soft padding the object presses
 in, `rest` is everything else and has to stay near zero. The pictures of objects in the car
-show Kunos's car, so keep them on this PC. `cargo_objects.png` shows only our own shapes.
+show Kunos's car, so keep them on this PC. `cargo_sizes.png` shows only our own shapes.
 """
 
+import math
 from pathlib import Path
 import sys
 
@@ -16,11 +17,12 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import cargo_objects as objects  # noqa: E402
 import cargo_shapes as shapes  # noqa: E402
 import make_cargo as maker  # noqa: E402
-from backend.cargo import BIG_CARGO, UNMARKED_TITLES  # noqa: E402
+from backend.cargo import BIG_CARGO, CARGO_SPECS, UNMARKED_TITLES  # noqa: E402
 from backend.contracts import CARGO_BY_DEST_CATEGORY  # noqa: E402
-from backend.visible_cargo import OBJECTS  # noqa: E402
+from backend.cargo_items import LOADS, SIZES  # noqa: E402
 
 SEAT_SINK = 0.055  # metres an object may press into the padding
 HARD_LIMIT = 0.004
@@ -29,6 +31,8 @@ PLACES = {"garage": "to garages", "delivery": "to food and event places", "fuel"
 
 
 def used_for(title: str) -> str:
+    if title not in CARGO_SPECS:
+        return "new, not on the courier board yet"
     if title in UNMARKED_TITLES:
         return "night work"
     for jobs, size in ((CARGO_BY_DEST_CATEGORY, "jobs "), (BIG_CARGO, "big jobs ")):
@@ -173,6 +177,35 @@ def three_quarter(solids, size=240, scale=None):
     return picture.image()
 
 
+def size_sheet(tile=200, columns=3):
+    """Every load with its small, medium and large next to each other, drawn to the same scale."""
+    text, head, gap = 58, 30, 14
+    wide, high = 3 * tile + gap, tile + text + head
+    rows = -(-len(LOADS) // columns)
+    out = Image.new("RGB", (columns * wide + gap, rows * high + 50), (255, 255, 255))
+    pen = ImageDraw.Draw(out)
+    pen.text((gap, 10), "EifelRP cargo: small, medium and large. The three of one load have the same scale. Sizes: width x height x depth of one piece.", fill=(20, 20, 20), font=font(19))
+    for i, (title, row) in enumerate(LOADS.items()):
+        x0, y0 = gap + i % columns * wide, 50 + i // columns * high
+        pen.rectangle((x0, y0, x0 + 3 * tile - 1, y0 + head - 3), fill=(38, 48, 60))
+        pen.text((x0 + 8, y0 + 3), title, fill=(255, 255, 255), font=font(15))
+        pen.text((x0 + 3 * tile - 8, y0 + 5), used_for(title), fill=(170, 185, 200), font=font(13), anchor="ra")
+        for size, item in zip(SIZES, row):
+            if not item:
+                pen.text((x0 + SIZES.index(size) * tile + tile // 2, y0 + head + tile // 2), "not in this size", fill=(170, 170, 170), font=font(13), anchor="mm")
+        things = [(size, item, objects.shape(item.key)) for size, item in zip(SIZES, row) if item]
+        reach = max(math.dist(*zip(*shapes.bounds(thing.solids))) for _, _, thing in things)
+        for size, item, thing in things:
+            x = x0 + SIZES.index(size) * tile
+            out.paste(three_quarter(shapes.turn(shapes.seen(thing.solids), "x", -thing.lean), tile, tile * 0.92 / reach), (x, y0 + head - 2))
+            w, h, d = (round((b - a) / 0.0254) for a, b in shapes.bounds(thing.pieces[0]))
+            load = f"{item.pieces * item.kg * 2.2046:.0f} lb, {item.pieces * item.liters / 28.317:.1f} cu ft"
+            lines = (size.title() + ": " + item.name, load + (f", {item.pieces} pieces" if item.pieces > 1 else ""), f"{w} x {max(h, 1)} x {max(d, 1)} in")
+            for j, line in enumerate(lines):
+                pen.text((x + 6, y0 + head + tile - 4 + j * 17), line, fill=(110, 110, 110) if j else (20, 20, 20), font=font(12 if j else 13))
+    return out
+
+
 def main() -> int:
     if len(sys.argv) != 3:
         print(__doc__)
@@ -182,8 +215,7 @@ def main() -> int:
         print("Choose an output folder outside the game, Saved Games and this project.")
         return 1
     out.mkdir(parents=True, exist_ok=True)
-    tiles = [(three_quarter(shapes.turn(shapes.shape(key).solids, "x", -shapes.shape(key).lean)), name, title, used_for(title)) for title, (key, name) in OBJECTS.items()]
-    sheet(tiles, 8, "EifelRP cargo objects: name in the game, load on the courier board, and which jobs have it. Not to the same scale.").save(out / "cargo_objects.png")
+    size_sheet().save(out / "cargo_sizes.png")
 
     bad = 0
     for car_id, car in maker.CARS.items():
@@ -202,12 +234,14 @@ def main() -> int:
                     drawn.append((material, triangles))
         soft, hard = np.concatenate(soft), np.concatenate(hard)
         side, top, pairs = [], [], []
-        for title, (key, name) in OBJECTS.items():
-            solids = maker.placed(shapes.shape(key), car.places["seat"])
+        for key, name, _, place in maker.items(car):
+            if place != "seat":
+                continue
+            solids = maker.placed(objects.shape(key), car.places["seat"])
             pressed, hit = depth(soft, solids), depth(hard, solids)
             ok = pressed <= SEAT_SINK and hit <= HARD_LIMIT
             bad += not ok
-            print(f"{car_id}  {key:13s} seat {pressed * 100:4.1f} cm  rest {hit * 100:4.1f} cm  "
+            print(f"{car_id}  {key:17s} seat {pressed * 100:4.1f} cm  rest {hit * 100:4.1f} cm  "
                   + " ".join(f"{a:.2f}..{b:.2f}" for a, b in shapes.bounds(solids)) + ("" if ok else "   <-- DOES NOT FIT"))
             pairs.append((name, solids))
         cut = [(m, t[(t[:, :, 0].max(1) < x + 0.28) & (t[:, :, 0].min(1) > x - 0.02)]) for m, t in drawn]  # from the middle of the seat to the tunnel

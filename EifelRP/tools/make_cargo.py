@@ -1,6 +1,6 @@
 """
 Makes the cargo objects: one package with a part for every load on the courier board, to fit
-in the game's own car menu. What they look like is in tools/cargo_shapes.py. An
+in the game's own car menu. What they look like is in tools/cargo_objects.py. An
 object has a kind, a place on the car and a mesh (Item), so other things than cargo can join. Background and
 what is proven: research/cargo_visible.md.
 
@@ -21,10 +21,12 @@ Kunos material, read from your own game. Keep them on this PC: don't commit or s
 --obj: your own model for an object, in centimetres (Maya's default), Y up, front to +Z. It is
 centered by itself and gets the first color of the object it replaces.
 
---bones: gives the meshes a bone an animation can move, for showing cargo without a car swap
-(research/cargo_without_swap.md). "shared" is one bone for all, "each" one per object, to
-switch them separately. This only prepares the meshes: nothing moves them yet, so the objects
-stay where they are. Off until that way has worked in the game.
+--bones: every mesh brings a bone an animation can move, which is how cargo shows without a car
+swap (research/cargo_without_swap.md; it worked in the game). "each" (the default) is one bone
+per object, "shared" one for all, "none" leaves them out. Nothing moves the bones yet, so the
+objects stay where they are.
+
+--together: one part with all objects in one mesh, instead of a part for each. Not tried in the game.
 """
 
 import argparse
@@ -36,13 +38,16 @@ from typing import NamedTuple
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from ace_files import ENTRY, TABLE_SIZE, entries, unmask  # noqa: E402
+import cargo_objects as objects  # noqa: E402
 import cargo_shapes as shapes  # noqa: E402
-from backend.visible_cargo import CARS as CAR_IDS, OBJECTS, PACKAGE  # noqa: E402
+from backend.cargo import car_space, cargo_spec, plan_cargo  # noqa: E402
+from backend.cargo_items import LOADS, SIZES  # noqa: E402
+from backend.visible_cargo import CARS as CAR_IDS, PACKAGE  # noqa: E402
 
 
 class Item(NamedTuple):
     """One object in the package: what it is, where it goes and which mesh it has."""
-    key: str  # its function in cargo_shapes.py, and its file name
+    key: str  # its function in cargo_objects.py, and its file name
     name: str  # in the game's menu, after the kind
     kind: str  # "cargo"; the menu shows "Cargo: <name>" and the files are called eifelrp_cargo_<key>
     place: str  # a name in Car.places; a car without that place doesn't get the object
@@ -53,6 +58,7 @@ class Place(NamedTuple):
     bone: str  # COCKPIT_HR sits at the car's origin, so there `at` is in car space
     at: tuple  # metres
     tilt: float  # how far the front is tipped up, degrees
+    wide: float = math.inf  # a wider object stands a quarter turn, its front to the car's left
 
 
 class Pose(NamedTuple):
@@ -70,6 +76,9 @@ class Car(NamedTuple):
     meshes: tuple  # what an object may bump into, the first two are drawn in the pictures
     soft: tuple  # materials of the seat padding
     soft_width: float  # how wide the padding is
+    space: dict  # its places in the app, to plan the loads the same way
+    only: frozenset = frozenset()  # make just these objects; empty: all
+    together: bool = False  # all objects on the same bone of the car in one part
 
     @property
     def root(self):
@@ -84,17 +93,21 @@ MX5 = "content\\cars\\ks_mazda_mx5_na\\"
 CARS = {
     "mazda_mx5_na": Car(
         folder="ks_mazda_mx5_na",
-        places={"seat": Place("COCKPIT_HR", (-0.36, 0.285, -0.385), 14.0)},
+        places={"seat": Place("COCKPIT_HR", (-0.36, 0.285, -0.385), 14.0, 0.39)},
         material=MX5 + "materials\\parts\\recaro_seat\\seat_recaro_rubber.material",
         meshes=(MX5 + "meshes\\mazda_mx5_na_interior.mesh", MX5 + "meshes\\mazda_mx5_na_exterior.mesh",
                 MX5 + "meshes\\parts\\recaro_seat\\mazda_mx5_na_int_seats_recaro.mesh",
                 MX5 + "meshes\\parts\\rollcage\\mazda_mx5_na_ext_rollcage.mesh"),
         soft=("INT_OCC_LEATHER", "INT_STITCHING", "INT_BELT", "SEAT_RECARO"),
         soft_width=0.48,
+        space=car_space("mazda_mx5_na"),
     ),
 }
 assert set(CARS) == set(CAR_IDS)
-ITEMS = [Item(key, name, "cargo", "seat") for key, name in OBJECTS.values()]
+VARIANTS = {item.key: item for row in LOADS.values() for item in row if item}
+SPECS = {item.key: cargo_spec({"cargo": title, "cargo_size": size})  # what the app plans with
+         for title, row in LOADS.items() for size, item in zip(SIZES, row) if item}
+EXTRAS: list[Item] = []  # things that are no load, with a place of their own
 LANGUAGES = ("en", "de", "es", "fr", "it", "cn")
 BONE_ROOT, BONE = "EIFELRP_CARGO_ROOT", "EIFELRP_CARGO"
 RECORDS = (32, 64, 96, 16, 128, 48, *range(1, 100))
@@ -194,7 +207,24 @@ def add_part(actor: bytes, path: str) -> bytes:
 # ---- our own files --------------------------------------------------------------------
 
 def items(car: Car) -> list[Item]:
-    return [item for item in ITEMS if item.place in car.places]
+    """What this car gets: each load in the place the app plans for it, if we know that place.
+    A load that doesn't fit the car, or is spread over two places, gets no object yet."""
+    out = []
+    for one in VARIANTS.values():
+        plan = plan_cargo(car.space, SPECS[one.key]) or []
+        if len(plan) == 1:
+            out.append(Item(one.key, one.name, "cargo", plan[0]["zone"]))
+    return [item for item in out + EXTRAS if item.place in car.places and (not car.only or item.key in car.only)]
+
+
+def parts(car: Car) -> list[tuple[Item, list[Item]]]:
+    """The parts of this car, each with the objects in its mesh."""
+    if not car.together:
+        return [(item, [item]) for item in items(car)]
+    groups: dict[str, list[Item]] = {}
+    for item in items(car):
+        groups.setdefault(car.places[item.place].bone, []).append(item)
+    return [(Item(f"all_{bone.lower()}", "All Objects", "cargo", held[0].place), held) for bone, held in groups.items()]
 
 
 def paths(car: Car, item: Item) -> dict[str, str]:
@@ -234,7 +264,7 @@ def lookup(text: str) -> str:
 
 
 def names_file(car: Car) -> bytes:
-    return "".join(f"{lookup(description(item))}={menu_name(item)}\r\n" for item in items(car)).encode("utf-8")
+    return "".join(f"{lookup(description(item))}={menu_name(item)}\r\n" for item, _ in parts(car)).encode("utf-8")
 
 
 def carpart(item: Item, mesh_path: str) -> bytes:
@@ -307,7 +337,15 @@ def posed(one: shapes.Shape, where: Pose):
 
 
 def placed(one: shapes.Shape, place: Place):
+    one = turned(one, place)
     return posed(one, pose(one, place))
+
+
+def turned(one: shapes.Shape, place: Place) -> shapes.Shape:
+    (x0, x1), _, (z0, z1) = shapes.bounds(one.solids)
+    if x1 - x0 <= place.wide or z1 - z0 >= x1 - x0:
+        return one
+    return one._replace(pieces=[shapes.turn(piece, "y", 90) for piece in one.pieces])
 
 
 def sub(a, b):
@@ -318,12 +356,14 @@ def dot(a, b):
     return sum(x * y for x, y in zip(a, b))
 
 
-def mesh(solids, car: Car) -> bytes:
-    """One level of detail, flat shaded, one batch per color. Same fields as a Kunos part mesh."""
-    position, normal, tangent, texture, indices, batches = [], [], [], [], [], []
-    for color in sorted({solid.color for solid in solids}):
+def mesh(groups: list, car: Car) -> bytes:
+    """One level of detail, flat shaded, one batch per color. Same fields as a Kunos part mesh.
+    `groups`: (bone name, solids). Each group follows its own bone, which rests at the car's origin; "" is no bone."""
+    position, normal, tangent, texture, indices, batches, owner = [], [], [], [], [], [], []
+    bones = [BONE_ROOT] + list(dict.fromkeys(bone for bone, _ in groups)) if groups[0][0] else []
+    for color in sorted({solid.color for _, solids in groups for solid in solids if solid.faces}):
         first = len(indices)
-        for face in (f for solid in solids if solid.color == color for f in solid.faces):
+        for bone, face in ((b, f) for b, solids in groups for solid in solids if solid.color == color for f in solid.faces):
             n = shapes.normal(face)
             edge = max((sub(q, p) for p, q in zip(face, face[1:] + face[:1])), key=lambda e: dot(e, e))
             size = math.sqrt(dot(edge, edge))
@@ -334,6 +374,7 @@ def mesh(solids, car: Car) -> bytes:
             start = len(position) // 3
             for corner in face:
                 off = sub(corner, face[0])
+                owner += (float(bones.index(bone)), 0.0, 0.0, 0.0) if bones else ()
                 position += corner
                 normal += n
                 # Kunos: cross(normal, tangent) * w points the way v grows, and v runs down
@@ -347,10 +388,13 @@ def mesh(solids, car: Car) -> bytes:
     low = [min(position[i::3]) for i in range(3)]
     high = [max(position[i::3]) for i in range(3)]
     empty = [0.0] * (count * 2)
+    rest = b"".join(varint(field << 3 | 5) + struct.pack("<f", 1.0) for field in (1, 6, 11, 16))  # a 4x4 unit matrix
     lod = (number(1, 1)  # casts shadows
            + b"".join(batches)
            + floats(5, position) + floats(6, normal) + floats(7, texture) + floats(8, tangent)
+           + (floats(9, (1.0, 0.0, 0.0, 0.0) * count) + floats(10, owner) if bones else b"")  # weight, then bone number
            + blob(11, b"".join(varint(i) for i in indices))
+           + b"".join(blob(12, blob(1, name) + (blob(2, BONE_ROOT) if i else b"") + blob(3, rest)) for i, name in enumerate(bones))
            + floats(13, [0.0] * (count * 4)) + floats(14, empty) + floats(15, empty) + floats(16, empty)
            + blob(17, xyz(low)) + blob(18, xyz(high)))
     return (number(2, 1) + number(3, 1) + blob(5, lod) + blob(6, xyz(low)) + blob(7, xyz(high))
@@ -358,37 +402,28 @@ def mesh(solids, car: Car) -> bytes:
 
 
 def bone_name(item: Item, bones: str) -> str:
-    return BONE if bones == "shared" else f"{BONE}_{item.key.upper()}"
+    return {"none": "", "shared": BONE}.get(bones, f"{BONE}_{item.key.upper()}")
 
 
-def with_bone(data: bytes, bone: str) -> bytes:
-    """The finished mesh with every corner tied to a bone of its own, which rests at the car's origin."""
-    lod = only(data, 5)
-    count = len(only(lod, 5)) // 12
-    rest = b"".join(varint(field << 3 | 5) + struct.pack("<f", 1.0) for field in (1, 6, 11, 16))  # a 4x4 unit matrix
-    tied = floats(9, (1.0, 0.0, 0.0, 0.0) * count) + floats(10, (1.0, 0.0, 0.0, 0.0) * count)  # weight, then bone number
-    skeleton = blob(12, blob(1, BONE_ROOT) + blob(3, rest)) + blob(12, blob(1, bone) + blob(2, BONE_ROOT) + blob(3, rest))
-    out = b""
-    for field, _, _, start, end in fields(lod):
-        out += lod[start:end] + (tied if field == 8 else skeleton if field == 11 else b"")
-    return replace(data, 5, out)
-
-
-def our_files(car: Car, kunos: dict[str, bytes], own: dict[str, list], bones: str = "") -> dict[str, bytes]:
-    """Every file of the package for one car. `own`: the player's models, by object. `bones`: "", "shared" or "each"."""
+def our_files(car: Car, kunos: dict[str, bytes], own: dict[str, list], bones: str = "each") -> dict[str, bytes]:
+    """Every file of the package for one car. `own`: the player's models, by object. `bones`: "each", "shared" or "none"."""
     actor, files, colors = kunos[car.actor], {}, set()
-    for item in items(car):
-        at, place = paths(car, item), car.places[item.place]
+    for part, held in parts(car):
+        at = paths(car, part)
         if at["compatible"] in part_list(actor):
             raise ValueError("this actor already has our objects")
-        one = shapes.shape(item.key)
-        if item.key in own:
-            one = shapes.centered(one._replace(solids=own[item.key]))
-        solids = placed(one, place)
-        colors |= {solid.color for solid in solids}
+        groups = []
+        for item in held:
+            one = objects.shape(item.key)
+            if item.key in own:
+                one = objects.centered(one._replace(pieces=[own[item.key]]))
+            else:
+                one = one._replace(pieces=[shapes.seen(one.solids)])
+            groups.append((bone_name(item, bones), placed(one, car.places[item.place])))
+        colors |= {solid.color for _, solids in groups for solid in solids if solid.faces}
         actor = add_part(actor, at["compatible"])
-        files |= {at["carpart"]: carpart(item, at["mesh"]), at["compatible"]: compatible_part(at["carpart"], place.bone),
-                  at["mesh"]: with_bone(mesh(solids, car), bone_name(item, bones)) if bones else mesh(solids, car)}
+        files |= {at["carpart"]: carpart(part, at["mesh"]), at["mesh"]: mesh(groups, car),
+                  at["compatible"]: compatible_part(at["carpart"], car.places[part.place].bone)}
     files |= {material_path(car, color): material(kunos[car.material], color) for color in sorted(colors)}
     files |= {path: names_file(car) for path in names_paths(car)}
     return {car.actor: actor, **files}
@@ -594,7 +629,7 @@ def check(archive: Path, files: dict[str, bytes], kunos: dict[str, bytes], cars=
         assert "\\dup\\" not in path or data == actors[int(path.split("\\")[2])], f"{path} is not the actor"
 
     for car in (cars or CARS).values():
-        ours = [paths(car, item)["compatible"] for item in items(car)]
+        ours = [paths(car, item)["compatible"] for item, _ in parts(car)]
         old, new = kunos[car.actor], got[car.actor.lower()]
         assert part_list(new) == part_list(old) + ours, "parts list is wrong"
         customization = only(only(new, 103), 13)
@@ -603,7 +638,7 @@ def check(archive: Path, files: dict[str, bytes], kunos: dict[str, bytes], cars=
         assert replace(new, 103, replace(only(new, 103), 13, customization)) == old, "something else in the actor changed"
         names = dict(line.split("=", 1) for line in got[names_paths(car)[0].lower()].decode("utf-8").splitlines())
         corners = triangles = 0
-        for item in items(car):
+        for item, _ in parts(car):
             at = paths(car, item)
             fitted, part = got[at["compatible"].lower()], got[at["carpart"].lower()]
             assert only(fitted, 1).decode() == at["carpart"] and only(fitted, 3).decode() == car.places[item.place].bone
@@ -611,7 +646,7 @@ def check(archive: Path, files: dict[str, bytes], kunos: dict[str, bytes], cars=
             assert names[lookup(only(part, 2).decode())] == menu_name(item), f"{item.key} has no name in the menu"
             c, t = check_mesh(got[at["mesh"].lower()], got)
             corners, triangles = corners + c, triangles + t
-        report += [f"{car.folder}: {len(ours)} objects, {corners:,} vertices, {triangles:,} triangles",
+        report += [f"{car.folder}: {len(items(car))} objects in {len(ours)} part(s), {corners:,} vertices, {triangles:,} triangles",
                    f"{car.folder}: {len(part_list(old))} parts in the actor before, {len(part_list(new))} now, every other byte the same"]
     return report
 
@@ -626,8 +661,10 @@ def check_mesh(data: bytes, got: dict[str, bytes]) -> tuple[int, int]:
         assert len(only(lod, field)) == count * width * 4, f"mesh field {field} has the wrong length"
     names = [only(v, 1).decode() for f, _, v, *_ in fields(lod) if f == 12]
     if names:
-        assert names[0] == BONE_ROOT and len(names) == 2, "the mesh has other bones than ours"
-        assert len(only(lod, 9)) == count * 16 and only(lod, 10) == struct.pack("<4f", 1, 0, 0, 0) * count, "corners follow the wrong bone"
+        assert names[0] == BONE_ROOT and all(name.startswith(BONE) for name in names[1:]), "the mesh has other bones than ours"
+        assert only(lod, 9) == struct.pack("<4f", 1, 0, 0, 0) * count, "corners are not tied to one bone"
+        follows = struct.unpack(f"<{count * 4}f", only(lod, 10))
+        assert set(follows[::4]) == set(range(1, len(names))) and not any(follows[i] for i in range(len(follows)) if i % 4), "corners follow the wrong bone"
     indices, at = [], 0
     packed = only(lod, 11)
     while at < len(packed):
@@ -675,7 +712,9 @@ def main() -> int:
     parser.add_argument("out", type=Path, help="where to write, outside the game, Saved Games and this project")
     parser.add_argument("--obj", nargs=2, action="append", default=[], metavar=("OBJECT", "FILE"), help="your own model for one object")
     parser.add_argument("--scale", type=float, default=0.01, help="OBJ units to metres (default 0.01, for centimetres)")
-    parser.add_argument("--bones", choices=("shared", "each"), default="", help="prepare the meshes for an animation (not tried in the game)")
+    parser.add_argument("--only", nargs="+", default=[], metavar="OBJECT", help="make just these, to keep the game's list short")
+    parser.add_argument("--bones", choices=("each", "shared", "none"), default="each", help="the bones an animation can move")
+    parser.add_argument("--together", action="store_true", help="one part with all objects, instead of one part each")
     args = parser.parse_args()
     if not args.mods.is_dir():
         print(f"No such mods folder: {args.mods}")
@@ -686,14 +725,18 @@ def main() -> int:
 
     own = {}
     for key, path in args.obj:
-        if key not in {item.key for item in ITEMS}:
+        if key not in VARIANTS:
             print(f"No such object: {key}")
             return 1
-        own[key] = obj_solids(Path(path), args.scale, shapes.shape(key).solids[0].color)
+        own[key] = obj_solids(Path(path), args.scale, objects.shape(key).solids[0].color)
 
-    kunos = read_from_game(args.archive, {path for car in CARS.values() for path in (car.actor, car.material)})
+    if set(args.only) - set(VARIANTS):
+        print(f"No such object: {', '.join(sorted(set(args.only) - set(VARIANTS)))}")
+        return 1
+    cars = {name: car._replace(only=frozenset(args.only), together=args.together) for name, car in CARS.items()}
+    kunos = read_from_game(args.archive, {path for car in cars.values() for path in (car.actor, car.material)})
     files = {}
-    for car in CARS.values():
+    for car in cars.values():
         files |= our_files(car, kunos, own, args.bones)
     base = table_hashes(args.archive)
     known = set(base)
@@ -709,7 +752,7 @@ def main() -> int:
         loose.parent.mkdir(parents=True, exist_ok=True)
         loose.write_bytes(data)
 
-    for line in check(target, files, kunos):
+    for line in check(target, files, kunos, cars):
         print(line)
     print(f"package: {target} ({target.stat().st_size:,} bytes), each actor carried {records} times")
     print(f"replayed lookup: the game should use our actor; {len(kept)} file(s) replaced by your other mods stay theirs")

@@ -10,6 +10,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 Versions 0.3.0 and up are Kevin's extended version. They start from the original EifelRP 0.2.0 by stralec. All of them were built on one day, so the dates are the same; the order is what counts. "Not tried in the game yet" is the state when 0.15 was made.
 
+## [0.10.0] - 2026-12-16
+
+### Added
+- Cargo models in small, medium and large: 115 simple objects of our own at their real size. A size is a different thing to carry, not the same thing scaled.
+- A test package with five objects in one part, picked with a game key. This way of picking worked in the game.
+
 ## [0.9.0] - 2026-12-16
 
 ### Added

@@ -1,6 +1,6 @@
 """
 PROOF OF CONCEPT: the MX-5's cardboard box, hidden until the game's "DRS open" switch is on.
-Nobody has tried its output in the game yet. See research/cargo_without_swap.md.
+It worked in the game on 16 December 2026. See research/cargo_without_swap.md.
 
     python tools/make_cargo_switch.py "<game>/content.kspkg" "<Saved Games>/ACE/mods" <output folder>
     python tools/make_cargo_switch.py ... <output folder> --obj box.obj

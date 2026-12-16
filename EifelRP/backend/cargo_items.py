@@ -18,7 +18,7 @@ SIZES = ("small", "medium", "large")
 
 
 class Variant(NamedTuple):
-    key: str  # the object: its function in tools/cargo_shapes.py and its file name. Never rename one, saved cars use it
+    key: str  # the object: its function in tools/cargo_objects.py and its file name. Never rename one, saved cars use it
     name: str  # in the game's menu, after "Cargo: "
     pieces: int
     liters: float  # one piece
@@ -86,7 +86,7 @@ LOADS: dict[str, tuple[Variant | None, Variant | None, Variant | None]] = {
         V("relay_cabinet", "Relay Cabinet", 1, 35, 20)),
     "Brake Cleaner Bulk Carton": (
         V("cleaner_pack", "Brake Cleaner Four-Pack", 1, 4, 2), V("cleaner", "Brake Cleaner Carton", 1, 24, 12),
-        V("cleaner_stack", "Two Brake Cleaner Cartons", 2, 24, 12)),
+        V("cleaner_stack", "Two Cleaner Cartons", 2, 24, 12)),
     "Marshal Radio Batteries": (
         V("battery_one", "Radio Battery", 1, 3, 3.5), V("batteries", "Radio Batteries", 1, 10, 11),
         V("battery_rack", "Battery Charging Rack", 3, 10, 11)),
@@ -120,7 +120,7 @@ LOADS: dict[str, tuple[Variant | None, Variant | None, Variant | None]] = {
         V("slick", "Four Slicks", 4, 130, 11)),
     "Crated Gearbox": (None, None, V("gearbox", "Crated Gearbox", 1, 180, 85)),
     "Team Dinner for Forty": (
-        V("dinner_one", "Dinner Box", 1, 45, 9), V("dinner_three", "Three Dinner Boxes", 3, 45, 9),
+        V("dinner_one", "Dinner Box", 1, 45, 9), V("dinner_three", "Dinner Boxes and Soup", 3, 45, 9),
         V("dinner", "Team Dinner", 6, 45, 9)),
     "Folding Pit Lounge": (
         V("chair", "Folding Chair", 1, 40, 5), V("chairs_table", "Chairs and Table", 1, 150, 18),
@@ -129,7 +129,7 @@ LOADS: dict[str, tuple[Variant | None, Variant | None, Variant | None]] = {
         V("compressor_hand", "Portable Compressor", 1, 22, 10), V("compressor_cart", "Small Compressor", 1, 80, 28),
         V("compressor", "Workshop Compressor", 1, 200, 60)),
     "Pallet of Washer Fluid": (
-        V("washer_fluid_one", "Washer Fluid Crate", 1, 25, 21), V("washer_fluid_three", "Three Washer Fluid Crates", 3, 25, 21),
+        V("washer_fluid_one", "Washer Fluid Canister", 1, 25, 21), V("washer_fluid_three", "Three Canisters", 3, 25, 21),
         V("washer_fluid", "Washer Fluid", 8, 25, 21)),
     "Grandstand Banner Rolls": (
         V("banner_flags", "Bundle of Flags", 1, 15, 4), V("banner_pair", "Two Banner Rolls", 2, 60, 12),

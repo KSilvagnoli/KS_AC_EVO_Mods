@@ -3,9 +3,10 @@
  *
  *   node tests/kscargotest_mock.js <kscargotest.js> < scenario.json
  *
- * {signs, classes, pressAt: [ms], blind, ignore: requests the game ignores, during: [{after, signs, on}], ms}.
+ * {signs, classes, taps: [[ms, "SHOW", "HIDE" or an object]], blind, ignore: requests the game ignores, during: [{after, signs, on}], ms}.
  * `signs` are the page's values, `on` is the game changing the switch by itself. Time is simulated.
- * Prints every request, when the button showed, the electronics at the end and the log.
+ * `blind` taps while the buttons are hidden too. Prints every request, when the buttons showed and what
+ * the last one said, what the text said, the electronics at the end and the log.
  */
 "use strict";
 
@@ -15,13 +16,13 @@ const vm = require("vm");
 const plan = JSON.parse(fs.readFileSync(0, "utf8"));
 const signs = Object.assign({ admin: true, flag: 0, spectator: false, player: true, activity: 0, kmh: 0, car: "a-1", drs: false }, plan.signs);
 const classes = new Set(plan.classes || ["hud", "freeroam"]);
-const out = { requests: [], shown: [], logs: [] };
+const out = { requests: [], shown: [], texts: [], logs: [] };
 const timers = [];
 const started = 1700000000000;
 let electronics = { tc_level: 2, brake_bias: 0.6, is_ignition_on: true, is_drs_open: false };
 let ignore = plan.ignore || 0;
 let now = started;
-let button = null;
+let panel = null;
 
 const add = function (fn, ms, every) { timers.push({ fn: fn, at: now + ms, every: every || 0 }); return timers.length; };
 
@@ -56,16 +57,20 @@ sync();
 vm.runInNewContext(fs.readFileSync(process.argv[2], "utf8"), {
     window: window,
     document: {
-        body: { classList: { contains: function (name) { return classes.has(name); } }, appendChild: function (node) { button = node; } },
-        createElement: function () { return { style: {}, addEventListener: function (name, fn) { this[name] = fn; } }; }
+        body: { classList: { contains: function (name) { return classes.has(name); } }, appendChild: function (node) { panel = node; } },
+        createElement: function () { return { style: {}, children: [], appendChild: function (node) { this.children.push(node); }, addEventListener: function (name, fn) { this[name] = fn; } }; }
     },
     ACEUIAppLoader: { app: function () { return { mount: function (attach) { attach(); } }; } },
     console: { log: function (text) { out.logs.push(text); } },
     Date: { now: function () { return now; } }
 });
 
-(plan.pressAt || []).forEach(function (ms) {
-    add(function () { if (plan.blind || button.style.display === "block") { button.click({ stopPropagation: function () { } }); } }, ms);
+(plan.taps || []).forEach(function (tap) {
+    add(function () {
+        const node = panel.children.filter(function (child) { return child.click && child.textContent.indexOf(tap[1]) === 0; })[0];
+
+        if (node && (plan.blind || panel.style.display === "block")) { node.click({ stopPropagation: function () { } }); }
+    }, tap[0]);
 });
 (plan.during || []).forEach(function (change) {
     add(function () { Object.assign(signs, change.signs); if ("on" in change) { electronics.is_drs_open = change.on; } sync(); }, change.after);
@@ -82,9 +87,13 @@ for (;;) {
     next.at = next.every ? now + next.every : Infinity;
     next.fn();
 
-    const shown = button.style.display === "block" ? button.textContent.split(" ")[0] : "";
+    const open = panel.style.display === "block";
+    const shown = open ? panel.children[panel.children.length - 1].textContent.split(" ")[0] : "";
+    const text = open ? panel.children[0].textContent : "";
 
     if (!out.shown.length || out.shown[out.shown.length - 1] !== shown) { out.shown.push(shown); }
+
+    if (text && out.texts[out.texts.length - 1] !== text) { out.texts.push(text); }
 }
 
 process.stdout.write(JSON.stringify(Object.assign(out, { electronics: electronics })));

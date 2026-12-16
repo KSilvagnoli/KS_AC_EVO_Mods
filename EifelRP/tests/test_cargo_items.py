@@ -4,7 +4,6 @@ import unittest
 
 from backend.cargo import CARGO_SPECS
 from backend.cargo_items import LOADS, SIZES, USUAL, sizes, variant
-from backend.visible_cargo import OBJECTS
 
 
 class CargoItems(unittest.TestCase):
@@ -14,7 +13,6 @@ class CargoItems(unittest.TestCase):
         for title, spec in CARGO_SPECS.items():
             with self.subTest(title):
                 self.assertEqual(variant(title).spec, spec)
-                self.assertEqual(variant(title).key, OBJECTS[title][0])
 
     def test_bigger_sizes_are_bigger_and_heavier(self):
         for title, row in LOADS.items():

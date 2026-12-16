@@ -5,6 +5,7 @@ from pathlib import Path
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT), str(ROOT / "tools")]
@@ -19,7 +20,7 @@ from backend.real_weight import SessionLog
 from backend.router import EifelRoadRouter
 from backend.visible_cargo import PACKAGE, VisibleCargo
 from backend.workshop import SUFFIX, Workshop
-from make_cargo import blob, number
+from make_cargo import blob, number, package
 
 CAR = "content\\cars\\ks_mazda_mx5_na\\"
 WING = CAR + "presets\\parts\\wing.compatiblepart"
@@ -35,6 +36,15 @@ def saved_car(*parts):
     """The fields of ACE's file that EifelRP reads."""
     car = blob(1, CAR + "x.actor") + blob(10, blob(1, "x")) + b"".join(blob(30, blob(1, p) + number(102, 20)) for p in parts)
     return blob(2, car)
+
+
+def our_package(*objects, folder="ks_mazda_mx5_na"):
+    """A package with these (key, description) parts, in the game's own format."""
+    files = {}
+    for key, text in objects:
+        part = f"content\\cars\\{folder}\\presets\\parts\\eifelrp_cargo_{key}"
+        files |= {part + ".compatiblepart": blob(1, part + ".carpart"), part + ".carpart": blob(2, text)}
+    return package(files, 1)
 
 
 class Base(unittest.TestCase):
@@ -157,7 +167,7 @@ class Phone(Base):
         self.cargo.attach(self.jobs)
         self.session = SessionLog(self.logs)
         self.visible = self.cargo.visible = VisibleCargo(self.cargo, self.session, self.dir)
-        (self.dir / PACKAGE).touch()
+        (self.dir / PACKAGE).write_bytes(our_package(("drum_kit", "Cargo Drum Kit"), ("box", "Cargo Cardboard Box"), ("oil", "Cargo Oil Case"), ("oil_stack", "Cargo Two Oil Cases")))
         self.now = 0.0
 
     def tick(self, text="", connected=True):
@@ -179,6 +189,34 @@ class Phone(Base):
         self.assertIsNone(self.job(job_type="passenger"))
         self.cargo.last_car = "porsche_935"
         self.assertEqual(self.job(), {"name": ""})
+
+    def test_the_size_of_the_job_picks_the_object(self):
+        self.tick(LOCAL)
+        self.assertEqual(self.job(cargo="10W-60 Motorsport Oil Case"), {"name": "Cargo: Oil Case"})
+        self.assertEqual(self.job(cargo="10W-60 Motorsport Oil Case", cargo_size="large"), {"name": "Cargo: Two Oil Cases"})
+
+    def test_only_objects_the_package_holds_are_named(self):
+        """The no-swap test has the same file name, but holds just one box without our names."""
+        self.tick(LOCAL)
+        (self.dir / PACKAGE).write_bytes(our_package(("box", "Cardboard box (EifelRP)")))
+        self.assertEqual(self.tick(), (True, None))
+        self.assertIsNone(self.job())
+        self.assertEqual(self.job(cargo="Sealed Motorsport Parcel"), {"name": "Cardboard box (EifelRP)"})
+        self.assertIn(PACKAGE, self.tick(ONLINE)[1]["message"])
+
+    def test_every_package_of_ours_warns(self):
+        (self.dir / PACKAGE).unlink()
+        (self.dir / "EifelRP_Cargo_Broken.kspkg").write_bytes(b"half copied")
+        (self.dir / "renamed.kspkg").write_bytes(our_package(("box", "Cargo Cardboard Box")))
+        (self.dir / "someone_elses.kspkg").write_bytes(package({"content\\cars\\x\\presets\\parts\\y.compatiblepart": b"1"}, 1))
+        message = self.tick(ONLINE)[1]["message"]
+        self.assertIn("EifelRP_Cargo_Broken.kspkg and renamed.kspkg", message)
+        self.assertNotIn("someone_elses", message)
+
+    def test_a_package_is_read_once(self):
+        self.tick(LOCAL)
+        with mock.patch("backend.visible_cargo.objects_in", side_effect=AssertionError("read again")):
+            self.tick()
 
     def test_switch(self):
         self.tick(LOCAL)
