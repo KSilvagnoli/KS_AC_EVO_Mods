@@ -399,6 +399,8 @@ export function createCareer({ state, apiReq, showNotif, formatEur, fmtKm, fmtMa
     ["servicing", "Wear & Servicing"],
     ["market", "Used Car Market"],
     ["parts_billing", "Pay for New Parts"],
+    ["cargo_space", "Cargo Space"],
+    ["load_fuel", "Loads Use More Gas"],
   ];
 
   function renderSettings() {

@@ -24,10 +24,13 @@ PERIOD_MS = 250
 WRITE_FROM_MS = 100
 WRITE_TO_MS = 150
 MAX_TRIES = 40
+game_writes = True  # demo mode turns this off, so a preview never reaches a running game
 
 
 def write_for_game(path: Path, message: dict[str, Any]) -> bool:
     """Put `message` in a file the game's UI re-reads, only at a moment when it isn't reading."""
+    if not game_writes:
+        return False
     data = json.dumps(message).encode("ascii")
     if len(data) > FILE_SIZE:
         raise ValueError("Too much data for the in-game file.")

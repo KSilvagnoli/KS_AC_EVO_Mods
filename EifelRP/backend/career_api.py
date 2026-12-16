@@ -10,6 +10,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Any
 
 from backend.career import CareerEngine
+from backend.cargo import CargoEngine
 from backend.hotkeys import play_cash_sound, play_payout_sound, play_prompt_sound, play_radar_warn_sound
 from backend.workshop import Workshop
 from backend.ws_server import HttpRequest
@@ -21,12 +22,15 @@ if TYPE_CHECKING:
 class CareerApi:
     career: CareerEngine
     workshop: Workshop
+    cargo: CargoEngine
 
     def _career_setup(self: EifelCompanionApp) -> None:
         self.workshop = Workshop(self.db)
         self.workshop.poll(0.0, force=True)
         self.career = CareerEngine(self.db, self.garage)
         self.career.workshop = self.workshop
+        self.cargo = CargoEngine(self.db, self.garage, self.career)
+        self.economy.load_fuel = self.cargo
         self._last_career_market_min = -1
 
     def _career_routes(self: EifelCompanionApp) -> None:
@@ -91,6 +95,17 @@ class CareerApi:
             changed = True
         if (changed or workshop_changed) and not events:
             await self._career_broadcast()
+        if self.cargo.update(frame):
+            await self._cargo_broadcast()
+
+    async def _cargo_broadcast(self: EifelCompanionApp) -> None:
+        await self.server.broadcast_json(
+            {
+                "type": "contracts_updated",
+                "contracts": self.contracts.get_snapshot(),
+                "contract_live": self.contracts.latest_live,
+            }
+        )
 
     async def _career_ticket(self: EifelCompanionApp, ticket: dict[str, Any]) -> None:
         event = self.career.note_ticket(int(ticket.get("points") or 0))
@@ -107,6 +122,8 @@ class CareerApi:
     async def _api_career_config(self: EifelCompanionApp, req: HttpRequest, _params: dict[str, str]) -> tuple[int, Any]:
         was_billing = self.career.config["parts_billing"]
         self.career.set_config(req.json())
+        if self.cargo.update(self.latest_telemetry):
+            await self._cargo_broadcast()
         if self.career.config["parts_billing"] and not was_billing:
             self.workshop.accept_fitted()
         return 200, {"career": await self._career_broadcast(money=True)}

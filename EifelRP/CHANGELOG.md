@@ -10,6 +10,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 Versions 0.3.0 and up are Kevin's extended version. They start from the original EifelRP 0.2.0 by stralec. All of them were built on one day, so the dates are the same; the order is what counts. "Not tried in the game yet" is the state when 0.15 was made.
 
+## [0.4.0] - 2026-12-16
+
+### Added
+- Cargo space: every car has its own room and the load is placed by size.
+- Loads use more gas, billed as its own line at the next pump stop.
+
+### Fixed
+- Demo mode never writes to files the game reads.
+
 ## [0.3.0] - 2026-12-16
 
 The starting point: the original EifelRP 0.2.0 with these additions.

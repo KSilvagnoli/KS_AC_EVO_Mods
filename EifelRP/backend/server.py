@@ -43,6 +43,7 @@ from backend.database import EifelDatabase, POI_CATEGORIES
 from backend.economy import EconomyEngine
 from backend.eifel_vectors import BUILTIN_PLACES, fetch_and_cache_eifel_vectors
 from backend.garage import GarageEngine
+from backend import ingame_nav
 from backend.ingame_nav import IngameNavLink
 from backend.messages import MessagesEngine
 from backend.hotkeys import (
@@ -123,10 +124,13 @@ class EifelCompanionApp(CareerApi):
         self._last_economy_alert: dict[str, Any] = dict(self.economy.latest_status)
         self.router = EifelRoadRouter(self.vectors_path)
         self.garage = GarageEngine(self.db)
+        if demo_mode:
+            ingame_nav.game_writes = False
         self._career_setup()
         self.lap_tracker = NordschleifeLapTracker(self.db, self.vectors_path)
         self._last_nord_live: dict[str, Any] = dict(self.lap_tracker.latest_live)
         self.contracts = ContractEngine(self.db, self.router)
+        self.cargo.attach(self.contracts)
         if not self.contracts.taxi_offers and not (
             self.contracts.active and self.contracts.active.get("job_type") == "taxi"
         ):
@@ -444,6 +448,7 @@ class EifelCompanionApp(CareerApi):
         self.lap_tracker.reset_all()
         self.garage.reset_all(self.latest_telemetry)
         self.career.reset_all()
+        self.cargo.reset_all()
         self.workshop.reset_bills()
         cur_tier = str(self.garage.get_current(self.latest_telemetry).get("tier") or "starter")
         self.messages.reset_all(
@@ -643,7 +648,7 @@ class EifelCompanionApp(CareerApi):
             raise ValueError(g_cur["reason"] or "Switch to an owned vehicle in ACE first.")
         if offer and offer.get("job_type") == "passenger" and g_cur.get("has_passenger_seat") is False and g_cur.get("enforce_garage", True):
             raise ValueError("No passenger seat in this single-seater — switch to a 2+ seat car in ACE.")
-        blocked = self.career.job_block(str((offer or {}).get("job_type") or "courier"))
+        blocked = self.career.job_block(str((offer or {}).get("job_type") or "courier")) or self.cargo.block_reason(offer)
         if blocked:
             raise ValueError(blocked)
         active = self.contracts.accept_offer(
@@ -1428,6 +1433,7 @@ class EifelCompanionApp(CareerApi):
                 veh_ok = False
             elif active_type == "taxi" and g_cur.get("has_passenger_seat") is False:
                 veh_ok = False
+            load_lock = self.cargo.lock_reason() if veh_ok else ""
             active_stage = str(self.contracts.active.get("stage") or "") if self.contracts.active else ""
             has_guest_onboard = (active_type == "passenger" and active_stage == "to_dropoff") or active_is_taxi_lap
             rw_dist = (
@@ -1437,7 +1443,8 @@ class EifelCompanionApp(CareerApi):
             )
             c_events, c_live = self.contracts.update(
                 frame,
-                vehicle_allowed=veh_ok,
+                vehicle_allowed=veh_ok and not load_lock,
+                lock_reason=load_lock,
                 lap_events=lap_events,
                 lap_state=lap_live,
                 raceway_dist_m=rw_dist,

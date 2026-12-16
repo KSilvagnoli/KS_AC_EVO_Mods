@@ -36,5 +36,6 @@ data/*
 _backups/
 *.zip
 /.worktrees/
+/.claude/worktrees/
 # Kunos files copied for study never get committed
 /kunos_study/

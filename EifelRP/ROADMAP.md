@@ -10,11 +10,12 @@ Working folder: `EifelRP_MyChanges`. The live `EifelRP` folder only changes when
 | 2 | **Fit a build in one press** inside EVO's paint shop. | Built, needs its first in-game test |
 | 3 | **Parts shop at the map's garages.** Real parts for each car. Each garage has a specialty at 15% off. Parts fitted without buying show up as a bill. | Built, needs 2 installed |
 | 20 | **Car pictures.** Each car has a picture in the app, and the parts you pick show up on it while you modify it. | Research |
+| 21 | **Use your real phone.** Open EifelRP on your own phone: take jobs, set routes and do everything else there, and see it in the game. | Building |
 | 4 | **Customize from the free roam garage**, without going back to the menus. | Research |
 | 5 | **Real weight.** Cargo and passengers make the car heavier in the physics. | Research |
-| 6 | **Loads use more gas.** | Ready to build (fuel bill); the real tank depends on 5 |
-| 7 | **Cargo space.** Each car has seat, back seat and trunk room. The load is placed by size, and big jobs need a bigger car. | Ready to build |
-| 8 | **Cargo you can see** on the seat, in the back or in the trunk. | Research, the hardest one |
+| 6 | **Loads use more gas.** The extra gas for the weight on board is its own line on the next pump bill. | Built, try it. The real tank depends on 5 |
+| 7 | **Cargo space.** Each car has seat, back seat and trunk room. The load is placed by size, and big jobs need a bigger car. | Built, try it |
+| 8 | **Cargo you can see** on the seat, in the back or in the trunk. | Research, the main question right now |
 | 9 | **License points that matter.** 8 points suspends rides and NurbTaxi. Clean miles or a course clear them. | Built, try it |
 | 10 | **Wear and servicing.** Oil, tires and brakes wear per car. | Built, try it |
 | 11 | **Used car market** with hidden faults, inspections and haggling. | Built, try it |
@@ -42,4 +43,7 @@ Working folder: `EifelRP_MyChanges`. The live `EifelRP` folder only changes when
 - EifelRP can't add traffic itself. EVO has its own traffic setting for free roam servers.
 - Wear costs money but does not change how the car drives.
 - A build remembers its paint, but fitting it doesn't repaint the car yet.
+- The extra gas for a load is the real-world figure (0.3 L per 100 kg and 100 km), so it is a few cents per trip. One number in `backend/cargo.py` changes it.
+- Cargo room is a published figure for 33 cars, at least for one trunk. Seats, race cars and the rest are estimates, marked in `backend/cargo.py` and with ~ on the phone.
+- Big jobs need a bigger car but pay the same as small ones.
 - Parts already on a car when EifelRP first sees it are free.

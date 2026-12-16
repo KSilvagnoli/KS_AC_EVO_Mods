@@ -1,4 +1,4 @@
-# EifelRP 0.3.0, Kevin's extended version
+# EifelRP 0.4.0, Kevin's extended version
 
 **This is not the original.** It is Kevin's extended version of [EifelRP by stralec](https://github.com/stralec/EifelRP), based on its version 0.2.0. All credit for the original app goes to stralec. Both are under the [MIT License](LICENSE). Please don't report problems with this version to stralec.
 

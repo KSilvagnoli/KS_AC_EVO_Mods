@@ -9,7 +9,7 @@ import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from backend import ingame_workshop
+from backend import ingame_nav, ingame_workshop
 from backend.career import CareerEngine
 from backend.database import EifelDatabase
 from backend.garage import GarageEngine
@@ -125,6 +125,12 @@ class CareerTests(unittest.TestCase):
         self.assertEqual(sent["builds"][0]["parts"], [key])
         with self.assertRaises(ValueError):
             shop.quote("guid", key, None)
+
+    def test_demo_mode_never_writes_for_the_game(self):
+        self.addCleanup(setattr, ingame_nav, "game_writes", True)
+        ingame_nav.game_writes = False
+        self.assertFalse(ingame_nav.write_for_game(self.dir / "x.json", {"v": 1}))
+        self.assertFalse((self.dir / "x.json").exists())
 
 
 if __name__ == "__main__":

@@ -8,6 +8,7 @@
 const MI_PER_KM = 0.621371192;
 const FT_PER_M = 3.280839895;
 const GAL_PER_L = 0.264172052;
+const CUFT_PER_L = 0.0353146667;
 const LB_PER_KG = 2.204622622;
 const LBFT_PER_NM = 0.737562149;
 const SHORT_TON_PER_TONNE = 1.102311311;
@@ -105,6 +106,13 @@ export function volumeUnit() {
 
 export function fmtVolume(l, digits = 1) {
   return `${volumeValue(l, digits)} ${volumeUnit()}`;
+}
+
+/** Cargo room or parcel size given in litres. */
+export function fmtSpace(l) {
+  if (!imperial) return `${Math.round(num(l))} L`;
+  const cuft = num(l) * CUFT_PER_L;
+  return `${cuft < 10 ? Math.max(0.1, cuft).toFixed(1) : Math.round(cuft)} cu ft`;
 }
 
 /** Fuel price given in € per litre. */

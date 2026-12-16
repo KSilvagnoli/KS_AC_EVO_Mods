@@ -426,6 +426,7 @@ class ContractEngine:
         self._last_cd_persist_ts: float = 0.0
         self.active: dict[str, Any] | None = self._sanitize_loaded_active(db.get_active_contract())
         self.latest_live: dict[str, Any] | None = None
+        self.cargo: Any = None  # CargoEngine, set by the app; None when only this engine runs
 
         self._dwell_since: float | None = None
         self._last_live_ts: float | None = None
@@ -695,6 +696,8 @@ class ContractEngine:
         for item, is_express in chosen:
             dest_cat = str(item["b"].get("category") or "custom")
             titles = list(CARGO_BY_DEST_CATEGORY.get(dest_cat, CARGO_BY_DEST_CATEGORY["custom"]))
+            if self.cargo is not None:
+                titles = self.cargo.titles(dest_cat, titles)
             self._rng.shuffle(titles)
             cargo = next((t for t in titles if t not in used_cargo), titles[0])
             used_cargo.add(cargo)
@@ -1124,6 +1127,7 @@ class ContractEngine:
             "tickets_hit": 0,
             "elapsed_sec": 0.0,
             "accepted_at": time.time(),
+            **(self.cargo.mark() if self.cargo is not None else {}),
         }
         self.active = active
         self._dwell_since = None
@@ -1230,12 +1234,19 @@ class ContractEngine:
         if self.active:
             active_out = {k: v for k, v in self.active.items() if k != "_offer_backup"}
         streak = self.db.get_clean_streak()
+        offers, rides, taxis = list(self.offers), list(self.ride_offers), list(self.taxi_offers)
+        space = None
+        if self.cargo is not None:
+            offers, rides, taxis = ([self.cargo.view(o) for o in pool] for pool in (offers, rides, taxis))
+            active_out = self.cargo.view(active_out) if active_out else None
+            space = self.cargo.space_view()
         return {
-            "offers": list(self.offers),
-            "ride_offers": list(self.ride_offers),
+            "car_space": space,
+            "offers": offers,
+            "ride_offers": rides,
             "ride_refresh_remaining_sec": self.ride_refresh_remaining_sec,
             "ride_refresh_cooldown_sec": int(RIDE_REFRESH_COOLDOWN_SEC),
-            "taxi_offers": list(self.taxi_offers),
+            "taxi_offers": taxis,
             "taxi_refresh_remaining_sec": self.taxi_refresh_remaining_sec,
             "taxi_refresh_cooldown_sec": int(TAXI_REFRESH_COOLDOWN_SEC),
             "clean_streak": streak,
@@ -1255,6 +1266,7 @@ class ContractEngine:
         telemetry: dict[str, Any],
         *,
         vehicle_allowed: bool = True,
+        lock_reason: str = "",
         lap_events: list[dict[str, Any]] | None = None,
         lap_state: dict[str, Any] | None = None,
         raceway_dist_m: float | None = None,
@@ -1298,6 +1310,8 @@ class ContractEngine:
                 "tickets_hit": int(active.get("tickets_hit", 0)),
                 "vehicle_locked": True,
             }
+            if lock_reason:
+                locked_live["lock_reason"] = lock_reason
             if active.get("job_type") in ("passenger", "taxi"):
                 sat = float(active.get("satisfaction", 100.0))
                 locked_live["satisfaction"] = int(round(sat))

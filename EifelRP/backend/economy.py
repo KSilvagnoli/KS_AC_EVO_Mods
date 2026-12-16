@@ -167,6 +167,7 @@ class EconomyEngine:
     def __init__(self, db: EifelDatabase) -> None:
         self.db = db
         self._config: dict[str, Any] = db.get_economy_config()
+        self.load_fuel: Any = None  # CargoEngine, set by the app: extra gas used by loads
         self._session_key: tuple[str, str] | None = None
         self._grace_until: float = 0.0
         self._disconnected_since: float | None = None
@@ -231,6 +232,11 @@ class EconomyEngine:
         self._pump_game_clock = ""
         self.latest_status["fuel_pump"] = None
 
+    def _load_bill(self, car_model: str, fuel_price: float) -> tuple[float, float]:
+        """(liters, cost) of the gas that loads have used in this car since the last bill."""
+        extra = self.load_fuel.owed_liters(car_model) if self.load_fuel is not None else 0.0
+        return extra, round(extra * fuel_price, 2)
+
     def _finalize_fuel_pump(self, fuel_price: float) -> dict[str, Any] | None:
         liters = round(self._pump_liters, 2)
         taps = self._pump_taps
@@ -254,22 +260,27 @@ class EconomyEngine:
         tap_note = ""
         if taps >= 1 and 0.45 <= (liters / taps) <= 1.25:
             tap_note = f" ({taps}×)"
+        extra, extra_cost = self._load_bill(car_model, fuel_price)
+        load_note = f" · Load +{extra:.3f} L (€{extra_cost:.2f})" if extra > 0.0 else ""
+        cost = round(cost + extra_cost, 2)
         tx = self.db.record_transaction(
             kind="fuel",
             amount=-cost,
             title=f"Fuel · {station}",
-            detail=f"+{liters:.1f} L{tap_note} @ €{fuel_price:.2f}/L",
+            detail=f"+{liters:.1f} L{tap_note} @ €{fuel_price:.2f}/L{load_note}",
             car_model=car_model,
             game_clock=game_clock,
             fuel_liters=liters,
         )
+        if extra > 0.0:
+            self.load_fuel.settle(car_model)
         return {
             "kind": "fuel",
             "amount": -cost,
             "liters": liters,
             "taps": taps,
             "title": f"Fuel Paid · -€{cost:.2f}",
-            "message": f"{station} (+{liters:.1f} L{tap_note})",
+            "message": f"{station} (+{liters:.1f} L{tap_note}){load_note}",
             "icon": "⛽",
             "variant": "default",
             "transaction": tx,
@@ -629,14 +640,17 @@ class EconomyEngine:
                             events.append(paid)
                     else:
                         liters_r = round(self._pump_liters, 1)
+                        extra, extra_cost = self._load_bill(self._pump_car_model, fuel_price)
                         fuel_pump = {
                             "poi_id": f_id,
                             "station_name": f_name,
                             "liters": liters_r,
                             "taps": self._pump_taps,
                             "price_per_l": round(fuel_price, 2),
-                            "cost_eur": round(round(self._pump_liters, 2) * fuel_price, 2),
+                            "cost_eur": round(round(round(self._pump_liters, 2) * fuel_price, 2) + extra_cost, 2),
                         }
+                        if extra > 0.0:
+                            fuel_pump |= {"load_liters": extra, "load_cost_eur": extra_cost}
             else:
                 if self._pump_liters > 0.0:
                     paid = self._finalize_fuel_pump(fuel_price)

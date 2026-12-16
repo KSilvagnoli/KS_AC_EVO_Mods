@@ -9,6 +9,7 @@ import { MAP_STYLES, MapTileLayer } from "./map_tiles.js";
 import { EvoVectorMap } from "./evo_vector_map.js";
 import { CATEGORY_STYLE } from "./radar.js";
 import { createCareer } from "./career.js";
+import { loadLine, renderLoad, spaceLine } from "./cargo.js";
 import {
   setUnits,
   isImperial,
@@ -462,7 +463,8 @@ function renderEconomyContext() {
   if (zoneEl) {
     if (st.fuel_pump) {
       const fp = st.fuel_pump;
-      zoneEl.textContent = `⛽ ${fp.station_name} · +${fmtVolume(fp.liters)} (${formatEur(fp.cost_eur, 2)})`;
+      const loadTxt = fp.load_liters ? ` · incl. load +${fmtVolume(fp.load_liters, 3)}` : "";
+      zoneEl.textContent = `⛽ ${fp.station_name} · +${fmtVolume(fp.liters)} (${formatEur(fp.cost_eur, 2)})${loadTxt}`;
       zoneEl.classList.remove("hidden");
     } else {
       zoneEl.classList.add("hidden");
@@ -473,6 +475,7 @@ function renderEconomyContext() {
 
 const TX_ICON_MAP = { blitzer: "!", fuel: "⛽", repair: "🔧", exam: "🏁", income: "+", purchase: "🔑", sale: "€", service: "🔧", parts: "🔧", course: "✓" };
 const RE_FUEL_DETAIL = new RegExp("\\+([\\d.]+)\\s*L(?:\\s*\\((\\d+×)\\))?(?:\\s*@\\s*€([\\d.]+)/L)?", "i");
+const RE_LOAD_DETAIL = /Load \+([\d.]+) L \(€([\d.]+)\)/;
 const RE_REPAIR_DETAIL = new RegExp("-?([\\d.]+)\\s*dmg(?:\\s*\\(([^)]+)\\))?", "i");
 const RE_JOB_DETAIL = new RegExp("^(.+?)\\s*\\(([^)]+)\\)(?:\\s*·\\s*(.+))?$");
 
@@ -656,6 +659,8 @@ function renderBankDetail() {
       addRow("Fuel Added", fmtVolume(fm[1]));
       if (fm[2]) addRow("Pump Taps", fm[2]);
       if (fm[3]) addRow(isImperial() ? "Price per Gallon" : "Price per Liter", fmtFuelPrice(fm[3]).replace("/", " / "));
+      const lm = detail.match(RE_LOAD_DETAIL);
+      if (lm) addRow("Extra Gas for Loads", `+${fmtVolume(lm[1], 3)} · ${formatEur(Number(lm[2]), 2)}`);
     } else if (detail) {
       addRow("Details", detail);
     }
@@ -1976,7 +1981,7 @@ function updateTripDock(distM, car) {
   if (isJobWp && cl?.vehicle_locked) {
     etaEl.textContent = "Car Locked";
     etaEl.classList.add("danger");
-    metaEl.textContent = isRideWp || isTaxiWp ? "Switch to owned 2+ seat car" : "Switch to an owned car";
+    metaEl.textContent = cl.lock_reason ? "Load needs a bigger car" : isRideWp || isTaxiWp ? "Switch to owned 2+ seat car" : "Switch to an owned car";
     return;
   }
   if (isJobWp && cl?.in_zone) {
@@ -2135,8 +2140,9 @@ function updateMapBottomCard() {
       const tag = state.routeMode === "road" ? "via road" : "direct bearing";
       subEl.textContent = `${formatDist(dist)} · ${tag} · ${aq.title}`;
     } else if (isJobWp && cl?.vehicle_locked) {
-      subEl.textContent =
-        isRideWp || isTaxiWp
+      subEl.textContent = cl.lock_reason
+        ? `🔒 ${cl.lock_reason}`
+        : isRideWp || isTaxiWp
           ? "🔒 Switch to an owned 2+ seat car"
           : "🔒 Switch to an owned car to continue";
     } else if (isJobWp && cl?.in_zone) {
@@ -2518,6 +2524,7 @@ function renderJobLockBanner() {
     }
   };
 
+  const loadLock = state.contractLive?.lock_reason || "";
   const banner = document.getElementById("job-lock-banner");
   const msgEl = document.getElementById("job-lock-msg");
   if (banner && msgEl) {
@@ -2525,7 +2532,7 @@ function renderJobLockBanner() {
     const show = lockedMid || cur.allowed_for_jobs === false;
     banner.classList.toggle("hidden", !show);
     if (show) {
-      msgEl.textContent = cur.reason || "Switch to an owned car in ACE to accept or complete jobs.";
+      msgEl.textContent = cur.reason || loadLock || "Switch to an owned car in ACE to accept or complete jobs.";
     }
   }
   setOtherBanner(
@@ -2550,7 +2557,7 @@ function renderJobLockBanner() {
     const show = lockedMid || Boolean(reason);
     rBanner.classList.toggle("hidden", !show);
     if (show) {
-      rMsg.textContent = reason || "Switch to an owned 2+ seat car in ACE to pick up riders.";
+      rMsg.textContent = reason || loadLock || "Switch to an owned 2+ seat car in ACE to pick up riders.";
     }
   }
   setOtherBanner(
@@ -2576,7 +2583,7 @@ function renderJobLockBanner() {
     const show = lockedMid || Boolean(tReason);
     tBanner.classList.toggle("hidden", !show);
     if (show) {
-      tMsg.textContent = tReason || "Switch to an owned 2+ seat car to run NurbTaxi.";
+      tMsg.textContent = tReason || loadLock || "Switch to an owned 2+ seat car to run NurbTaxi.";
     }
   }
   setOtherBanner(
@@ -2706,6 +2713,7 @@ function renderTaxi() {
       stgKey === "to_dropoff"
         ? "Pull into Touristenfahrten / Devil's Diner and stop 1.5 s to collect payout."
         : "Head through the Touristenfahrten gate and cross Antoniusbuche Bridge — finish cleanly at Gantry.";
+    renderLoad("ta-load", active, data.car_space);
     if (state.screen === "taxi") renderFocus();
     return;
   }
@@ -2868,7 +2876,7 @@ function renderTaxi() {
     cta.textContent = !unlocked ? `🔒 ${Math.min(valid, req)}/${req} Laps` : hasOther ? "Busy" : lockReason ? "Locked" : "Accept ›";
     foot.append(meta, cta);
 
-    btn.append(top, rider, quote, foot);
+    btn.append(top, rider, quote, loadLine(o) || "", foot);
     btn.addEventListener("click", () => acceptContractOffer(o.id, "taxi"));
     feed.appendChild(btn);
   }
@@ -3151,6 +3159,7 @@ function renderContracts() {
     document.getElementById("ja-hint").textContent = isDrop
       ? "Stop inside the drop-off zone for 1.5 s to deliver & get paid."
       : "Stop inside the pickup zone for 1.5 s to load cargo.";
+    renderLoad("ja-load", activeCourier, data.car_space);
     renderRides();
     renderContractLive();
     renderFocus();
@@ -3224,6 +3233,8 @@ function renderContracts() {
   const gCur = state.garage?.current || {};
   const jobAllowed = gCur.allowed_for_jobs !== false;
   const pMult = Math.max(1, Number(gCur.payout_mult || 1));
+  const roomEl = spaceLine(data.car_space);
+  if (roomEl) feed.appendChild(roomEl);
   for (const o of offers) {
     const btn = document.createElement("button");
     btn.className = `job-card nav-item${o.tier === "express" ? " express" : ""}${!jobAllowed ? " locked" : ""}`;
@@ -3290,7 +3301,7 @@ function renderContracts() {
     cta.textContent = jobAllowed ? "Accept ›" : "Locked";
     foot.append(meta, cta);
 
-    btn.append(top, cargo, stops, foot);
+    btn.append(top, cargo, loadLine(o) || "", stops, foot);
     btn.addEventListener("click", () => acceptContractOffer(o.id, "courier"));
     feed.appendChild(btn);
   }
@@ -3656,6 +3667,7 @@ function renderRides() {
     document.getElementById("ra-hint").textContent = isDrop
       ? active.passenger_brief || "Stop inside the drop-off zone for 1.5 s to finish the ride."
       : "Stop inside the pickup zone for 1.5 s to board your rider.";
+    renderLoad("ra-load", active, data.car_space);
     if (state.screen === "rides") renderFocus();
     return;
   }
@@ -3793,7 +3805,7 @@ function renderRides() {
     cta.textContent = hasOther ? "Busy" : lockReason ? "Locked" : "Accept ›";
     foot.append(meta, cta);
 
-    btn.append(top, rider, quote, stops, foot);
+    btn.append(top, rider, quote, loadLine(o) || "", stops, foot);
     btn.addEventListener("click", () => acceptContractOffer(o.id, "passenger"));
     feed.appendChild(btn);
   }
