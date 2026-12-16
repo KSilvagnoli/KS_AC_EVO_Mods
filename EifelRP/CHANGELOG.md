@@ -10,6 +10,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 Versions 0.3.0 and up are Kevin's extended version. They start from the original EifelRP 0.2.0 by stralec. All of them were built on one day, so the dates are the same; the order is what counts. "Not tried in the game yet" is the state when 0.15 was made.
 
+## [0.9.0] - 2026-12-16
+
+### Added
+- Measured storage: the seats of each car, and the trunks that have something under the lid, are measured in the game's own car models.
+- The courier board shows a few jobs that are too big for your car, with the reason and which of your cars can do them. Four jobs on the board always fit.
+- Tap a place on the car drawing to move the load there.
+- The first 40 cargo objects, and cargo that appears without changing the car. A test box worked in the game, and the car kept its damage and fuel.
+- A warning on the phone when a cargo package is installed and you are about to go online.
+
 ## [0.8.0] - 2026-12-16
 
 ### Added

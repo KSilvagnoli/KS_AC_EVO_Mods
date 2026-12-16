@@ -20,6 +20,7 @@ import struct
 from typing import Any
 
 from backend.car_files import Archive, Image, Message, load_texture, norm, packed_ints, png
+from backend.visible_cargo import is_cargo_part
 
 MAX_BODY = 62000  # vertices; indices are 16 bits, so never above 65535
 MAX_CABIN = 24000
@@ -162,7 +163,7 @@ def saved_look(archive: Archive, data: bytes) -> dict[str, Any]:
     return {
         "paints": read_paints(archive, states),
         "rim": norm(car.sub(20).text(1)),
-        "parts": [norm(part.text(1)) for part in car.subs(30)],
+        "parts": [key for part in car.subs(30) if not is_cargo_part(key := norm(part.text(1)))],
     }
 
 
@@ -230,7 +231,7 @@ def build_scene(archive: Archive, car: str) -> dict[str, Any]:
     parts = []
     for raw in custom.all(8) + custom.all(21):
         key = norm(raw.decode("utf-8", "replace"))
-        if key not in archive:
+        if key not in archive or is_cargo_part(key):
             continue
         fit = Message(archive.read(key))
         if fit.text(1) not in archive:

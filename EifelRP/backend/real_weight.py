@@ -31,6 +31,7 @@ MAX_KG = 100  # what the game's command takes
 RETRY_SEC = 1.0
 REPEAT_SEC = 5.0  # the app calls a message old after 20
 LOOK_SEC = 2.0
+PAGE_LINE = re.compile(rb"Storing origin /(\w+)\.html")
 SERVER_LINE = re.compile(rb"Established connection to server (\S*):(\d+)")
 
 # The check on the wheels, as in tools/weigh_car.py
@@ -45,12 +46,16 @@ class SessionLog(GameLog):
     """Which server the game is on, from ACE's log. Single player has a server without an address."""
 
     single: bool | None = None
+    joining = False  # the game's last page was the multiplayer one
 
     def look(self) -> bool | None:
         before = self._path
-        servers = SERVER_LINE.findall(self._new_lines())
+        lines = self._new_lines()
+        servers, pages = SERVER_LINE.findall(lines), PAGE_LINE.findall(lines)
         if self._path != before:
-            self.single = None
+            self.single, self.joining = None, False
+        if pages:
+            self.joining = pages[-1] == b"multiplayer"
         if servers:
             self.single = servers[-1] == (b"", b"0")
         return self.single

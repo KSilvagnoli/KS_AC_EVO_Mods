@@ -84,6 +84,12 @@ class PaintShopAppTests(unittest.TestCase):
             out = self.fit(engines, {"parts": [path("engine18")]}, no_lists=no_lists)
             self.assertEqual((out["requests"], out["shown"]), (["toggle engine18"], [path("engine18")]))
 
+    def test_cargo_objects_are_left_alone(self):
+        out = self.fit([part("eifelrp_cargo_drum_kit", is_installed=True), part("wing")], {"parts": [path("wing")]})
+        self.assertEqual(out["requests"], ["toggle wing"])  # a build doesn't take the load out of the car
+        self.assertIn("fitted. Press Apply", out["panel"])
+        self.assertFalse([line for line in out["logs"] if "eifelrp_cargo" in line])
+
     def test_kit_counts_as_one_part(self):
         lights = [part(f"light_{x}", kits=["Aux lights"]) for x in "abc"]
         # Saved cars name the members in any order; the paint shop lists only the first.

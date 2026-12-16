@@ -20,7 +20,7 @@ from typing import TYPE_CHECKING, Any
 import uuid
 
 from backend import car_delivery, night_work
-from backend.contracts import MIN_ROAD_M, MIN_STRAIGHT_M, STOP_MIN_RADIUS_M, _poi_stop
+from backend.contracts import MIN_ROAD_M, MIN_STRAIGHT_M, STOP_MIN_RADIUS_M, _poi_stop, load_name
 from backend.economy import MIN_DAMAGE_REPAIR_PTS, SPAWN_GRACE_SEC
 from backend.telemetry import is_eifel_free_roam
 from backend.ws_server import HttpRequest
@@ -279,7 +279,7 @@ class SpecialJobs:
             return {"title": "Don't Ask", "message": f"{goal} within {_clock(job['target_sec'])}{tail}"}
         if not tail:
             return {}
-        return {"message": f"Head to {goal}{tail}" if job.get("job_type") == "passenger" else f"{job['cargo']} → {goal}{tail}"}
+        return {"message": f"Head to {goal}{tail}" if job.get("job_type") == "passenger" else f"{load_name(job)} → {goal}{tail}"}
 
     def failed(self, job: dict[str, Any], x: float, z: float) -> dict[str, Any] | None:
         """An unmarked parcel whose time is up. Reaching the drop-off zone in time is enough."""

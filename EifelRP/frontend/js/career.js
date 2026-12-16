@@ -409,6 +409,7 @@ export function createCareer({ state, carPictures, apiReq, showNotif, formatEur,
     ["cargo_space", "Cargo Space"],
     ["load_fuel", "Loads Use More Gas"],
     ["real_weight", "Real Weight", "Single player only. Needs the KS Weight app in the game."],
+    ["visible_cargo", "Visible Cargo", "Single player only. Needs the cargo package in the game's mods folder."],
     ["car_pictures", "Car Pictures"],
     ["car_view", "3D Car in the Shop"],
     ["running_costs", "Insurance & Garage Rent"],
@@ -455,6 +456,11 @@ export function createCareer({ state, carPictures, apiReq, showNotif, formatEur,
     /** New state from the server. */
     update(career) {
       state.career = career;
+      const warning = document.getElementById("cargo-alert");
+      if (warning) {
+        warning.textContent = career.cargo_alert || "";
+        warning.classList.toggle("hidden", !career.cargo_alert);
+      }
       const alert = (career.cars || []).some((c) => c.fault || c.parts.some((p) => p.left < 25)) || (career.workshop?.cars || []).some((c) => c.bill > 0);
       document.getElementById("gtab-shop")?.classList.toggle("cr-alert", alert && Boolean(career.config?.servicing || career.config?.parts_billing));
       rerender();

@@ -58,6 +58,9 @@
         return folderOf(first ? first.part_path : "");
     };
 
+    /** EifelRP's own cargo objects are parts too. They are never for sale and no build touches them. */
+    const isCargo = function (item) { return /[\\/]eifelrp_cargo_/i.test(item.part_path); };
+
     // ---- parts list -> log ----
 
     const row = function (item, kind) {
@@ -76,7 +79,7 @@
 
         state.reported = folder;
 
-        const rows = parts.Parts.list.map(function (item) { return row(item, "part"); })
+        const rows = parts.Parts.list.filter(function (item) { return !isCargo(item); }).map(function (item) { return row(item, "part"); })
             .concat(parts.Rims.list.map(function (item) { return row(item, "rim"); }));
         const lines = [[]];
         let used = 0;
@@ -206,7 +209,7 @@
 
     const leftovers = function (parts, build, wanted) {
         return build.add ? [] : parts.Parts.list.filter(function (item) {
-            return item.is_installed && item.is_forced !== true && !has(wanted.items, item);
+            return item.is_installed && item.is_forced !== true && !isCargo(item) && !has(wanted.items, item);
         });
     };
 

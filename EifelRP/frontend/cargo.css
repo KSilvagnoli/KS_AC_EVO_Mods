@@ -5,7 +5,16 @@
   color: #cbd5e1;
 }
 .cg-line { line-height: 1.35; }
-.cg-line.bad { color: #fca5a5; }
+.cg-line.bad, .cg-why { color: #fca5a5; }
+.cg-why {
+  margin: 0;
+  font-size: calc(10.2px * var(--text-scale, 1));
+  line-height: 1.35;
+  text-align: left;
+}
+.job-card.no-room { border-style: dashed; }
+.job-card.no-room .jc-cta { color: #fca5a5; }
+.job-card.no-room :is(.jc-pay-wrap, .jc-cargo, .jc-stops, .jc-tier) { opacity: 0.6; }
 .cg-head { color: var(--muted); font-weight: 700; letter-spacing: 0.06em; }
 .cg-space {
   display: flex;
@@ -37,6 +46,7 @@
   border: 1px solid rgba(255, 255, 255, 0.22);
   background: rgba(10, 15, 24, 0.7);
 }
+.cg-car.move { height: 102px; } /* two places above each other, each big enough for a finger */
 .cg-part { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
 .cg-part.solid { flex: 0.55; border-radius: 10px; background: rgba(255, 255, 255, 0.04); }
 .cg-part:first-child .cg-zone, .cg-part.solid:first-child { border-radius: 19px 5px 5px 19px; }
@@ -56,6 +66,21 @@
   color: var(--muted);
 }
 .cg-zone span { position: relative; }
+button.cg-zone { padding: 0; border: 1px dashed rgba(255, 255, 255, 0.35); cursor: pointer; }
+button.cg-zone.used { border-style: solid; }
+button.cg-zone.full { border-color: transparent; opacity: 0.55; }
+.cg-move { display: flex; gap: 6px; }
+.cg-pick {
+  flex: 1;
+  min-height: 36px;
+  border-radius: 9px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.06);
+  color: #cbd5e1;
+  font-size: calc(10.4px * var(--text-scale, 1));
+  font-weight: 700;
+}
+.cg-pick.on { background: rgba(217, 70, 239, 0.28); border-color: rgba(217, 70, 239, 0.6); color: #ffffff; }
 .cg-zone.used { color: #ffffff; font-weight: 700; }
 .cg-fill { position: absolute; left: 0; right: 0; bottom: 0; background: rgba(217, 70, 239, 0.5); }
 .ride-active .cg-fill { background: rgba(217, 119, 6, 0.6); }
@@ -68,4 +93,17 @@
 }
 .cg-real.on { color: #86efac; }
 .cg-weighed { display: block; }
+.cargo-alert {
+  flex-shrink: 0;
+  margin: 2px 12px 6px;
+  padding: 7px 10px;
+  border-radius: 11px;
+  background: rgba(127, 29, 29, 0.94);
+  border: 1px solid rgba(248, 113, 113, 0.75);
+  color: #fee2e2;
+  font-size: calc(10px * var(--text-scale, 1));
+  font-weight: 600;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
 .set-note { padding: 0 4px; }

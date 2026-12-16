@@ -3,11 +3,13 @@ EifelRP — Cargo space per car, load plans, and the extra gas a load costs
 ==========================================================================
 Read-only like the rest of EifelRP. Two switches in the phone's Settings:
 
-- "cargo_space": every parcel has a size and a weight and is placed in the car by itself.
-  The courier board only offers what fits the current car.
+- "cargo_space": every parcel has a size and a weight and is placed in the car by itself; on
+  an active job the player can put it somewhere else. The courier board has four jobs that fit
+  the current car, and up to two that don't, with the reason.
 - "load_fuel": weight on board uses extra gas, billed at the next pump stop.
 
-`CargoEngine.weight_on_board_kg` is the one place that knows what the load weighs.
+`CargoEngine.weight_on_board_kg` is the one place that knows what the load weighs, and
+`CargoEngine.placement` the one that knows where it is.
 
 No rule here can end a career: every destination has a pocket-sized parcel that fits with
 the driver, single-seaters included. Jobs accepted before this module existed (or with the
@@ -16,11 +18,14 @@ switch off) carry no "cargo_load" mark and are never held back.
 
 from __future__ import annotations
 
+from collections import Counter
 import math
 from typing import Any
 
-from backend.car_catalog import CAR_BY_ID
-from backend.contracts import CARGO_BY_DEST_CATEGORY
+from backend.car_catalog import CAR_BY_ID, make_custom_catalog_id, normalize_car_name
+from backend.car_room import LID_LONG, ROOM, WHEEL_RIGHT
+from backend.cargo_items import USUAL, sizes, variant
+from backend.contracts import CARGO_BY_DEST_CATEGORY, DEFAULT_OFFER_COUNT, TOO_BIG_JOBS, load_name
 from backend.database import EifelDatabase
 from backend.garage import GarageEngine
 from backend.telemetry import is_eifel_free_roam
@@ -34,11 +39,20 @@ ZONES = {
     "front": "Front trunk",
     "driver": "With the driver",
 }
+WHERE = {
+    "seat": "on the passenger seat",
+    "back": "on the back seat",
+    "shelf": "behind the seats",
+    "trunk": "in the trunk",
+    "front": "in the front trunk",
+    "driver": "with the driver",
+}
 DRIVER_LITERS = 2.0  # a pocket or a lap belt pouch, in every car
 DRIVER_KG = 2.0
 
-# Nobody publishes seat room in liters. These are estimates per body type for boxes on the
-# seat and in its footwell, belted in, below the window line.
+# Nobody publishes seat room in liters. Most cars have it in car_room.py, measured in the
+# game's own models. For the rest these are estimates per body type for boxes on the seat and
+# in its footwell, belted in, below the window line.
 BODY_ROOM: dict[str, dict[str, float]] = {
     "large": {"seat": 150.0, "back": 420.0},
     "hatch": {"seat": 140.0, "back": 320.0},
@@ -129,17 +143,72 @@ _RAW_SPACE: dict[str, tuple[str, dict[str, tuple[float, str | None]]]] = {
     "ferrari_sf25": ("single", {}),
 }
 
-# A car the game reports that is not in the catalog: a small two-seater, so nothing is
+# Cars of the game outside the catalog, named as in car_room.py, which has their measured places.
+# What is here is only what the game's models don't show, all estimates.
+_OTHER_SPACE: dict[str, dict[str, tuple[float, str | None]]] = {
+    "alfa_romeo_75_turbo_evo": {"trunk": (380, None)},
+    "audi_r8_lms_gt2": {},
+    "audi_r8_v10_performance": {"front": (110, None)},
+    "caterham_academy": {},
+    "dallara_exp": {},
+    "ford_escort_rs_cosworth": {"trunk": (250, None)},
+    "honda_nsx_r": {"trunk": (150, None)},
+    "lancia_delta_hf_integrale_evo_ii": {"trunk": (200, None)},
+    "mazda_rx7_fd": {},
+    "mercedes_190e_evo_ii": {"trunk": (400, None)},
+    "mini_jcs_1990": {"trunk": (120, None)},
+    "morgan_super_3": {"trunk": (40, None)},
+    "peugeot_205_t16": {},
+    "porsche_964_turbo_3_6": {},
+    "renault_5_gt_turbo": {"trunk": (230, None)},
+    "toyota_supra_mkiv": {"trunk": (180, None)},
+}
+
+# A car that is in neither: a small two-seater, so nothing is
 # promised that the car might not have.
 _UNKNOWN_SPACE: tuple[str, dict[str, tuple[float, str | None]]] = ("two", {"trunk": (130, None)})
 
+# Where the size of a place is unknown, one piece takes at most this share of its liters. In the
+# trunks that could be measured, the largest box takes half of them (from a third to nearly all).
+ONE_PIECE = 0.5
+
+
+def known_car(car: str | None) -> str:
+    """The name our tables have for a car: its catalog id, or the one car_room.py gave a car outside it."""
+    car = str(car or "")
+    if car in _RAW_SPACE or not car.startswith("custom:"):
+        return car
+    words = set(normalize_car_name(car[7:]).split())
+    found = [name for name in _OTHER_SPACE if set(name.split("_")) <= words]
+    return max(found, key=len, default=car)
+
 
 def car_space(catalog_id: str | None) -> dict[str, dict[str, Any]]:
-    """Zones of a car: {zone: {"liters", "source"}}; source None means estimate."""
-    body, extra = _RAW_SPACE.get(str(catalog_id or ""), _UNKNOWN_SPACE)
-    zones = {zone: {"liters": float(liters), "source": None} for zone, liters in BODY_ROOM[body].items()}
-    zones |= {zone: {"liters": float(liters), "source": source} for zone, (liters, source) in extra.items()}
-    zones["driver"] = {"liters": DRIVER_LITERS, "source": None}
+    """
+    Places in a car: {zone: {...}} with "liters", "how" we know them (published, measured in the
+    game's model, or an estimate) and the "source", "box": the most liters one piece can have,
+    "long": the longest thing that goes in, in meters, None when unknown, and "at": the middle of
+    the floor of the largest box there, in the car's own space, None when not measured.
+    """
+    car = known_car(catalog_id)
+    measured = ROOM.get(car, {})
+    rooms: dict[str, tuple[float, str | None]]
+    if car in _OTHER_SPACE:
+        rooms = {zone: (0.0, None) for zone in measured} | _OTHER_SPACE[car]
+    else:
+        body, extra = _RAW_SPACE.get(car, _UNKNOWN_SPACE)
+        rooms = {zone: (liters, None) for zone, liters in BODY_ROOM[body].items()} | extra
+    zones: dict[str, dict[str, Any]] = {"driver": {
+        "liters": DRIVER_LITERS, "source": None, "how": "estimate", "box": DRIVER_LITERS, "long": None, "at": None}}
+    for zone, (liters, source) in rooms.items():
+        inside, size, long, at = measured.get(zone, (None, None, None, None))
+        how = "published" if source else "measured" if inside else "estimate"
+        liters = float(inside if how == "measured" else liters)
+        zones[zone] = {
+            "liters": liters, "source": source, "how": how,
+            "box": min(liters, math.prod(size) * 1000) if size else liters * ONE_PIECE,
+            "long": long or (LID_LONG.get(car) if zone == "trunk" else None), "at": at,
+        }
     return {zone: zones[zone] for zone in ZONES if zone in zones}
 
 
@@ -198,6 +267,23 @@ BIG_CARGO: dict[str, list[str]] = {
     "custom": ["Village Band Drum Kit", "Box of Workshop Manuals"],
 }
 _BIG_TITLES = {title for titles in BIG_CARGO.values() for title in titles}
+# The longest side of one piece in meters, for what is longer than a box of its liters would be.
+# Estimates of the real thing. Everything else has no length here, so only its liters count.
+LONGEST: dict[str, float] = {
+    "coilovers": 0.60, "splitter": 1.40, "banner_flags": 1.20, "banner_pair": 1.50, "banners": 1.50,
+    "slick_one": 0.70, "slick_two": 0.70, "slick": 0.70, "gearbox": 0.80, "chair": 0.95, "chairs_table": 1.00,
+    "lounge": 1.00, "compressor_cart": 0.60, "compressor": 0.90, "generator": 0.75, "drum_pair": 0.55, "drum_kit": 0.55,
+    "suit_trunk": 0.70, "lens_trunk": 0.60, "tool_chest": 0.65, "timing_rack": 0.55,
+}
+FIT_RULES = 2  # marks a job as accepted under these rules. Older ones (True) went by liters alone and are never held back
+MOVE_MAX_KMH = 2.0  # faster than this, a load on board stays where it is
+
+Spec = tuple[float, ...]  # pieces, liters each, kg each and, when known, the longest side in meters
+
+
+def cargo_spec(job: dict[str, Any]) -> Spec:
+    one = variant(str(job.get("cargo")), job.get("cargo_size"))
+    return (*one.spec, LONGEST.get(one.key, 0.0)) if one else DEFAULT_PARCEL
 
 # 68 kg person + 7 kg luggage: the standard 75 kg occupant in car weight figures (ISO 2416).
 RIDER_KG = 68.0
@@ -223,23 +309,45 @@ def extra_fuel_liters(kg: float, km: float) -> float:
     return max(0.0, kg) / 100.0 * max(0.0, km) / 100.0 * LOAD_L_PER_100KG_100KM
 
 
-def plan_cargo(space: dict[str, dict[str, Any]], spec: tuple[int, float, float]) -> list[dict[str, Any]] | None:
+def pieces_in(space: dict[str, dict[str, Any]], zone: str, spec: Spec) -> int:
+    """How many pieces go in this place: each one has to fit, then the liters count."""
+    pieces, liters, kg, *longest = spec
+    room = space[zone]
+    if zone == "driver" and pieces * kg > DRIVER_KG:
+        return 0
+    if liters > room["box"] + 1e-6 or (longest and room["long"] and longest[0] > room["long"]):
+        return 0
+    return min(int(pieces), int((room["liters"] + 1e-6) // liters))
+
+
+def _placed(zone: str, pieces: int, spec: Spec) -> dict[str, Any]:
+    return {"zone": zone, "pieces": pieces, "liters": pieces * spec[1], "kg": pieces * spec[2]}
+
+
+def plan_cargo(space: dict[str, dict[str, Any]], spec: Spec) -> list[dict[str, Any]] | None:
     """Places the pieces: all in one zone when possible, else spread. None when it won't fit."""
-    pieces, liters, kg = spec
+    pieces, liters = int(spec[0]), spec[1]
     order = [z for z in (_SMALL_ORDER if liters <= SMALL_PIECE_LITERS else _BIG_ORDER) if z in space]
-    room = {
-        z: (0 if z == "driver" and pieces * kg > DRIVER_KG else int((space[z]["liters"] + 1e-6) // liters)) for z in order
-    }
+    room = {z: pieces_in(space, z, spec) for z in order}
     whole = next((z for z in order if room[z] >= pieces), None)
     if whole is not None:
-        return [{"zone": whole, "pieces": pieces, "liters": pieces * liters, "kg": pieces * kg}]
+        return [_placed(whole, pieces, spec)]
     plan, left = [], pieces
     for zone in order:
         here = min(left, room[zone])
         if here > 0:
-            plan.append({"zone": zone, "pieces": here, "liters": here * liters, "kg": here * kg})
+            plan.append(_placed(zone, here, spec))
             left -= here
     return plan if left == 0 else None
+
+
+def chosen_plan(space: dict[str, dict[str, Any]], spec: Spec, at: Any) -> list[dict[str, Any]] | None:
+    """The places the player chose ({zone: pieces}), or None when that can't be done in this car."""
+    if not isinstance(at, dict) or not all(isinstance(n, int) and n > 0 for n in at.values()):
+        return None
+    if sum(at.values()) != spec[0] or not all(z in space and n <= pieces_in(space, z, spec) for z, n in at.items()):
+        return None
+    return [_placed(zone, at[zone], spec) for zone in space if zone in at]
 
 
 def plan_person(space: dict[str, dict[str, Any]], *, taxi: bool) -> list[dict[str, Any]] | None:
@@ -262,6 +370,7 @@ class CargoEngine:
         self.garage = garage
         self.career = career  # its `config` holds both switches
         self.jobs: Any = None  # the ContractEngine, set by attach()
+        self.visible: Any = None  # VisibleCargo, set by the app: the objects in the game
         self.real: Any = None  # RealWeight, set by the app: puts the load on the car in the game
         saved = db.get_meta_json("cargo_state") or {}
         self.last_car: str | None = saved.get("car")
@@ -270,6 +379,7 @@ class CargoEngine:
         self._fitted: Any = None
         self._last_xyz: tuple[float, float] | None = None
         self._unsaved_km = 0.0
+        self._moving = False
 
     def attach(self, jobs: Any) -> None:
         self.jobs = jobs
@@ -296,19 +406,126 @@ class CargoEngine:
         """Catalog id of the car being driven, else the last one, else the first owned one."""
         cur = self.garage.latest_current
         if cur.get("raw_model"):
-            return str(cur.get("catalog_id") or "")
+            return str(cur.get("catalog_id") or make_custom_catalog_id(cur["raw_model"]))
         if self.last_car is not None:
             return self.last_car
         return str(self.garage.owned[0]["catalog_id"]) if self.garage.owned else ""
 
-    def plan(self, job: dict[str, Any]) -> list[dict[str, Any]] | None:
+    def car_name(self) -> str:
+        cur = self.garage.latest_current
+        car = self.car_id()
+        return str(cur.get("owned_car_name") or (CAR_BY_ID.get(car) or {}).get("name") or cur.get("raw_model") or "")
+
+    def plan(self, job: dict[str, Any], car: str | None = None) -> list[dict[str, Any]] | None:
+        """Where the load goes in this car (the current one when not given). None: it won't fit."""
         if job.get("car_delivery"):
             return []  # the car is the cargo
-        space = car_space(self.car_id())
+        space = car_space(self.car_id() if car is None else car)
         kind = job.get("job_type")
         if kind in ("passenger", "taxi"):
             return plan_person(space, taxi=kind == "taxi")
-        return plan_cargo(space, CARGO_SPECS.get(str(job.get("cargo")), DEFAULT_PARCEL))
+        spec = cargo_spec(job)
+        return (chosen_plan(space, spec, job.get("cargo_at")) if self.space_on else None) or plan_cargo(space, spec)
+
+    def placement(self, job: dict[str, Any] | None = None) -> dict[str, Any] | None:
+        """
+        What the load is and where it is, for anything that shows it. The active job when none is
+        given; None without a load (no job, a guest, or a customer's car). "places" is empty when
+        the load doesn't fit this car. "at" is the middle of the floor of the largest box in that
+        place, in the car's own space (x to its left, y up, z to the front), None when not measured.
+        """
+        job = job or (self.jobs.active if self.jobs is not None else None)
+        if not job or job.get("car_delivery") or job.get("job_type") in ("passenger", "taxi"):
+            return None
+        car = known_car(self.car_id())
+        space, one = car_space(car), variant(str(job.get("cargo")), job.get("cargo_size"))
+        return {
+            "cargo": str(job.get("cargo")),
+            "size": job.get("cargo_size") or USUAL.get(str(job.get("cargo")), "medium"),
+            "variant": one.key if one else None,
+            "pieces": int(cargo_spec(job)[0]),
+            "on_board": "stage" in job and job["stage"] != "to_pickup",
+            "car": car,
+            "right_hand": car in WHEEL_RIGHT,
+            "places": [{"zone": p["zone"], "pieces": p["pieces"], "at": space[p["zone"]]["at"]} for p in self.plan(job) or []],
+        }
+
+    def move(self, zone: str, pieces: int | None = None) -> None:
+        """Puts this many pieces of the active load, or all that go in, in this place. Zone "": our own plan again."""
+        job = self.jobs.active if self.jobs is not None else None
+        if not self.space_on or self.placement(job) is None:
+            raise ValueError("There is no load to move.")
+        if self._moving and job["stage"] != "to_pickup":
+            raise ValueError("Stop the car first, then move the load.")
+        if not zone:
+            job.pop("cargo_at", None)
+        else:
+            space, spec, plan = car_space(self.car_id()), cargo_spec(job), self.plan(job)
+            if plan is None:
+                raise ValueError(self.block_reason(job))
+            if zone not in space:
+                raise ValueError("This car doesn't have that place.")
+            at = Counter({p["zone"]: p["pieces"] for p in plan})
+            free = pieces_in(space, zone, spec) - at[zone]
+            count = min(free, int(spec[0]) - at[zone], max(1, int(pieces or spec[0])))
+            if count <= 0:
+                raise ValueError(self._no_room(space, zone, spec) or "All of it is there already.")
+            for other, here in sorted(at.items(), key=lambda p: -p[1]):
+                if other != zone and count:
+                    taken = min(here, count)
+                    at[other] -= taken
+                    at[zone] += taken
+                    count -= taken
+            job["cargo_at"] = {z: n for z, n in at.items() if n}
+        self.db.set_active_contract(job)
+
+    # --- Words ---
+    def _metric(self) -> bool:
+        return self.db.get_overlay_config().get("units") == "metric"
+
+    def _liters(self, liters: float) -> str:
+        if self._metric():
+            return f"{liters:.0f} L"
+        feet = liters / 28.3168
+        return f"{max(0.1, feet):.1f} cu ft" if feet < 10 else f"{feet:.0f} cu ft"
+
+    def _length(self, meters: float) -> str:
+        return f"{meters:.1f} m" if self._metric() else f"{meters / 0.3048:.1f} ft"
+
+    def _no_room(self, space: dict[str, dict[str, Any]], zone: str, spec: Spec) -> str:
+        """Why not one more piece goes in this place, '' when one does with the place empty."""
+        pieces, liters, kg, *longest = spec
+        room = space[zone]
+        if pieces_in(space, zone, spec) >= pieces:
+            return ""
+        if zone == "driver" and (liters > DRIVER_LITERS or pieces * kg > DRIVER_KG):
+            return "Only something for a pocket goes with the driver."
+        if longest and room["long"] and longest[0] > room["long"]:
+            return f"{ZONES[zone]}: too short. It is {self._length(longest[0])} long, {self._length(room['long'])} fits."
+        if liters > room["box"] + 1e-6:
+            one = "One piece" if pieces > 1 else "It"
+            return f"{ZONES[zone]}: too small. {one} is {self._liters(liters)}, the largest piece there is {self._liters(room['box'])}."
+        return f"{ZONES[zone]}: {pieces_in(space, zone, spec)} of {pieces:.0f} pieces fit."
+
+    def _why_not(self, job: dict[str, Any]) -> str:
+        """What this load needs, what the car has, and which car of the player can take it."""
+        space, spec, name = car_space(self.car_id()), cargo_spec(job), self.car_name() or "car"
+        pieces, liters, _, *longest = spec
+        best = max(space, key=lambda z: space[z]["box"])
+        fits = sum(pieces_in(space, z, spec) for z in space)
+        each = f"each of its {pieces:.0f} pieces needs" if pieces > 1 else "it needs"
+        if liters > space[best]["box"] + 1e-6:
+            why = f"{each} {self._liters(liters)} in one place. The largest piece your {name} takes is {self._liters(space[best]['box'])}, {WHERE[best]}."
+        elif not fits:
+            room = max((z for z in space if space[z]["long"]), key=lambda z: space[z]["long"], default=best)
+            if longest and space[room]["long"] and longest[0] > space[room]["long"]:
+                why = f"it is {self._length(longest[0])} long. Your {name} takes {self._length(space[room]['long'])} at most, {WHERE[room]}."
+            else:  # long enough in one place, big enough in another
+                why = f"{each} {self._liters(liters)} and {self._length(longest[0] if longest else 0)} in one place. Your {name} has no such place."
+        else:
+            why = f"it needs {self._liters(pieces * liters)}. Only {fits} of its {pieces:.0f} pieces fit in your {name}."
+        other = next((c["name"] for c in self.garage.owned if c["catalog_id"] != self.car_id() and self.plan(job, str(c["catalog_id"]))), None)
+        return f"{why[0].upper()}{why[1:]} " + (f"It fits in your {other}." if other else "None of your cars can take it.")
 
     # --- Weight on board ---
     @staticmethod
@@ -320,8 +537,8 @@ class CargoEngine:
             return RIDER_KG + RIDER_BAG[1]
         if kind == "taxi":
             return RIDER_KG + HELMET_KG
-        pieces, _, kg = CARGO_SPECS.get(str(job.get("cargo")), DEFAULT_PARCEL)
-        return pieces * kg
+        spec = cargo_spec(job)
+        return spec[0] * spec[2]
 
     @property
     def weight_on_board_kg(self) -> float:
@@ -332,12 +549,25 @@ class CargoEngine:
         return self.job_kg(job)
 
     # --- Jobs ---
-    def titles(self, dest_category: str, base: list[str]) -> list[str]:
-        """Cargo that may be offered for a destination: what fits the current car."""
-        if not self.space_on:
-            return base
-        pool = [*base, *BIG_CARGO.get(dest_category, BIG_CARGO["custom"])]
-        return [t for t in pool if self.plan({"cargo": t}) is not None] or base
+    def _loads(self, dest_category: str, fits: bool) -> list[dict[str, str]]:
+        """Every load and size for a destination that does, or doesn't, fit the current car."""
+        base = CARGO_BY_DEST_CATEGORY.get(dest_category, CARGO_BY_DEST_CATEGORY["custom"])
+        every = [{"cargo": t, "cargo_size": size} for t in [*base, *BIG_CARGO.get(dest_category, BIG_CARGO["custom"])] for size in sizes(t)]
+        return [load for load in every if (self.plan(load) is not None) == fits]
+
+    def pick_load(self, dest_category: str, used: set[str], rng: Any) -> dict[str, str]:
+        """A load that fits the current car, not one of the titles in `used` when that can be avoided."""
+        loads = self._loads(dest_category, True)
+        titles = sorted({load["cargo"] for load in loads} - used) or sorted({load["cargo"] for load in loads})
+        title = rng.choice(titles)
+        return rng.choice([load for load in loads if load["cargo"] == title])
+
+    def pick_too_big(self, dest_category: str, used: set[str], rng: Any) -> dict[str, str] | None:
+        """A load the current car can't take, rather one that another car of the player can."""
+        loads = [load for load in self._loads(dest_category, False) if load["cargo"] not in used]
+        cars = [str(c["catalog_id"]) for c in self.garage.owned]
+        good = [load for load in loads if any(self.plan(load, car) for car in cars)]
+        return rng.choice(good or loads) if loads else None
 
     def unmarked_titles(self) -> list[str]:
         """Unmarked parcels for the current car. The envelope goes in every car."""
@@ -345,7 +575,7 @@ class CargoEngine:
 
     def mark(self) -> dict[str, Any]:
         """Added to a job when it is accepted: this one has to fit the car until it is done."""
-        return {"cargo_load": True} if self.space_on else {}
+        return {"cargo_load": FIT_RULES} if self.space_on else {}
 
     def block_reason(self, job: dict[str, Any] | None) -> str:
         """Why this job can't go in the current car ('' when it can)."""
@@ -353,67 +583,99 @@ class CargoEngine:
             return ""
         if job.get("job_type") in ("passenger", "taxi"):
             return "No passenger seat in this car. Switch to a 2+ seat car in ACE."
-        return f"{job.get('cargo') or 'This load'} won't fit in this car. Switch to a bigger one in ACE."
+        return f"{load_name(job)} won't fit. {self._why_not(job)}"
 
     def lock_reason(self) -> str:
         """Why the active job is on hold. Switching back or cancelling always clears it."""
         job = self.jobs.active if self.jobs is not None else None
-        return self.block_reason(job) if job and job.get("cargo_load") else ""
+        return self.block_reason(job) if job and job.get("cargo_load") == FIT_RULES else ""
 
     def view(self, job: dict[str, Any]) -> dict[str, Any]:
         """The job as the phone sees it, with its load plan for the current car."""
-        out = {k: v for k, v in job.items() if k != "cargo_load"}
+        out = {k: v for k, v in job.items() if k not in ("cargo_load", "cargo_at", "too_big")}
+        out["cargo"] = load_name(job)
         if self.real is not None and "stage" in job and not job.get("car_delivery"):  # accepted, not just offered
             out["real_weight"] = self.real.view(self.job_kg(job))
+        if self.visible is not None and "stage" in job:
+            found = self.visible.view(job, self.car_id())
+            if found:
+                out["object"] = found
         if not self.space_on or job.get("car_delivery"):
             return out
         person = job.get("job_type") in ("passenger", "taxi")
-        pieces, liters, _ = CARGO_SPECS.get(str(job.get("cargo")), DEFAULT_PARCEL)
+        spec = cargo_spec(job)
         plan = self.plan(job)
-        out["load"] = {
+        out["load"] = load = {
             "person": person,
-            "pieces": 1 if person else pieces,
-            "liters": None if person else pieces * liters,
+            "pieces": 1 if person else int(spec[0]),
+            "liters": None if person else spec[0] * spec[1],
             "kg": self.job_kg(job),
             "fits": plan is not None,
+            "why": "" if plan is not None or person else self._why_not(job),
             "plan": [{**p, "label": ZONES[p["zone"]]} for p in plan or []],
         }
+        if "stage" in job and not person and plan is not None:  # the player can put it somewhere else
+            space, here = car_space(self.car_id()), {p["zone"]: p["pieces"] for p in plan}
+            load["moved"] = chosen_plan(space, spec, job.get("cargo_at")) is not None
+            load["places"] = [
+                {"zone": z, "room": pieces_in(space, z, spec), "here": here.get(z, 0), "why": self._no_room(space, z, spec)} for z in space
+            ]
         return out
 
     def space_view(self) -> dict[str, Any] | None:
         if not self.space_on:
             return None
         car = self.car_id()
-        cur = self.garage.latest_current
-        name = cur.get("owned_car_name") or (CAR_BY_ID.get(car) or {}).get("name") or cur.get("raw_model") or "Your car"
+        known = known_car(car)
         return {
-            "name": name,
-            "guess": car not in _RAW_SPACE,
+            "name": self.car_name() or "Your car",
+            "guess": known not in _RAW_SPACE and known not in _OTHER_SPACE,
+            "right_hand": known in WHEEL_RIGHT,
             "weighed": self.real.weighed if self.real is not None else None,
             "zones": [
-                {"zone": z, "label": ZONES[z], "liters": room["liters"], "estimate": room["source"] is None}
+                {"zone": z, "label": ZONES[z], "liters": room["liters"], "estimate": room["how"] == "estimate", "how": room["how"]}
                 for z, room in car_space(car).items()
             ],
         }
 
     def _refit_board(self) -> bool:
-        """Keeps the routes on the courier board and swaps the cargo that can't be offered."""
-        offers, swapped = self.jobs.offers, False
+        """Keeps the routes on the courier board and swaps the cargo that can't be offered.
+
+        Four jobs fit the current car, whatever it is. Only what is on the board beyond those
+        may be too big for it.
+        """
+        offers, on = list(self.jobs.offers), self.space_on
+        if not on:
+            offers = [o for o in offers if not o.get("too_big")]
+        ours = [o for o in offers if not o.get("car_delivery") and not o.get("unmarked")]
+        locked = [o["id"] for o in ours if self.plan(o) is None] if on else []
+        may_stay = set(locked[: max(0, min(TOO_BIG_JOBS, len(ours) - DEFAULT_OFFER_COUNT))])
         for i, offer in enumerate(offers):
-            stale = self.plan(offer) is None if self.space_on else offer["cargo"] in _BIG_TITLES
-            if not stale or offer.get("car_delivery"):
+            if offer.get("car_delivery") or offer["id"] in may_stay:
+                continue
+            if on:
+                stale = self.plan(offer) is None
+            else:
+                stale = offer["cargo"] in _BIG_TITLES or "cargo_size" in offer
+            if not stale:
                 continue
             if offer.get("unmarked"):
                 offers[i] = {**offer, "cargo": self.jobs._rng.choice(self.unmarked_titles())}
-                swapped = True
                 continue
             dest = str((offer.get("dropoff") or {}).get("category") or "custom")
-            base = list(CARGO_BY_DEST_CATEGORY.get(dest, CARGO_BY_DEST_CATEGORY["custom"]))
-            titles = self.titles(dest, base)
             used = {o["cargo"] for o in offers}
-            offers[i] = {**offer, "cargo": self.jobs._rng.choice([t for t in titles if t not in used] or titles)}
-            swapped = True
-        return swapped
+            if on:
+                offers[i] = {**offer, **self.pick_load(dest, used, self.jobs._rng)}
+                continue
+            plain = {k: v for k, v in offer.items() if k != "cargo_size"}
+            if offer["cargo"] in _BIG_TITLES:
+                titles = CARGO_BY_DEST_CATEGORY.get(dest, CARGO_BY_DEST_CATEGORY["custom"])
+                plain["cargo"] = self.jobs._rng.choice([t for t in titles if t not in used] or titles)
+            offers[i] = plain
+        if offers == self.jobs.offers:
+            return False
+        self.jobs.offers = offers
+        return True
 
     # --- Extra gas ---
     def owed_liters(self, car_model: str) -> float:
@@ -447,6 +709,7 @@ class CargoEngine:
         car = telemetry.get("car") or {}
         x, z = float(car.get("x", 0.0)), float(car.get("z", 0.0))
         live = is_eifel_free_roam(telemetry) and int(telemetry.get("status_code", 0)) == 2
+        self._moving = live and abs(float(car.get("speed_kmh") or 0.0)) > MOVE_MAX_KMH
         if not live or (abs(x) < 1e-2 and abs(z) < 1e-2):
             self._last_xyz = None
         elif self._last_xyz is None:
@@ -462,7 +725,7 @@ class CargoEngine:
         if self.garage.latest_current.get("raw_model") and car_id != self.last_car:
             self.last_car = car_id
             self._save()
-        seen = (self.space_on, car_id)
+        seen = (self.space_on, car_id, len(self.garage.owned))
         changed = seen != self._seen
         if self.jobs is not None and (changed or self._fitted is not self.jobs.offers):
             # Offers are rolled on another thread, so a fresh board is checked here as well.

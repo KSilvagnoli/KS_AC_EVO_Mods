@@ -9,7 +9,7 @@ import { MAP_STYLES, MapTileLayer } from "./map_tiles.js";
 import { EvoVectorMap } from "./evo_vector_map.js";
 import { CATEGORY_STYLE } from "./radar.js";
 import { createCareer } from "./career.js";
-import { loadLine, renderLoad, spaceLine } from "./cargo.js";
+import { loadLine, renderLoad, spaceLine, whyLine } from "./cargo.js";
 import { createCarPictures } from "./car_pictures.js";
 import { createRealPhone, isRealPhone } from "./mobile.js";
 import { billKind, createMoney } from "./money.js";
@@ -3224,7 +3224,7 @@ function renderContracts() {
     document.getElementById("ja-hint").textContent = isDrop
       ? "Stop inside the drop-off zone for 1.5 s to deliver & get paid."
       : "Stop inside the pickup zone for 1.5 s to load cargo.";
-    renderLoad("ja-load", activeCourier, data.car_space);
+    renderLoad("ja-load", activeCourier, data.car_space, moveLoad);
     renderRides();
     renderContractLive();
     renderFocus();
@@ -3308,8 +3308,9 @@ function renderContracts() {
       continue;
     }
     const btn = document.createElement("button");
-    btn.className = `job-card nav-item${o.tier === "express" ? " express" : ""}${!jobAllowed ? " locked" : ""}`;
-    tip(btn, jobAllowed ? "job.accept" : "job.blocked");
+    const noRoom = o.load?.fits === false;
+    btn.className = `job-card nav-item${o.tier === "express" ? " express" : ""}${!jobAllowed ? " locked" : ""}${noRoom ? " no-room" : ""}`;
+    tip(btn, jobAllowed && !noRoom ? "job.accept" : "job.blocked");
 
     const top = document.createElement("div");
     top.className = "jc-top";
@@ -3375,11 +3376,14 @@ function renderContracts() {
     tip(meta, "job.trip");
     const cta = document.createElement("span");
     cta.className = "jc-cta";
-    cta.textContent = jobAllowed ? "Accept ›" : "Locked";
+    cta.textContent = !jobAllowed ? "Locked" : noRoom ? "Too big" : "Accept ›";
     foot.append(meta, cta);
 
-    btn.append(top, cargo, loadLine(o) || "", stops, ...specialJobs.offerLines(o, pMult), foot);
-    btn.addEventListener("click", () => acceptContractOffer(o.id, "courier"));
+    btn.append(top, cargo, loadLine(o) || "", whyLine(o) || "", stops, ...specialJobs.offerLines(o, pMult), foot);
+    btn.addEventListener("click", () => {
+      if (noRoom && jobAllowed) showNotif("Too Big for This Car", o.load.why.split(". ").pop(), "📦", 5200, "warn");
+      else acceptContractOffer(o.id, "courier");
+    });
     feed.appendChild(btn);
   }
   specialJobs.boardEnd(feed);
@@ -3907,6 +3911,12 @@ function renderRides() {
     feed.appendChild(btn);
   }
   if (state.screen === "rides") renderFocus();
+}
+
+async function moveLoad(zone, pieces) {
+  const res = await apiReq("POST", "/api/cargo/move", { zone, pieces });
+  if (res.contracts) state.contracts = res.contracts;
+  renderContracts();
 }
 
 async function acceptContractOffer(offerId, jobType = "courier") {

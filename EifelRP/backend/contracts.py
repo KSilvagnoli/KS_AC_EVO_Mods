@@ -19,6 +19,7 @@ import time
 from typing import Any
 import uuid
 
+from backend.cargo_items import USUAL, variant
 from backend.database import EifelDatabase
 from backend.nordschleife import (
     BTG_GATES,
@@ -39,6 +40,7 @@ MAX_ROAD_SNAP_M = 55.0
 MIN_STRAIGHT_M = 350.0
 MIN_ROAD_M = 500.0
 DEFAULT_OFFER_COUNT = 4
+TOO_BIG_JOBS = 2  # with Cargo Space on, at most this many more that the current car can't take
 
 STOP_MIN_RADIUS_M = 75.0
 STOP_MAX_SPEED_KMH = 15.0
@@ -337,6 +339,14 @@ CARGO_BY_DEST_CATEGORY: dict[str, list[str]] = {
         "Priority Eifel Dispatch",
     ],
 }
+
+
+def load_name(job: dict[str, Any]) -> str:
+    """What to call the load: its title, or the name of its size when that isn't the usual one."""
+    title = str(job.get("cargo") or "This load")
+    size = job.get("cargo_size")
+    one = variant(title, size) if size and size != USUAL.get(title, "medium") else None
+    return one.name if one else title
 
 
 def _round10(amount: float) -> float:
@@ -692,16 +702,29 @@ class ContractEngine:
                 break
             chosen.append((hit, False))
 
+        # On top of those, a few jobs the current car has no room for
+        fitting = len(chosen)
+        sized = self.cargo is not None and self.cargo.space_on
+        if sized and fitting >= count:
+            chosen += [(hit, False) for hit in (pick_from(all_pool) for _ in range(TOO_BIG_JOBS)) if hit is not None]
+
         used_cargo: set[str] = set()
         offers: list[dict[str, Any]] = []
-        for item, is_express in chosen:
+        for n, (item, is_express) in enumerate(chosen):
             dest_cat = str(item["b"].get("category") or "custom")
-            titles = list(CARGO_BY_DEST_CATEGORY.get(dest_cat, CARGO_BY_DEST_CATEGORY["custom"]))
-            if self.cargo is not None:
-                titles = self.cargo.titles(dest_cat, titles)
-            self._rng.shuffle(titles)
-            cargo = next((t for t in titles if t not in used_cargo), titles[0])
-            used_cargo.add(cargo)
+            load: dict[str, Any] | None
+            if n >= fitting:
+                load = self.cargo.pick_too_big(dest_cat, used_cargo, self._rng)
+                if load is None:
+                    continue  # this car takes everything that goes there
+                load["too_big"] = True
+            elif sized:
+                load = self.cargo.pick_load(dest_cat, used_cargo, self._rng)
+            else:
+                titles = list(CARGO_BY_DEST_CATEGORY.get(dest_cat, CARGO_BY_DEST_CATEGORY["custom"]))
+                self._rng.shuffle(titles)
+                load = {"cargo": next((t for t in titles if t not in used_cargo), titles[0])}
+            used_cargo.add(load["cargo"])
 
             pricing = compute_contract_payout(item["road_m"], item["approach_m"], express=is_express)
             tier_label = "express" if is_express else item["tier"]
@@ -709,7 +732,7 @@ class ContractEngine:
                 {
                     "id": uuid.uuid4().hex[:10],
                     "job_type": "courier",
-                    "cargo": cargo,
+                    **load,
                     "tier": tier_label,
                     "pickup": _poi_stop(item["a"]),
                     "dropoff": _poi_stop(item["b"]),
@@ -726,7 +749,7 @@ class ContractEngine:
             )
 
         tier_order = {"short": 0, "mid": 1, "long": 2, "express": 3}
-        offers.sort(key=lambda o: (tier_order.get(o["tier"], 9), o["distance_m"]))
+        offers.sort(key=lambda o: (bool(o.get("too_big")), tier_order.get(o["tier"], 9), o["distance_m"]))
         self.offers = self.special.roll(offers, pois, telemetry) if self.special is not None else offers
         return list(self.offers)
 
@@ -1743,7 +1766,7 @@ class ContractEngine:
                                 "kind": "contract_picked_up",
                                 "job_type": "courier",
                                 "title": "Cargo Loaded",
-                                "message": f"{active['cargo']} → {dropoff_name}",
+                                "message": f"{load_name(active)} → {dropoff_name}",
                                 "icon": "📦",
                                 **pickup_text,
                                 "contract": {k: v for k, v in active.items() if k != "_offer_backup"},
@@ -1923,13 +1946,13 @@ class ContractEngine:
                         tx = self.db.record_transaction(
                             kind="income",
                             amount=total_eur,
-                            title=f"Job · {active['cargo']}",
+                            title=f"Job · {load_name(active)}",
                             detail=f"{dropoff_name} ({' · '.join(tags)})",
                             car_model=car_model,
                             game_clock=game_clock,
                         )
                         rec = self.db.record_completed_contract(
-                            cargo=str(active["cargo"]),
+                            cargo=load_name(active),
                             tier=str(active.get("tier") or "mid"),
                             pickup_name=pickup_name,
                             dropoff_name=dropoff_name,
@@ -1945,7 +1968,7 @@ class ContractEngine:
                             game_clock=game_clock,
                         )
                         done_title = f"Delivery Paid · +€{total_eur:,.0f}"
-                        done_msg = f"{active['cargo']} → {dropoff_name}{special_note}"
+                        done_msg = f"{load_name(active)} → {dropoff_name}{special_note}"
                         if streak_bonus > 0:
                             done_msg += f" · Streak +{streak_pct}%"
 

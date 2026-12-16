@@ -149,7 +149,7 @@ class CarDelivery(Rig):
         offers = self.board("car_delivery")
         self.assertEqual(len(offers), 2)
         self.assertEqual(len({o["car_delivery"]["catalog_id"] for o in offers}), 2)
-        self.assertEqual(sum(not is_special(o) for o in self.jobs.offers), 4)
+        self.assertEqual(sum(not is_special(o) and not o.get("too_big") for o in self.jobs.offers), 4)
         self.assertTrue(all(o["pickup"]["category"] == "garage" for o in offers))
 
     def test_missing_cars_are_remembered_until_they_are_driven(self):
@@ -170,12 +170,12 @@ class CarDelivery(Rig):
     def test_no_cars_left_leaves_only_courier_jobs(self):
         self.special.missing = {c["id"] for c in CAR_CATALOG}
         self.assertEqual(self.board("car_delivery"), [])
-        self.assertEqual(len(self.jobs.offers), 4)
+        self.assertEqual(sum(not o.get("too_big") for o in self.jobs.offers), 4)
         self.special.forget_missing()
         self.assertTrue(self.special.wants_refill)
         self.special.refill(POIS, None)
         self.tick()
-        self.assertEqual(len(self.jobs.offers), 6)
+        self.assertEqual(sum(not o.get("too_big") for o in self.jobs.offers), 6)
 
     def test_starts_only_in_the_named_car_at_the_pickup(self):
         self.tick()
@@ -363,7 +363,7 @@ class NightWork(Rig):
             for offer in offers:
                 self.assertIn(offer["cargo"], UNMARKED_TITLES)
                 self.assertEqual(self.cargo.block_reason(offer), "", model)
-            self.assertEqual(sum(not is_special(o) for o in self.jobs.offers), 4)
+            self.assertEqual(sum(not is_special(o) and not o.get("too_big") for o in self.jobs.offers), 4)
         self.hour = 6
         self.tick()
         self.assertFalse(any(o.get("unmarked") for o in self.jobs.offers))

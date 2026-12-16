@@ -39,7 +39,7 @@ from backend.carplay import (
 )
 from backend.career_api import CareerApi
 from backend.car_pictures import CarPictures
-from backend.contracts import ContractEngine
+from backend.contracts import ContractEngine, load_name
 from backend.database import EifelDatabase, POI_CATEGORIES
 from backend.economy import EconomyEngine
 from backend.eifel_vectors import BUILTIN_PLACES, fetch_and_cache_eifel_vectors
@@ -704,7 +704,7 @@ class EifelCompanionApp(CareerApi, PhoneLinkApi):
         await self.server.broadcast_json({"type": "messages_updated", "messages": m_snap})
         tag = "NurbTaxi" if is_taxi else ("Rides" if is_ride else "Contracts")
         print(
-            f"[{tag}] Accepted '{active['cargo']}': {active['pickup']['name']} -> "
+            f"[{tag}] Accepted '{load_name(active)}': {active['pickup']['name']} -> "
             f"{active['dropoff']['name']} ({active['distance_km']:.2f} km, €{active['base_eur']:.0f})",
             flush=True,
         )
@@ -725,7 +725,7 @@ class EifelCompanionApp(CareerApi, PhoneLinkApi):
             "kind": "contract_cancelled",
             "job_type": jtype,
             "title": "NurbTaxi Cancelled" if is_taxi else ("Ride Cancelled" if is_ride else "Job Cancelled"),
-            "message": prev["cargo"] if prev else "",
+            "message": load_name(prev) if prev else "",
             "icon": "✕",
         }
         await self.server.broadcast_json(

@@ -7,6 +7,8 @@ ACE has no field for a car or build name, so names are kept in the career save.
 
 Parts already on a car the first time EifelRP sees it count as paid for. Parts can be ordered
 from a garage on the map before they are fitted; anything fitted without that shows up as a bill.
+A part is paid once per car model: every saved copy of that car may use it. EifelRP's own cargo
+objects are car parts for the game, but they never reach this file's lists.
 """
 
 from __future__ import annotations
@@ -22,6 +24,7 @@ import uuid
 from backend.car_catalog import match_catalog_car
 from backend.database import EifelDatabase
 from backend.ingame_workshop import GameLog, send_builds
+from backend.visible_cargo import is_cargo_part
 
 PROFILES = Path.home() / "Saved Games" / "ACE" / "ProfileData"
 SUFFIX = ".carfinalstatewithconsumable"
@@ -176,6 +179,8 @@ def read_saved_car(data: bytes) -> dict[str, Any]:
     for raw in car.get(30, []):
         entry = _fields(raw)
         path = _text(entry, 1)
+        if is_cargo_part(path):
+            continue
         slot = entry.get(102, [0])[0]
         label = SLOTS.get(slot, ("",))[0]
         group, _ = part_group(path, slot)
@@ -209,16 +214,22 @@ class Workshop:
         self.profiles = profiles
         self.log = log or GameLog()
         self.orders: dict[str, list[str]] = db.get_meta_json("workshop_orders") or {}
-        self.lists: dict[str, list[list[Any]]] = db.get_meta_json("workshop_lists") or {}
+        self.lists: dict[str, list[list[Any]]] = {f: self._for_sale(rows) for f, rows in (db.get_meta_json("workshop_lists") or {}).items()}
         self.power: dict[str, dict[str, float]] = db.get_meta_json("workshop_power") or {}
         self._sent: Any = None
         self._unsent = False
         self.paid: dict[str, list[str]] = db.get_meta_json("workshop_paid") or {}
         self.names: dict[str, str] = db.get_meta_json("workshop_names") or {}
         self.builds: list[dict[str, Any]] = db.get_meta_json("workshop_builds") or []
+        for build in self.builds:
+            build["parts"] = [p for p in build["parts"] if not is_cargo_part(p["key"])]
         self.cars: dict[str, dict[str, Any]] = {}
         self._stamps: dict[str, tuple[int, int]] = {}
         self._next_poll = 0.0
+
+    @staticmethod
+    def _for_sale(rows: list[list[Any]]) -> list[list[Any]]:
+        return [row for row in rows if not is_cargo_part(row[0])]
 
     def poll(self, now: float, *, force: bool = False) -> bool:
         """Re-read saved cars that changed. Returns True when anything is different."""
@@ -227,6 +238,7 @@ class Workshop:
         self._next_poll = now + POLL_SEC
         changed = False
         seen = set()
+        before = set(self.paid)
         for path in self.profiles.glob(f"*/OpenData/SavedCars/*{SUFFIX}"):
             guid = path.name[: -len(SUFFIX)][-36:]
             try:
@@ -254,16 +266,23 @@ class Workshop:
             if old is None or [p["key"] for p in old["parts"]] != [p["key"] for p in car["parts"]]:
                 changed = True
             self.cars[guid] = car
-            if guid not in self.paid:
-                self.paid[guid] = [p["key"] for p in car["parts"]]
-                self.db.set_meta_json("workshop_paid", self.paid)
         for guid in [g for g in self.cars if g not in seen]:
             del self.cars[guid]
             self._stamps.pop(guid, None)
             changed = True
+        known = {car["folder"] for guid, car in self.cars.items() if guid in before}
+        for guid, car in self.cars.items():
+            if guid not in before:
+                # another copy of a car EifelRP already knows: new parts on it are not a gift
+                self.paid[guid] = [] if car["folder"] in known else [p["key"] for p in car["parts"]]
+                changed = True
+        if set(self.paid) != before:
+            self.db.set_meta_json("workshop_paid", self.paid)
+        self._share_paid()
 
         lists, power = self.log.read()
         for folder, rows in lists.items():
+            rows = self._for_sale(rows)
             if self.lists.get(folder) != rows:
                 self.lists[folder] = rows
                 self.db.set_meta_json("workshop_lists", self.lists)
@@ -277,6 +296,19 @@ class Workshop:
         if changed or self._unsent:  # the in-game app may be installed only after EifelRP started
             self._send()
         return changed
+
+    def _share_paid(self) -> None:
+        """Every saved copy of a car gets what was paid for on any of them."""
+        by_car: dict[str, set[str]] = {}
+        for guid, car in self.cars.items():
+            by_car.setdefault(car["folder"], set()).update(self.paid.get(guid, ()))
+        changed = False
+        for guid, car in self.cars.items():
+            if by_car[car["folder"]] - set(self.paid.get(guid, ())):
+                self.paid[guid] = sorted(by_car[car["folder"]])
+                changed = True
+        if changed:
+            self.db.set_meta_json("workshop_paid", self.paid)
 
     def _clear_fitted_orders(self) -> None:
         left = {}
@@ -361,6 +393,7 @@ class Workshop:
         self.paid[guid] = sorted({*self.paid.get(guid, ()), key})
         self.orders[guid] = [*self.orders.get(guid, ()), key]
         self.db.set_meta_json("workshop_paid", self.paid)
+        self._share_paid()
         self.db.set_meta_json("workshop_orders", self.orders)
         self._send()
 
@@ -372,7 +405,12 @@ class Workshop:
         return sum(self.price(p, car["tier"]) for p in self.unpaid(car))
 
     def unpaid_for(self, catalog_id: str | None) -> float:
-        return sum(self.bill(c) for c in self.cars.values() if catalog_id and c["catalog_id"] == catalog_id)
+        """What is owed on this car model. A part on two saved copies is bought once."""
+        owed = {}
+        for car in self.cars.values():
+            if catalog_id and car["catalog_id"] == catalog_id:
+                owed |= {p["key"]: self.price(p, car["tier"]) for p in self.unpaid(car)}
+        return sum(owed.values())
 
     def get_car(self, guid: str) -> dict[str, Any]:
         car = self.cars.get(str(guid))
@@ -384,6 +422,7 @@ class Workshop:
         car = self.get_car(guid)
         self.paid[guid] = sorted({*self.paid.get(guid, ()), *(p["key"] for p in car["parts"])})
         self.db.set_meta_json("workshop_paid", self.paid)
+        self._share_paid()
 
     def accept_fitted(self, catalog_id: str | None = None) -> None:
         """What is fitted now counts as paid: on every car, or on one model the player just bought."""
@@ -441,6 +480,7 @@ class Workshop:
         self.orders = {}
         self.db.set_meta_json("workshop_paid", self.paid)
         self.db.set_meta_json("workshop_orders", self.orders)
+        self._share_paid()
         self._send()
 
     # --- What the phone sees ---

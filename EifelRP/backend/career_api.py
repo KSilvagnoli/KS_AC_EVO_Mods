@@ -16,6 +16,7 @@ from backend.hotkeys import play_cash_sound, play_payout_sound, play_prompt_soun
 from backend.money import MoneyEngine
 from backend.real_weight import RealWeight
 from backend.special_jobs import SpecialJobs, SpecialJobsApi
+from backend.visible_cargo import VisibleCargo
 from backend.workshop import Workshop
 from backend.ws_server import HttpRequest
 
@@ -28,6 +29,7 @@ class CareerApi(SpecialJobsApi):
     workshop: Workshop
     cargo: CargoEngine
     real_weight: RealWeight
+    visible_cargo: VisibleCargo
     money: MoneyEngine
 
     def _career_setup(self: EifelCompanionApp) -> None:
@@ -38,6 +40,7 @@ class CareerApi(SpecialJobsApi):
         self.cargo = CargoEngine(self.db, self.garage, self.career)
         self.economy.load_fuel = self.cargo
         self.real_weight = self.cargo.real = RealWeight(self.cargo)
+        self.visible_cargo = self.cargo.visible = VisibleCargo(self.cargo, self.real_weight.log)
         self.money = MoneyEngine(self.db, self.garage, self.career)
         self.money.on_job = lambda: bool(self.contracts.active or self.messages.active_quest)
         self.economy.insurance = self.money
@@ -50,6 +53,7 @@ class CareerApi(SpecialJobsApi):
         add("POST", "/api/career/config", self._api_career_config)
         add("POST", "/api/career/course", self._api_career_course)
         add("POST", "/api/career/service", self._api_career_service)
+        add("POST", "/api/cargo/move", self._api_cargo_move)
         add("POST", "/api/market/inspect", self._api_market_inspect)
         add("POST", "/api/market/offer", self._api_market_offer)
         add("POST", "/api/market/buy", self._api_market_buy)
@@ -71,6 +75,7 @@ class CareerApi(SpecialJobsApi):
         return {
             **self.career.get_snapshot(),
             "money": self.money.get_snapshot(),
+            "cargo_alert": self.visible_cargo.alert(),
             "workshop": self.workshop.get_snapshot(
                 owned, self.career.config["parts_billing"], self.career.at_garage
             ),
@@ -119,7 +124,13 @@ class CareerApi(SpecialJobsApi):
         if (changed or workshop_changed) and not events and not bill:
             await self._career_broadcast()
         cargo_changed = self.cargo.update(frame)
-        if self.real_weight.update(frame, now) or cargo_changed:
+        weight_changed = self.real_weight.update(frame, now)
+        objects_changed, warning = self.visible_cargo.update(frame, now)
+        if warning:
+            await self._career_announce(warning)
+        elif objects_changed:
+            await self._career_broadcast()
+        if weight_changed or objects_changed or cargo_changed:
             await self._cargo_broadcast()
         if self.real_weight.due(now):
             asyncio.create_task(asyncio.to_thread(self.real_weight.send))
@@ -155,6 +166,13 @@ class CareerApi(SpecialJobsApi):
             self.workshop.accept_fitted()
         event = self.money.loans_off_note() if had_loans and not self.career.config["loans"] else None
         return 200, {"career": await self._career_broadcast(event, money=True)}
+
+    async def _api_cargo_move(self: EifelCompanionApp, req: HttpRequest, _params: dict[str, str]) -> tuple[int, Any]:
+        """Another place in the car for the active load: {"zone", "pieces"}. No zone: our own plan again."""
+        body = req.json()
+        self.cargo.move(str(body.get("zone") or ""), int(body.get("pieces") or 0))
+        await self._cargo_broadcast()
+        return 200, {"contracts": self.contracts.get_snapshot()}
 
     async def _api_career_course(self: EifelCompanionApp, _req: HttpRequest, _params: dict[str, str]) -> tuple[int, Any]:
         event = self.career.take_course(self.latest_telemetry)
