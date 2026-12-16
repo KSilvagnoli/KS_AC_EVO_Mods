@@ -6,11 +6,14 @@ import { HudWidget } from "./hud.js";
 import { RadarWidget } from "./radar.js";
 import { PoiPanelWidget } from "./poi_panel.js";
 import { setUnits, setCurrency, currencySign, unitText } from "./units.js";
+import { createTips } from "./tips.js";
 
 const params = new URLSearchParams(window.location.search);
 if (params.get("overlay") === "1") {
   document.body.classList.add("overlay-mode");
 }
+
+const tips = createTips({ frame: document.body });
 
 const state = {
   wsConnected: false,
@@ -289,6 +292,7 @@ function connectWebSocket() {
         if (msg.config?.overlay) {
           setUnits(msg.config.overlay.units);
           setCurrency(msg.config.overlay.currency);
+          tips.setOn(msg.config.overlay.tips !== false);
         }
         if (msg.config?.pin_key) {
           state.pinKey = msg.config.pin_key;
@@ -314,6 +318,7 @@ function connectWebSocket() {
       }
       case "overlay_state": {
         if (msg.overlay) setCurrency(msg.overlay.currency);
+        if (msg.overlay) tips.setOn(msg.overlay.tips !== false);
         if (msg.overlay && setUnits(msg.overlay.units)) {
           poiPanel.refreshUnits();
           applyTelemetry(state.telemetry);

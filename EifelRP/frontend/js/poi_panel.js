@@ -4,6 +4,7 @@
 
 import { CATEGORY_STYLE } from "./radar.js";
 import { isImperial, speedValue, fmtSpeed, fmtDist, fmtLength, lengthValue } from "./units.js";
+import { tip } from "./tips.js";
 
 export class PoiPanelWidget {
   constructor(api) {
@@ -219,6 +220,7 @@ export class PoiPanelWidget {
       const item = document.createElement("div");
       item.className = `poi-item${poi.id === this.selectedId ? " selected" : ""}`;
       item.dataset.id = String(poi.id);
+      tip(item, "pc.row");
 
       const limText = poi.speed_limit_kmh ? ` · ${fmtSpeed(poi.speed_limit_kmh)}` : "";
       const d = this._distanceTo(poi);

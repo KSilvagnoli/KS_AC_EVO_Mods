@@ -5,6 +5,7 @@
  */
 
 import { fmtMass, fmtSpace } from "./units.js";
+import { tip } from "./tips.js";
 
 const SHORT = { seat: "Seat", back: "Back", shelf: "Behind", trunk: "Trunk", front: "Front", driver: "You" };
 
@@ -22,7 +23,7 @@ export function loadLine(job) {
   const where = load.plan.map((p) => (load.plan.length > 1 && !load.person ? `${p.label} ×${p.pieces}` : p.label));
   const parts = [fmtMass(load.kg), load.fits ? where.join(" + ") : load.person ? "No seat for a guest" : "Won't fit"];
   if (load.liters != null) parts.unshift(fmtSpace(load.liters));
-  return make("div", `cg-line${load.fits ? "" : " bad"}`, parts.join(" · "));
+  return tip(make("div", `cg-line${load.fits ? "" : " bad"}`, parts.join(" · ")), load.fits ? "load.offer" : "load.no_fit");
 }
 
 /** Room in the current car, shown above the courier offers. */
@@ -30,9 +31,9 @@ export function spaceLine(space) {
   if (!space) return null;
   const rooms = space.zones.filter((z) => z.zone !== "driver" || space.zones.length === 1);
   const text = rooms.map((z) => `${z.label} ${z.estimate ? "~" : ""}${fmtSpace(z.liters)}`).join(" · ");
-  const el = make("div", "cg-space");
+  const el = tip(make("div", "cg-space"), "load.space");
   el.append(make("strong", "", space.name), make("span", "", space.guess ? `${text} (car not in the list, room is a guess)` : text));
-  if (space.weighed) el.append(make("span", "", weighedText(space.weighed)));
+  if (space.weighed) el.append(tip(make("span", "", weighedText(space.weighed)), "load.weighed"));
   return el;
 }
 
@@ -81,12 +82,13 @@ function weighedText({ kg, added }) {
 function realLine(job) {
   const real = job?.real_weight;
   if (!real) return null;
-  if (real.state !== "on") return make("p", "cg-real", NO_REAL_WEIGHT[real.state]);
+  if (real.state !== "on") return tip(make("p", "cg-real", NO_REAL_WEIGHT[real.state]), "load.real");
   const when = job.stage === "to_pickup" ? " after pickup" : "";
   const cap = real.capped ? `. The game carries at most ${fmtMass(real.kg)}.` : "";
-  const el = make("p", "cg-real on", `Real weight: +${fmtMass(real.kg)}${when}${cap}`);
+  const el = tip(make("p", "cg-real on", `Real weight: +${fmtMass(real.kg)}${when}${cap}`), "load.real");
   if (real.weighed !== undefined) {
-    el.append(make("span", "cg-weighed", real.weighed ? weighedText(real.weighed) : "Stop on flat road for 15 seconds to weigh the car."));
+    const text = real.weighed ? weighedText(real.weighed) : "Stop on flat road for 15 seconds to weigh the car.";
+    el.append(tip(make("span", "cg-weighed", text), "load.weighed"));
   }
   return el;
 }
@@ -104,16 +106,16 @@ export function renderLoad(hostId, job, space) {
 }
 
 function renderPlan(host, job, load, space) {
-  const head = make("div", "cg-row");
+  const head = tip(make("div", "cg-row"), "load.weight");
   head.append(make("span", "cg-head", job.stage === "to_pickup" ? "LOAD PLAN" : "ON BOARD"), make("strong", "", fmtMass(load.kg)));
   host.append(head, carPlan(load, space));
   if (!load.fits) {
-    host.append(make("p", "cg-line bad", load.person ? "No seat for a guest in this car." : "Won't fit in this car."));
+    host.append(tip(make("p", "cg-line bad", load.person ? "No seat for a guest in this car." : "Won't fit in this car."), "load.no_fit"));
     return;
   }
   for (const p of load.plan) {
     const room = space.zones.find((z) => z.zone === p.zone);
-    const row = make("div", "cg-row");
+    const row = tip(make("div", "cg-row"), "load.row");
     const size = p.person
       ? fmtMass(p.kg)
       : `${p.pieces > 1 ? `${p.pieces} pcs · ` : ""}${fmtSpace(p.liters)} of ${room.estimate ? "~" : ""}${fmtSpace(room.liters)}`;

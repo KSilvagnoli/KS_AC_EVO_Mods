@@ -5,6 +5,7 @@
  */
 
 import { CarView } from "./car_view.js";
+import { tip } from "./tips.js";
 
 const MECHANICAL = 500; // ACE's part types from here up sit inside the car
 const MANY = new Set([0, 47, 102]); // part types a car can have several of, such as stickers
@@ -169,6 +170,7 @@ export function createCarPictures({ state, rerenderGarage }) {
   function chip(thing, label) {
     const el = make("button", `gt-pill nav-item${shop.tried?.key === thing.key ? " active" : ""}`, label);
     el.type = "button";
+    tip(el, "shop.try");
     el.addEventListener("click", () => tryOn(thing.key, label));
     return el;
   }
@@ -178,7 +180,7 @@ export function createCarPictures({ state, rerenderGarage }) {
     if (!has(car)) return;
     const in3d = config().car_view && shop.status !== "none";
     if (config().car_view) open(car, saved);
-    const host = make("div", `gar-card cr-static cp-stage${shop.tried ? " trying" : ""}${listed ? " stay" : ""}`);
+    const host = tip(make("div", `gar-card cr-static cp-stage${shop.tried ? " trying" : ""}${listed ? " stay" : ""}`), "shop.picture");
     if (in3d && shop.status === "ready") host.append(shop.view.canvas);
     else host.append(image(car, "band"));
     feed.append(host);
@@ -190,6 +192,7 @@ export function createCarPictures({ state, rerenderGarage }) {
       line.append(make("span", "cp-trying", `Trying on: ${shop.tried.label}`));
       const back = make("button", "gar-act-btn nav-item link", "Take off");
       back.type = "button";
+      tip(back, "shop.take_off");
       back.addEventListener("click", () => tryOn(shop.tried.key, ""));
       line.append(back);
     } else line.append(make("span", "cr-mono", shop.note || "Drag to turn it. Tap a part to try it on."));
@@ -214,7 +217,7 @@ export function createCarPictures({ state, rerenderGarage }) {
     el.classList.add("cp-tap", "nav-item");
     el.classList.toggle("active", shop.tried?.key === keyOf(path));
     el.setAttribute("role", "button");
-    el.title = "Try it on";
+    tip(el, "shop.try");
     el.addEventListener("click", () => tryOn(path, label));
     return el;
   }

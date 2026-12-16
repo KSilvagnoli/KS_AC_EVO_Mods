@@ -4,6 +4,8 @@
  * `phone.js` hands over its shared state and helpers and calls the render functions.
  */
 
+import { tip } from "./tips.js";
+
 const PART_STATE = { fitted: "Fitted", ordered: "Ordered", owned: "In your garage" };
 
 export function createCareer({ state, carPictures, apiReq, showNotif, formatEur, fmtKm, fmtMass, unitText, rerenderGarage, rerenderBank }) {
@@ -97,10 +99,10 @@ export function createCareer({ state, carPictures, apiReq, showNotif, formatEur,
     host.innerHTML = "";
     host.classList.toggle("suspended", lic.suspended);
 
-    const top = make("div", "cr-row");
+    const top = tip(make("div", "cr-row"), "license.points");
     top.append(make("strong", "cr-title", lic.suspended ? "License Suspended" : "Driver's License"));
     top.append(make("span", "cr-mono", `${lic.points} of ${lic.limit} points`));
-    const pips = make("div", "cr-pips");
+    const pips = tip(make("div", "cr-pips"), "license.points");
     for (let i = 0; i < lic.limit; i += 1) pips.appendChild(make("i", i < lic.points ? "on" : ""));
 
     let text;
@@ -111,15 +113,15 @@ export function createCareer({ state, carPictures, apiReq, showNotif, formatEur,
     } else {
       text = `Drive ${fmtKm(lic.next_point_km)} without a ticket to clear a point.`;
     }
-    host.append(top, pips, make("p", "cr-note", text));
+    host.append(top, pips, tip(make("p", "cr-note", text), "license.next"));
 
     if (lic.points > 0 || lic.suspended) {
-      const foot = make("div", "cr-row");
+      const foot = tip(make("div", "cr-row"), "license.course_wait");
       if (!lic.suspended && lic.course_km > 0) {
         foot.append(make("span", "cr-mono", `Next course in ${fmtKm(lic.course_km)}`));
       } else {
         foot.append(make("span", "cr-mono", lic.suspended ? "Course ends it now" : `Course clears ${lic.course_points} points`));
-        foot.append(payButton("course", "Take course", lic.course_eur, () => send("/api/career/course", {}, "Course Failed")));
+        foot.append(tip(payButton("course", "Take course", lic.course_eur, () => send("/api/career/course", {}, "Course Failed")), "license.course"));
       }
       host.appendChild(foot);
     }
@@ -127,50 +129,50 @@ export function createCareer({ state, carPictures, apiReq, showNotif, formatEur,
 
   // --- Garage: used cars ---
   function listingCard(car) {
-    const card = make("div", "gar-card cr-static");
+    const card = tip(make("div", "gar-card cr-static"), "used.about");
     const top = make("div", "gar-row-top");
     const badges = make("div", "gar-badges");
-    badges.append(make("span", `gar-tier-tag ${car.tier}`, `${car.tier_code} ${car.tier_label}`));
+    badges.append(tip(make("span", `gar-tier-tag ${car.tier}`, `${car.tier_code} ${car.tier_label}`), "garage.tier"));
     badges.append(make("span", "gar-mult", `${car.year || ""}${car.power_hp ? ` · ${car.power_hp} hp` : ""}`));
-    top.append(badges, make("span", "gar-price", formatEur(car.ask, 0)));
+    top.append(badges, tip(make("span", "gar-price", formatEur(car.ask, 0)), "used.ask"));
     card.append(top, make("div", "gar-name", car.name));
     card.append(make("div", "gar-stat", `${fmtKm(car.km, 0).replace(/\B(?=(\d{3})+(?!\d))/g, ",")} · ${car.claim} · New ${formatEur(car.new_price, 0)}`));
-    card.append(make("p", "cr-quote", `“${car.blurb}” ${car.seller}`));
+    card.append(tip(make("p", "cr-quote", `“${car.blurb}” ${car.seller}`), "used.quote"));
 
     if (car.wear) {
-      card.append(make("div", "gar-stat", car.wear.map((w) => `${w.label} ${w.left}%`).join(" · ")));
+      card.append(tip(make("div", "gar-stat", car.wear.map((w) => `${w.label} ${w.left}%`).join(" · ")), "used.wear"));
       card.append(
         car.fault
-          ? make("div", "cr-flag bad", `${car.fault.name} · ${formatEur(car.fault.cost, 0)} to fix`)
-          : make("div", "cr-flag good", "Inspected: no hidden faults")
+          ? tip(make("div", "cr-flag bad", `${car.fault.name} · ${formatEur(car.fault.cost, 0)} to fix`), "used.fault")
+          : tip(make("div", "cr-flag good", "Inspected: no hidden faults"), "used.sound")
       );
     }
-    if (car.reply) card.append(make("p", "cr-reply", unitText(car.reply)));
+    if (car.reply) card.append(tip(make("p", "cr-reply", unitText(car.reply)), "used.reply"));
 
     const btns = make("div", "cr-btns");
     if (!car.agreed) {
       for (const pct of [5, 10, 20]) {
         btns.append(
-          button(`-${pct}%`, "sell", async () => {
+          tip(button(`-${pct}%`, "sell", async () => {
             const res = await send(
               "/api/market/offer",
               { listing_id: car.id, amount: car.ask * (1 - pct / 100) },
               "Offer Failed"
             );
             if (res?.outcome === "gone") showNotif("No Deal", `${car.seller} sold the ${car.name} to someone else.`, "!", 3400, "warn");
-          })
+          }), "used.offer")
         );
       }
     }
     if (!car.inspected) {
-      btns.append(payButton(`look:${car.id}`, "Inspect", car.inspect_eur, () => send("/api/market/inspect", { listing_id: car.id }, "Inspection Failed"), "link"));
+      btns.append(tip(payButton(`look:${car.id}`, "Inspect", car.inspect_eur, () => send("/api/market/inspect", { listing_id: car.id }, "Inspection Failed"), "link"), "used.inspect"));
     }
     btns.append(
-      payButton(`used:${car.id}`, car.agreed ? "Buy" : "Pay", car.ask, async () => {
+      tip(payButton(`used:${car.id}`, car.agreed ? "Buy" : "Pay", car.ask, async () => {
         const res = await send("/api/market/buy", { listing_id: car.id }, "Purchase Failed");
         if (res) state.garageTab = "owned";
         rerender();
-      })
+      }), "used.buy")
     );
     card.append(btns);
     carPictures.addTo(card, car.catalog_id, "band");
@@ -188,7 +190,7 @@ export function createCareer({ state, carPictures, apiReq, showNotif, formatEur,
       return;
     }
     const mins = Math.max(1, Math.ceil(Number(market.left_sec || 0) / 60));
-    feed.append(make("div", "cr-hint", `Make an offer, inspect it, or pay up. New adverts after ${mins} min of driving.`));
+    feed.append(tip(make("div", "cr-hint", `Make an offer, inspect it, or pay up. New adverts after ${mins} min of driving.`), "used.timer"));
     for (const car of market.listings || []) feed.append(listingCard(car));
     if (!(market.listings || []).length) feed.append(make("div", "mini-empty", "Everything is sold. New adverts are on the way."));
   }
@@ -216,44 +218,45 @@ export function createCareer({ state, carPictures, apiReq, showNotif, formatEur,
     head.append(make("span", "", title));
     if (right) head.append(make("span", "cr-mono", right));
     feed.append(head);
+    return head;
   }
 
   function renderService(feed, car) {
     if (!car || !data().config?.servicing) return;
-    section(feed, "Service", car.here ? "Garage price" : "Mobile mechanic +40%");
+    tip(section(feed, "Service", car.here ? "Garage price" : "Mobile mechanic +40%"), "shop.service");
     const card = make("div", "gar-card cr-static");
     const worn = car.parts.filter((p) => p.left < 99.5);
     for (const part of car.parts) {
-      const row = make("div", "cr-part");
+      const row = tip(make("div", "cr-part"), "shop.wear");
       const name = make("div", "cr-part-name");
       name.append(make("span", "", part.label), make("span", "cr-mono", `${Math.round(part.left)}%`));
       const body = make("div", "cr-part-body");
       body.append(name, bar(part.left));
       row.append(body);
       if (part.left < 99.5) {
-        row.append(payButton(`svc:${car.id}:${part.key}`, "", part.price, () => send("/api/career/service", { car_id: car.id, jobs: [part.key] }, "Service Failed"), part.left < 25 ? "buy" : "sell"));
+        row.append(tip(payButton(`svc:${car.id}:${part.key}`, "", part.price, () => send("/api/career/service", { car_id: car.id, jobs: [part.key] }, "Service Failed"), part.left < 25 ? "buy" : "sell"), "shop.service_pay"));
       }
       card.append(row);
     }
     if (car.fault) {
-      const row = make("div", "cr-part");
+      const row = tip(make("div", "cr-part"), "shop.fault");
       row.append(make("div", "cr-flag bad", car.fault.name));
-      row.append(payButton(`svc:${car.id}:fault`, "Fix", car.fault.price, () => send("/api/career/service", { car_id: car.id, jobs: ["fault"] }, "Repair Failed")));
+      row.append(tip(payButton(`svc:${car.id}:fault`, "Fix", car.fault.price, () => send("/api/career/service", { car_id: car.id, jobs: ["fault"] }, "Repair Failed")), "shop.fix"));
       card.append(row);
     }
     if (worn.length > 1) {
       const total = worn.reduce((sum, p) => sum + p.price, 0);
-      card.append(payButton(`svc:${car.id}:all`, "Service all", total, () => send("/api/career/service", { car_id: car.id, jobs: worn.map((p) => p.key) }, "Service Failed"), "link"));
+      card.append(tip(payButton(`svc:${car.id}:all`, "Service all", total, () => send("/api/career/service", { car_id: car.id, jobs: worn.map((p) => p.key) }, "Service Failed"), "link"), "shop.service_all"));
     }
     feed.append(card);
   }
 
   function renderParts(feed, car) {
     const power = car.power ? `${car.power.hp} hp · ${fmtMass(car.power.kg)}` : "";
-    section(feed, "Fitted in ACE", power);
+    tip(section(feed, "Fitted in ACE", power), "shop.power");
     const card = make("div", "gar-card cr-static");
     for (const part of car.parts) {
-      const row = make("div", "cr-fit");
+      const row = tip(make("div", "cr-fit"), "shop.fitted");
       const left = make("span", "cr-fit-name");
       if (part.hex) {
         const dot = make("i", "cr-dot");
@@ -267,7 +270,7 @@ export function createCareer({ state, carPictures, apiReq, showNotif, formatEur,
     if (car.bill > 0) {
       const foot = make("div", "cr-part");
       foot.append(make("div", "cr-flag bad", "New parts to pay for"));
-      foot.append(payButton(`bill:${car.guid}`, "Pay", car.bill, () => send("/api/workshop/pay", { guid: car.guid }, "Payment Failed")));
+      foot.append(tip(payButton(`bill:${car.guid}`, "Pay", car.bill, () => send("/api/workshop/pay", { guid: car.guid }, "Payment Failed")), "shop.bill"));
       card.append(foot);
     }
     feed.append(card);
@@ -276,34 +279,34 @@ export function createCareer({ state, carPictures, apiReq, showNotif, formatEur,
   function renderShelf(feed, car) {
     const here = data().at_garage;
     const special = data().workshop?.specialty;
-    section(feed, "Parts Shop", here || "Not at a garage");
+    tip(section(feed, "Parts Shop", here || "Not at a garage"), "shop.garage");
     if (!car.shelf.length) {
       feed.append(make("div", "mini-empty", "Open this car in ACE's paint shop once. KS Workshop reads the parts it can take, and they show up here."));
       return;
     }
-    if (here && special) feed.append(make("div", "cr-hint", `15% off ${special} here.`));
+    if (here && special) feed.append(tip(make("div", "cr-hint", `15% off ${special} here.`), "shop.deal"));
     if (!here) feed.append(make("div", "cr-hint", "Park at any garage on the map to buy."));
     const ready = car.shelf.filter((p) => p.state === "new" || p.state === "owned").length;
-    feed.append(button(view.shelfOpen ? "Hide parts" : `Show ${ready} parts you can add`, "link", () => {
+    feed.append(tip(button(view.shelfOpen ? "Hide parts" : `Show ${ready} parts you can add`, "link", () => {
       view.shelfOpen = !view.shelfOpen;
       rerender();
-    }));
+    }), "shop.shelf"));
     if (!view.shelfOpen) return;
     const card = make("div", "gar-card cr-static");
     for (const part of car.shelf) {
       const row = make("div", "cr-fit");
       row.append(carPictures.tappable(make("span", "cr-fit-name", part.label), part.key, part.label));
-      if (part.state === "fitted" || part.state === "ordered") row.append(make("span", "cr-mono", PART_STATE[part.state]));
-      else if (!here) row.append(make("span", "cr-mono", part.state === "owned" ? PART_STATE.owned : formatEur(part.price, 0)));
+      if (part.state === "fitted" || part.state === "ordered") row.append(tip(make("span", "cr-mono", PART_STATE[part.state]), "shop.part_state"));
+      else if (!here) row.append(tip(make("span", "cr-mono", part.state === "owned" ? PART_STATE.owned : formatEur(part.price, 0)), part.state === "owned" ? "shop.use" : "shop.part_price"));
       else {
-        row.append(payButton(`part:${car.guid}:${part.key}`, part.state === "owned" ? "Use" : "", part.state === "owned" ? 0 : part.price, () => send("/api/workshop/order", { guid: car.guid, key: part.key }, "Order Failed"), part.deal ? "free" : "buy"));
+        row.append(tip(payButton(`part:${car.guid}:${part.key}`, part.state === "owned" ? "Use" : "", part.state === "owned" ? 0 : part.price, () => send("/api/workshop/order", { guid: car.guid, key: part.key }, "Order Failed"), part.deal ? "free" : "buy"), part.state === "owned" ? "shop.use" : "shop.part"));
       }
       card.append(row);
     }
     feed.append(card);
   }
 
-  function nameField(placeholder, value, action, onInput, onDone) {
+  function nameField(tipKeys, placeholder, value, action, onInput, onDone) {
     const row = make("div", "cr-name");
     const input = make("input", "cr-input");
     input.type = "text";
@@ -316,14 +319,14 @@ export function createCareer({ state, carPictures, apiReq, showNotif, formatEur,
       ev.stopPropagation();
     });
     input.addEventListener("blur", () => setTimeout(rerender, 150));
-    row.append(input, button(action, "link", () => onDone(input.value)));
+    row.append(tip(input, tipKeys[0]), tip(button(action, "link", () => onDone(input.value)), tipKeys[1]));
     return row;
   }
 
   function renderBuilds(feed, car) {
-    section(feed, "Named Builds", car.builds.length ? `${car.builds.length} saved` : "");
+    tip(section(feed, "Named Builds", car.builds.length ? `${car.builds.length} saved` : ""), "shop.build");
     for (const build of car.builds) {
-      const card = make("div", `gar-card cr-static${build.fitted ? " driving" : ""}`);
+      const card = tip(make("div", `gar-card cr-static${build.fitted ? " driving" : ""}`), "shop.build");
       const top = make("div", "gar-row-top");
       top.append(make("span", "gar-name", build.name), make("span", "cr-mono", build.fitted ? "On the car now" : `${build.count} parts`));
       card.append(top);
@@ -334,7 +337,7 @@ export function createCareer({ state, carPictures, apiReq, showNotif, formatEur,
       const armed = view.armed === `del:${build.id}`;
       const btns = make("div", "cr-btns");
       btns.append(
-        button(armed ? "Delete it?" : "Delete", armed ? "armed" : "sell", () => {
+        tip(button(armed ? "Delete it?" : "Delete", armed ? "armed" : "sell", () => {
           if (armed) {
             view.armed = null;
             send("/api/workshop/build/delete", { build_id: build.id }, "Delete Failed");
@@ -342,13 +345,13 @@ export function createCareer({ state, carPictures, apiReq, showNotif, formatEur,
           }
           view.armed = `del:${build.id}`;
           rerender();
-        })
+        }), "shop.build_delete")
       );
       card.append(btns);
       feed.append(card);
     }
     feed.append(
-      nameField("Name this build…", view.buildName, "Save build", (v) => (view.buildName = v), async (v) => {
+      nameField(["shop.build_name", "shop.build_save"], "Name this build…", view.buildName, "Save build", (v) => (view.buildName = v), async (v) => {
         const res = await send("/api/workshop/build", { guid: car.guid, name: v }, "Build Not Saved");
         if (!res) return;
         view.buildName = "";
@@ -357,7 +360,7 @@ export function createCareer({ state, carPictures, apiReq, showNotif, formatEur,
       })
     );
     feed.append(
-      nameField("Name this car…", view.carName ?? car.name, "Rename", (v) => (view.carName = v), async (v) => {
+      nameField(["shop.car_name", "shop.car_rename"], "Name this car…", view.carName ?? car.name, "Rename", (v) => (view.carName = v), async (v) => {
         const res = await send("/api/workshop/name", { guid: car.guid, name: v }, "Rename Failed");
         if (res) view.carName = null;
         rerender();
@@ -377,6 +380,7 @@ export function createCareer({ state, carPictures, apiReq, showNotif, formatEur,
       for (const car of cars) {
         const chip = make("button", `gt-pill nav-item${car === cur ? " active" : ""}`, car.label);
         chip.type = "button";
+        tip(chip, "shop.car");
         chip.addEventListener("click", () => {
           Object.assign(view, { carKey: car.key, shelfOpen: false, buildName: "", carName: null });
           rerender();
@@ -422,6 +426,7 @@ export function createCareer({ state, carPictures, apiReq, showNotif, formatEur,
       const row = make("button", "set-row nav-item");
       row.type = "button";
       row.append(make("span", "", label), make("strong", "", on ? "ON" : "OFF"));
+      tip(row, `setting.${key}`);
       row.addEventListener("click", async () => {
         await send("/api/career/config", { [key]: !on }, "Setting Not Saved");
         renderSettings();

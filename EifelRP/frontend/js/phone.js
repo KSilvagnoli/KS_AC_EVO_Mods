@@ -14,6 +14,7 @@ import { createCarPictures } from "./car_pictures.js";
 import { createRealPhone, isRealPhone } from "./mobile.js";
 import { billKind, createMoney } from "./money.js";
 import { createSpecialJobs } from "./special_jobs.js";
+import { createTips, tip } from "./tips.js";
 import {
   setUnits,
   isImperial,
@@ -42,6 +43,20 @@ if (isShell) {
   document.body.classList.add("shell-mode");
 }
 
+const tips = createTips({
+  frame: document.getElementById("phone-screen"),
+  button: document.getElementById("dock-tips-btn"),
+});
+const STYLE_TIPS = {
+  chill: "rides.style_chill",
+  vip: "rides.style_vip",
+  thrill: "rides.style_thrill",
+  tourist: "taxi.style_tourist",
+  hotlap: "taxi.style_hotlap",
+  pro: "taxi.style_pro",
+};
+const TRIP_DOCK_TIPS = { exit: "map.stop", taxi: "map.taxi", places: "map.places" };
+
 const state = {
   wsConnected: false,
   screen: "home",
@@ -69,6 +84,7 @@ const state = {
     gps_voice_volume: 0.85,
     gps_voice_name: "female",
     onboarding_dismissed: false,
+    tips: true,
     detected_mode: "Browser Mode",
     monitors: [],
   },
@@ -619,9 +635,9 @@ function renderBankDetail() {
   const rowsEl = document.getElementById("bd-rows");
   rowsEl.innerHTML = "";
 
-  const addRow = (label, value, cls = "") => {
+  const addRow = (label, value, cls = "", tipKey = "bank.receipt") => {
     if (value == null || value === "") return;
-    const r = document.createElement("div");
+    const r = tip(document.createElement("div"), tipKey);
     r.className = "gd-row";
     const s = document.createElement("span");
     s.textContent = label;
@@ -655,10 +671,10 @@ function renderBankDetail() {
     if (tk) {
       addRow("Speed Limit", fmtSpeed(tk.speed_limit_kmh));
       addRow("Recorded Speed", fmtSpeed(tk.speed_kmh));
-      addRow("After Tolerance", fmtSpeed(tk.effective_speed_kmh));
+      addRow("After Tolerance", fmtSpeed(tk.effective_speed_kmh), "", "bank.speed_counted");
       addRow("Over Limit", `+${speedValue(tk.effective_speed_kmh) - speedValue(tk.speed_limit_kmh)} ${isImperial() ? "mph" : "km/h"}`, "warn");
       const pts = Number(tk.points || 0);
-      addRow("Penalty Points", pts > 0 ? `+${pts} ${pts === 1 ? "pt" : "pts"}` : "None", pts > 0 ? "warn" : "");
+      addRow("Penalty Points", pts > 0 ? `+${pts} ${pts === 1 ? "pt" : "pts"}` : "None", pts > 0 ? "warn" : "", "bank.ticket_points");
     } else if (detail) {
       addRow("Citation", detail);
     }
@@ -671,7 +687,7 @@ function renderBankDetail() {
       if (fm[2]) addRow("Pump Taps", fm[2]);
       if (fm[3]) addRow(isImperial() ? "Price per Gallon" : "Price per Liter", fmtFuelPrice(fm[3]).replace("/", " / "));
       const lm = detail.match(RE_LOAD_DETAIL);
-      if (lm) addRow("Extra Gas for Loads", `+${fmtVolume(lm[1], 3)} · ${formatEur(Number(lm[2]), 2)}`);
+      if (lm) addRow("Extra Gas for Loads", `+${fmtVolume(lm[1], 3)} · ${formatEur(Number(lm[2]), 2)}`, "", "bank.load_fuel");
     } else if (detail) {
       addRow("Details", detail);
     }
@@ -679,10 +695,10 @@ function renderBankDetail() {
     addRow("Location", info.place);
     const rm = detail.match(RE_REPAIR_DETAIL);
     if (rm) {
-      addRow("Damage Fixed", `${rm[1]} pts`);
+      addRow("Damage Fixed", `${rm[1]} pts`, "", "bank.repaired");
       if (rm[2]) addRow("Service Type", rm[2]);
       const im = detail.match(/Insurance paid €(\d+)/);
-      if (im) addRow("Insurance Paid", formatEur(Number(im[1]), 0), "pos");
+      if (im) addRow("Insurance Paid", formatEur(Number(im[1]), 0), "pos", "bank.insurance_paid");
     } else if (detail) {
       addRow("Details", detail);
     }
@@ -727,7 +743,7 @@ function renderBankDetail() {
   }
   addRow("Time", tx.game_clock ? tx.game_clock.slice(0, 8) : "");
   if (tx.balance_after != null) {
-    addRow("Balance After", formatEur(tx.balance_after, 2));
+    addRow("Balance After", formatEur(tx.balance_after, 2), "", "bank.after");
   }
   sheet.classList.remove("hidden");
 }
@@ -742,6 +758,7 @@ function renderBankSummary(feed, econ) {
 
   const hero = document.createElement("div");
   hero.className = "sum-hero";
+  tip(hero, "bank.net");
 
   const top = document.createElement("div");
   top.className = "sum-net-top";
@@ -750,6 +767,7 @@ function renderBankSummary(feed, econ) {
   lbl.textContent = "Net Gain / Loss";
   const st = document.createElement("span");
   st.className = "sum-net-start";
+  tip(st, "bank.start");
   st.textContent = `Start ${formatEur(startBal, 0)}`;
   top.append(lbl, st);
 
@@ -761,6 +779,7 @@ function renderBankSummary(feed, econ) {
   split.className = "sum-split";
   const cIn = document.createElement("div");
   cIn.className = "sum-split-cell";
+  tip(cIn, "bank.earned");
   cIn.innerHTML = "<span>Total Earned</span>";
   const vIn = document.createElement("strong");
   vIn.className = "pos";
@@ -769,6 +788,7 @@ function renderBankSummary(feed, econ) {
 
   const cOut = document.createElement("div");
   cOut.className = "sum-split-cell";
+  tip(cOut, "bank.spent");
   cOut.innerHTML = "<span>Total Spent</span>";
   const vOut = document.createElement("strong");
   vOut.textContent = expTotal > 0 ? formatSignedEur(-expTotal, 2) : moneyText("€0.00");
@@ -788,6 +808,7 @@ function renderBankSummary(feed, econ) {
     for (const item of rows) {
       const r = document.createElement("div");
       r.className = "sum-row";
+      tip(r, isIncome ? "bank.income_row" : "bank.expense_row");
       const left = document.createElement("div");
       left.className = "sum-row-left";
       const nm = document.createElement("span");
@@ -943,6 +964,7 @@ function renderEconomy() {
     const row = document.createElement("button");
     row.type = "button";
     row.className = "tx-row nav-item";
+    tip(row, "bank.row");
 
     const badge = document.createElement("div");
     badge.className = `tx-badge ${tx.kind || ""}`;
@@ -1156,13 +1178,13 @@ function formatPiBadge(item) {
   const pill = document.createElement("span");
   pill.className = `gar-pi-pill${item.pi_verified ? " verified" : ""}`;
   pill.textContent = item.pi_verified ? `PI ${item.pi}` : `PI ~${item.pi}`;
-  pill.title = item.pi_verified ? "Verified ACE 0.10 index" : "Estimated index (tap car to edit)";
-  return pill;
+  return tip(pill, "garage.pi");
 }
 
 function buildSpecLine(item) {
   const line = document.createElement("div");
   line.className = "gar-spec-line";
+  tip(line, "garage.specs");
   const left = document.createElement("span");
   const parts = [];
   if (item?.power_hp != null) parts.push(`${item.power_hp} hp`);
@@ -1299,8 +1321,8 @@ function renderCarDetail() {
 
   const rowsEl = document.getElementById("gd-rows");
   rowsEl.innerHTML = "";
-  const addRow = (label, value, cls = "") => {
-    const r = document.createElement("div");
+  const addRow = (label, value, cls, tipKey) => {
+    const r = tip(document.createElement("div"), tipKey);
     r.className = "gd-row";
     const s = document.createElement("span");
     s.textContent = label;
@@ -1310,21 +1332,22 @@ function renderCarDetail() {
     r.append(s, st);
     rowsEl.appendChild(r);
   };
-  if (item.engine) addRow("Engine", item.engine);
+  if (item.engine) addRow("Engine", item.engine, "", "garage.engine");
   if (ownedEntry) {
     addRow(
       "Acquired",
       ownedEntry.is_starter ? "Free starter" : formatEur(ownedEntry.purchase_price || 0, 0),
-      ownedEntry.is_starter ? "pos" : ""
+      ownedEntry.is_starter ? "pos" : "",
+      "garage.paid"
     );
-    addRow("Trade-In", resale > 0 ? formatEur(resale, 0) : moneyText("€0 (starter)"));
+    addRow("Trade-In", resale > 0 ? formatEur(resale, 0) : moneyText("€0 (starter)"), "", "garage.trade_in");
     const jobs = Number(ownedEntry.jobs_completed || 0);
-    addRow("Career Stats", `${fmtKm(ownedEntry.km_driven)} · ${jobs} ${jobs === 1 ? "job" : "jobs"}`);
+    addRow("Career Stats", `${fmtKm(ownedEntry.km_driven)} · ${jobs} ${jobs === 1 ? "job" : "jobs"}`, "", "garage.record");
   } else {
-    addRow("Dealer Price", isFree ? "FREE" : formatEur(price, 0), isFree ? "pos" : "gold");
-    addRow("Trade-In (70%)", isFree ? moneyText("€0 (starter)") : formatEur(resale, 0));
+    addRow("Dealer Price", isFree ? "FREE" : formatEur(price, 0), isFree ? "pos" : "gold", "garage.dealer_price");
+    addRow("Trade-In (70%)", isFree ? moneyText("€0 (starter)") : formatEur(resale, 0), "", "garage.trade_in_new");
     if (!isFree && bal < price) {
-      addRow("Shortfall", `Need ${formatEur(price - bal, 0)} more`, "warn");
+      addRow("Shortfall", `Need ${formatEur(price - bal, 0)} more`, "warn", "garage.short");
     }
   }
 
@@ -1344,6 +1367,7 @@ function renderCarDetail() {
     if (cur.can_link) {
       const lBtn = document.createElement("button");
       lBtn.className = "gar-act-btn link";
+      tip(lBtn, "garage.link");
       lBtn.textContent = "Link Current";
       lBtn.addEventListener("click", () => linkGarageCar(ownedEntry.id));
       actEl.appendChild(lBtn);
@@ -1351,6 +1375,7 @@ function renderCarDetail() {
     if (!cur.can_link) {
       const info = document.createElement("div");
       info.className = "gd-owned-banner";
+      tip(info, "garage.status");
       info.textContent = isDriving ? "✓ Currently Driving" : "Owned — visit a Garage to change car";
       actEl.appendChild(info);
     }
@@ -1359,6 +1384,7 @@ function renderCarDetail() {
       const armed = state.garageArmedKey === armKey;
       const sBtn = document.createElement("button");
       sBtn.className = `gar-act-btn ${armed ? "armed" : "sell"}`;
+      tip(sBtn, resale > 0 ? "garage.sell" : "garage.remove");
       const net = money.sellNet(ownedEntry);
       sBtn.textContent = armed ? "Confirm?" : resale > 0 ? `Sell · ${net >= 0 ? "+" : ""}${formatEur(net, 0)}` : "Remove Starter";
       sBtn.addEventListener("click", async () => {
@@ -1374,6 +1400,7 @@ function renderCarDetail() {
     const armed = state.garageArmedKey === armKey;
     const bBtn = document.createElement("button");
     bBtn.className = `gar-act-btn ${armed ? "armed" : isFree ? "free" : "buy"}${!canAfford ? " unaffordable" : ""}`;
+    tip(bBtn, isFree ? "garage.claim" : "garage.buy");
     bBtn.textContent = armed
       ? "Confirm Purchase?"
       : isFree
@@ -1403,6 +1430,7 @@ function buildCatalogCard(entry, { isOwned, needsStarter, balance, starterMode }
   const card = document.createElement("div");
   card.className = `gar-card${!canAfford ? " unaffordable" : ""}`;
   card.addEventListener("click", () => openCarDetail(entry.id));
+  tip(card, "garage.specs");
 
   const top = document.createElement("div");
   top.className = "gar-row-top";
@@ -1410,16 +1438,19 @@ function buildCatalogCard(entry, { isOwned, needsStarter, balance, starterMode }
   badges.className = "gar-badges";
   const tTag = document.createElement("span");
   tTag.className = `gar-tier-tag ${entry.tier}`;
+  tip(tTag, "garage.tier");
   tTag.textContent = `${entry.tier_code} ${entry.tier_label}`;
   const piPill = formatPiBadge(entry);
   const mult = document.createElement("span");
   mult.className = "gar-mult";
   mult.textContent = `${Number(entry.payout_mult || 1)}× pay`;
+  tip(mult, "garage.mult");
   if (piPill) badges.append(tTag, piPill, mult);
   else badges.append(tTag, mult);
 
   const pr = document.createElement("span");
   pr.className = `gar-price${isFree ? " free" : ""}`;
+  tip(pr, "garage.price");
   pr.textContent = isFree ? "FREE" : formatEur(price, 0);
   top.append(badges, pr);
 
@@ -1433,6 +1464,7 @@ function buildCatalogCard(entry, { isOwned, needsStarter, balance, starterMode }
   foot.className = "gar-row-foot";
   const stat = document.createElement("span");
   stat.className = "gar-stat";
+  if (!isFree) tip(stat, "garage.resale");
   stat.textContent = isFree
     ? "Free starter vehicle"
     : canAfford
@@ -1444,6 +1476,7 @@ function buildCatalogCard(entry, { isOwned, needsStarter, balance, starterMode }
   if (isOwned) {
     const tag = document.createElement("span");
     tag.className = "gar-owned-pill";
+    tip(tag, "garage.have");
     tag.textContent = "OWNED";
     btns.appendChild(tag);
   } else {
@@ -1452,6 +1485,7 @@ function buildCatalogCard(entry, { isOwned, needsStarter, balance, starterMode }
     const btn = document.createElement("button");
     btn.className = `gar-act-btn nav-item ${armed ? "armed" : isFree ? "free" : "buy"}`;
     btn.textContent = armed ? "Confirm?" : isFree ? "Claim Free" : "Buy";
+    tip(btn, isFree ? "garage.claim" : "garage.buy");
     btn.addEventListener("click", (ev) => {
       ev.stopPropagation();
       if (!canAfford) {
@@ -1520,6 +1554,7 @@ function renderGarage() {
         btn.className = `gcc-tbtn nav-item${armed ? " armed" : isFree ? " free" : ""}${!canAfford ? " unaffordable" : ""}`;
         btn.textContent = armed ? "OK?" : `${t.code}\n${isFree ? "FREE" : `${currencySign()}${Math.round(price / 1000)}k`}`;
         btn.style.whiteSpace = "pre-line";
+        tip(btn, "garage.custom_tier");
         btn.addEventListener("click", () => {
           if (!canAfford) {
             showNotif("Insufficient Funds", `Need ${formatEur(price - bal, 0)} more for ${t.code} import.`, "€", 2600, "warn");
@@ -1573,6 +1608,7 @@ function renderGarage() {
       const card = document.createElement("div");
       card.className = `gar-card${isDriving ? " driving" : ""}`;
       card.addEventListener("click", () => openCarDetail(car.catalog_id));
+      tip(card, "garage.specs");
 
       const top = document.createElement("div");
       top.className = "gar-row-top";
@@ -1580,17 +1616,20 @@ function renderGarage() {
       badges.className = "gar-badges";
       const tTag = document.createElement("span");
       tTag.className = `gar-tier-tag ${car.tier}`;
+      tip(tTag, "garage.tier");
       tTag.textContent = `${car.tier_code} ${car.tier_label}`;
       const piPill = formatPiBadge(car);
       const mult = document.createElement("span");
       mult.className = "gar-mult";
       mult.textContent = `${Number(car.payout_mult || 1)}× pay`;
+      tip(mult, "garage.mult");
       if (piPill) badges.append(tTag, piPill, mult);
       else badges.append(tTag, mult);
       top.appendChild(badges);
       if (isDriving) {
         const drv = document.createElement("span");
         drv.className = "gar-driving-tag";
+        tip(drv, "garage.driving");
         drv.textContent = "DRIVING";
         top.appendChild(drv);
       }
@@ -1605,6 +1644,7 @@ function renderGarage() {
       foot.className = "gar-row-foot";
       const stat = document.createElement("span");
       stat.className = "gar-stat";
+      tip(stat, "garage.record");
       const jobs = Number(car.jobs_completed || 0);
       stat.textContent = `${fmtKm(car.km_driven)} · ${jobs} ${jobs === 1 ? "job" : "jobs"}${money.loanOn(car) ? " · On a loan" : ""}`;
 
@@ -1614,7 +1654,7 @@ function renderGarage() {
         const lBtn = document.createElement("button");
         lBtn.className = "gar-act-btn link nav-item";
         lBtn.textContent = "Link Current";
-        lBtn.title = `Bind live ACE string '${cur.raw_model}' to ${car.name}`;
+        tip(lBtn, "garage.link");
         lBtn.addEventListener("click", (ev) => {
           ev.stopPropagation();
           linkGarageCar(car.id);
@@ -1627,6 +1667,7 @@ function renderGarage() {
         const refund = Number(car.resale_eur || 0);
         const sBtn = document.createElement("button");
         sBtn.className = `gar-act-btn nav-item ${armed ? "armed" : "sell"}`;
+        tip(sBtn, refund > 0 ? "garage.sell" : "garage.remove");
         sBtn.textContent = armed ? "Confirm?" : refund > 0 ? `Sell ${formatEur(money.sellNet(car), 0)}` : "Remove";
         sBtn.addEventListener("click", (ev) => {
           ev.stopPropagation();
@@ -1742,6 +1783,7 @@ const realPhone = createRealPhone({
   showNotif,
   reconnect: () => connectWS(),
   goBack() {
+    if (tips.stopExplaining()) return true;
     if (state.screen === "home") return false;
     handlePhoneNav("back");
     return true;
@@ -1821,7 +1863,6 @@ const elPmRecenterPill = document.getElementById("pm-recenter-pill");
 const elPmAttrib = document.getElementById("pm-attrib");
 function syncFollowBtn() {
   elPmCenter?.classList.toggle("following", pMap.follow);
-  if (elPmCenter) elPmCenter.title = pMap.follow ? "Following car" : "Re-center on car";
   if (elPmRecenterPill) {
     elPmRecenterPill.classList.toggle("hidden", pMap.follow && !pMap.overviewMode);
     elPmRecenterPill.classList.toggle("lifted", Boolean(state.inspectedPoi));
@@ -1851,18 +1892,15 @@ function syncMapNavMode() {
   if (styleBtn) {
     const isSat = state.mapStyle === "satellite";
     styleBtn.classList.toggle("sat-on", isSat);
-    styleBtn.title = isSat ? "Satellite View — tap for World Map" : "World Map — tap for Satellite";
   }
   const ovBtn = document.getElementById("pm-rr-overview");
   if (ovBtn) {
     ovBtn.classList.toggle("hidden", !state.waypoint);
     ovBtn.classList.toggle("active", Boolean(pMap.overviewMode));
-    ovBtn.title = pMap.overviewMode ? "Return to 3D Drive View" : "Show Full Route Overview";
   }
   const compBtn = document.getElementById("pm-rr-compass");
   if (compBtn) {
     compBtn.classList.toggle("active", !pMap.headingUp && !pMap.overviewMode);
-    compBtn.title = pMap.headingUp ? "Car-Up — tap for North-Up" : "North-Up — tap for Car-Up";
   }
 }
 
@@ -2018,16 +2056,14 @@ function setTripDockAction(mode) {
   if (!btn) return;
   btn.classList.remove("browse", "track");
   btn.dataset.dockAction = mode;
+  tip(btn, TRIP_DOCK_TIPS[mode] || "map.places");
   if (mode === "exit") {
     btn.textContent = "Exit";
-    btn.title = "Stop GPS Navigation";
   } else if (mode === "taxi") {
     btn.textContent = "Taxi";
-    btn.title = "Open NurbTaxi Details";
     btn.classList.add("track");
   } else {
     btn.textContent = "Places";
-    btn.title = "Places, Nearest Gas & Garages";
     btn.classList.add("browse");
   }
 }
@@ -2720,6 +2756,7 @@ function renderTaxi() {
     const sKey = active.ride_style || "tourist";
     const sTag = document.getElementById("ta-style-tag");
     sTag.className = `taxi-style-tag ${sKey}`;
+    tip(sTag, STYLE_TIPS[sKey] || "rides.wish");
     sTag.textContent = active.style_label || "Hotlap";
     document.getElementById("ta-meter-lbl").textContent = active.meter_label || "Thrill";
     document.getElementById("ta-hint").textContent =
@@ -2770,6 +2807,7 @@ function renderTaxi() {
       for (const h of tHist) {
         const row = document.createElement("div");
         row.className = "tx-row";
+        tip(row, "taxi.payout_row");
         const badge = document.createElement("div");
         badge.className = "tx-badge income";
         badge.textContent = "🏁";
@@ -2797,6 +2835,7 @@ function renderTaxi() {
       for (const lp of laps) {
         const row = document.createElement("div");
         row.className = "tx-row";
+        tip(row, "taxi.lap_row");
         const badge = document.createElement("div");
         badge.className = `tx-badge ${lp.valid ? "income" : "lap-badge-inv"}`;
         badge.textContent = lp.valid ? "✓" : "✕";
@@ -2837,11 +2876,13 @@ function renderTaxi() {
     const sKey = o.ride_style || "tourist";
     const btn = document.createElement("button");
     btn.className = `job-card taxi-card nav-item${!allowed ? " locked" : ""}`;
+    tip(btn, allowed ? "job.accept" : "job.blocked");
 
     const top = document.createElement("div");
     top.className = "jc-top";
     const tag = document.createElement("span");
     tag.className = `taxi-style-tag ${sKey}`;
+    tip(tag, STYLE_TIPS[sKey] || "rides.wish");
     tag.textContent = o.target_sec ? `${o.style_label} · <${formatClockSec(o.target_sec)}` : o.style_label || "Hotlap";
 
     const payWrap = document.createElement("div");
@@ -2849,6 +2890,7 @@ function renderTaxi() {
     if (pMult > 1) {
       const mTag = document.createElement("span");
       mTag.className = "jc-mult";
+      tip(mTag, "job.mult");
       mTag.textContent = `${pMult}×`;
       payWrap.appendChild(mTag);
     }
@@ -2862,10 +2904,12 @@ function renderTaxi() {
         : 0;
     const pay = document.createElement("span");
     pay.className = "jc-pay";
+    tip(pay, "job.pay");
     pay.textContent = formatEur(dispBase, 0);
     const bonus = document.createElement("span");
     bonus.className = "jc-bonus";
     bonus.textContent = dispTip + dispTime > 0 ? `+${formatEur(dispTip + dispTime, 0)}` : "";
+    tip(bonus, "taxi.bonus");
     payWrap.append(pay, bonus);
     top.append(tag, payWrap);
 
@@ -2875,12 +2919,14 @@ function renderTaxi() {
 
     const quote = document.createElement("div");
     quote.className = "rc-quote";
+    tip(quote, "rides.wish");
     quote.textContent = moneyText(`“${o.passenger_quote || o.passenger_brief || ""}”`);
 
     const foot = document.createElement("div");
     foot.className = "jc-foot";
     const meta = document.createElement("span");
     const metaParts = [`${fmtKm(19.1)} BTG`];
+    tip(meta, "taxi.trip");
     if (o.max_new_damage && Number(o.max_new_damage) < 100) metaParts.push(`Max ${Math.round(o.max_new_damage)} dmg`);
     if (o.max_off_tracks != null) metaParts.push(`<${o.max_off_tracks} off-tracks`);
     meta.textContent = metaParts.length > 1 ? metaParts.join(" · ") : `${fmtKm(19.1)} BTG · Devil's Diner loop`;
@@ -3214,6 +3260,7 @@ function renderContracts() {
     for (const h of hist) {
       const row = document.createElement("div");
       row.className = "tx-row";
+      tip(row, "courier.history_row");
       const badge = document.createElement("div");
       badge.className = "tx-badge income";
       badge.textContent = "✓";
@@ -3262,11 +3309,13 @@ function renderContracts() {
     }
     const btn = document.createElement("button");
     btn.className = `job-card nav-item${o.tier === "express" ? " express" : ""}${!jobAllowed ? " locked" : ""}`;
+    tip(btn, jobAllowed ? "job.accept" : "job.blocked");
 
     const top = document.createElement("div");
     top.className = "jc-top";
     const tier = document.createElement("span");
     tier.className = `jc-tier ${o.tier}`;
+    tip(tier, o.tier === "express" ? "courier.express" : o.unmarked ? "courier.unmarked" : "courier.length");
     tier.textContent =
       o.tier === "express" && o.target_sec
         ? `Express · ${formatClockSec(o.target_sec)}`
@@ -3276,6 +3325,7 @@ function renderContracts() {
     if (pMult > 1) {
       const mTag = document.createElement("span");
       mTag.className = "jc-mult";
+      tip(mTag, "job.mult");
       mTag.textContent = `${pMult}×`;
       payWrap.appendChild(mTag);
     }
@@ -3289,11 +3339,13 @@ function renderContracts() {
         : 0;
     const pay = document.createElement("span");
     pay.className = "jc-pay";
+    tip(pay, "job.pay");
     pay.textContent = formatEur(dispBase, 0);
     const bonusSum = dispClean + dispTime;
     const bonus = document.createElement("span");
     bonus.className = "jc-bonus";
     bonus.textContent = bonusSum > 0 ? `+${formatEur(bonusSum, 0)}` : "";
+    tip(bonus, "courier.bonus");
     payWrap.append(pay, bonus);
     top.append(tier, payWrap);
 
@@ -3320,6 +3372,7 @@ function renderContracts() {
     const meta = document.createElement("span");
     const appTxt = o.has_approach ? ` · ${fmtKm(o.approach_km)} away` : "";
     meta.textContent = `${fmtKm(o.distance_km)} road${appTxt}`;
+    tip(meta, "job.trip");
     const cta = document.createElement("span");
     cta.className = "jc-cta";
     cta.textContent = jobAllowed ? "Accept ›" : "Locked";
@@ -3420,6 +3473,7 @@ function renderQuestLive() {
 function buildQuestOfferCard(q) {
   const card = document.createElement("div");
   card.className = `msg-quest-card${q.completed ? " completed" : !q.can_accept && !q.active ? " locked" : ""}`;
+  tip(card, "quest.title");
 
   const top = document.createElement("div");
   top.className = "mqc-top";
@@ -3428,6 +3482,7 @@ function buildQuestOfferCard(q) {
   title.textContent = q.title;
   const pay = document.createElement("span");
   pay.className = "mqc-pay";
+  tip(pay, "quest.pay");
   pay.textContent = `+${formatEur(q.payout_eur || 0, 0)}`;
   top.append(title, pay);
 
@@ -3437,6 +3492,7 @@ function buildQuestOfferCard(q) {
 
   const chips = document.createElement("div");
   chips.className = "mqc-chips";
+  tip(chips, "quest.rules");
   const pushChip = (txt, isRule = false) => {
     const sp = document.createElement("span");
     sp.className = `mqc-chip${isRule ? " rule" : ""}`;
@@ -3445,6 +3501,7 @@ function buildQuestOfferCard(q) {
   };
   if (Array.isArray(q.stops) && q.stops.length) {
     pushChip(`${q.stops.length} stops`);
+    tip(chips.lastElementChild, "quest.stops");
   } else if (q.target_btg_formatted) {
     pushChip(`BTG < ${q.target_btg_formatted}`, true);
   }
@@ -3455,6 +3512,7 @@ function buildQuestOfferCard(q) {
 
   const btn = document.createElement("button");
   btn.className = `mqc-btn nav-item${q.completed ? " done" : ""}`;
+  tip(btn, q.completed ? "quest.title" : q.active || !q.can_accept ? "quest.blocked" : "quest.accept");
   if (q.completed) {
     btn.textContent = q.best_lap_sec ? `✓ Completed · ${formatLapTime(q.best_lap_sec)}` : "✓ Completed";
     btn.disabled = true;
@@ -3565,6 +3623,7 @@ function renderMessages() {
     for (const c of contacts) {
       const row = document.createElement("button");
       row.className = `msg-contact-row nav-item${c.unread_count > 0 ? " unread" : ""}`;
+      tip(row, "messages.person");
 
       const av = document.createElement("div");
       av.className = "msg-avatar";
@@ -3583,17 +3642,20 @@ function renderMessages() {
       if (c.available_quests > 0) {
         const qp = document.createElement("span");
         qp.className = "msg-q-pill";
+        tip(qp, "messages.has_quest");
         qp.textContent = `${c.available_quests} quest${c.available_quests === 1 ? "" : "s"}`;
         meta.appendChild(qp);
       } else if (c.completed_quests > 0) {
         const dp = document.createElement("span");
         dp.className = "msg-q-pill done";
+        tip(dp, "messages.quest_done");
         dp.textContent = "✓";
         meta.appendChild(dp);
       }
       if (c.unread_count > 0) {
         const ud = document.createElement("span");
         ud.className = "msg-unread-dot";
+        tip(ud, "messages.unread");
         ud.textContent = String(c.unread_count);
         meta.appendChild(ud);
       }
@@ -3633,6 +3695,7 @@ function renderMessages() {
   for (const m of msgs) {
     const bub = document.createElement("div");
     bub.className = `msg-bubble${m.read ? "" : " unread"}`;
+    tip(bub, "messages.text");
     const p = document.createElement("div");
     p.textContent = unitText(m.body);
     const meta = document.createElement("div");
@@ -3684,6 +3747,7 @@ function renderRides() {
     const stTag = document.getElementById("ra-style-tag");
     const styleKey = active.ride_style || "chill";
     stTag.className = `ride-style-tag ${styleKey}`;
+    tip(stTag, STYLE_TIPS[styleKey] || "rides.wish");
     stTag.textContent = active.style_label || "Comfort";
     document.getElementById("ra-meter-lbl").textContent = active.meter_label || (styleKey === "thrill" ? "Thrill" : "Comfort");
     document.getElementById("ra-pick-name").textContent = active.pickup?.name || "—";
@@ -3725,6 +3789,7 @@ function renderRides() {
     for (const h of hist) {
       const row = document.createElement("div");
       row.className = "tx-row";
+      tip(row, "rides.history_row");
       const badge = document.createElement("div");
       badge.className = "tx-badge income";
       badge.textContent = "★";
@@ -3762,11 +3827,13 @@ function renderRides() {
     const styleKey = o.ride_style || "chill";
     const btn = document.createElement("button");
     btn.className = `job-card ride-card nav-item${!allowed ? " locked" : ""}`;
+    tip(btn, allowed ? "job.accept" : "job.blocked");
 
     const top = document.createElement("div");
     top.className = "jc-top";
     const tag = document.createElement("span");
     tag.className = `ride-style-tag ${styleKey}`;
+    tip(tag, STYLE_TIPS[styleKey] || "rides.wish");
     tag.textContent =
       styleKey === "vip" && o.target_sec
         ? `VIP · ${formatClockSec(o.target_sec)}`
@@ -3777,6 +3844,7 @@ function renderRides() {
     if (pMult > 1) {
       const mTag = document.createElement("span");
       mTag.className = "jc-mult";
+      tip(mTag, "job.mult");
       mTag.textContent = `${pMult}×`;
       payWrap.appendChild(mTag);
     }
@@ -3790,11 +3858,13 @@ function renderRides() {
         : 0;
     const pay = document.createElement("span");
     pay.className = "jc-pay";
+    tip(pay, "job.pay");
     pay.textContent = formatEur(dispBase, 0);
     const bonusSum = dispTip + dispTime;
     const bonus = document.createElement("span");
     bonus.className = "jc-bonus";
     bonus.textContent = bonusSum > 0 ? `+${formatEur(bonusSum, 0)} tip` : "";
+    tip(bonus, "rides.bonus");
     payWrap.append(pay, bonus);
     top.append(tag, payWrap);
 
@@ -3804,6 +3874,7 @@ function renderRides() {
 
     const quote = document.createElement("div");
     quote.className = "rc-quote";
+    tip(quote, "rides.wish");
     quote.textContent = moneyText(`“${o.passenger_quote || o.passenger_brief || ""}”`);
 
     const stops = document.createElement("div");
@@ -3825,6 +3896,7 @@ function renderRides() {
     const meta = document.createElement("span");
     const appTxt = o.has_approach ? ` · ${fmtKm(o.approach_km)} away` : "";
     meta.textContent = `${fmtKm(o.distance_km)} road${appTxt}`;
+    tip(meta, "job.trip");
     const cta = document.createElement("span");
     cta.className = "jc-cta";
     cta.textContent = hasOther ? "Busy" : lockReason ? "Locked" : "Accept ›";
@@ -4064,6 +4136,7 @@ function renderPlacesList() {
     const meta = PHONE_POI_META[poi.category] || PHONE_POI_META.custom;
     const btn = document.createElement("button");
     btn.className = "ps-row";
+    tip(btn, "places.row");
 
     const ic = document.createElement("i");
     ic.className = `leg-ic ${poi.category === "blitzer" ? "blz" : ""}`;
@@ -4664,6 +4737,7 @@ function renderFocus() {
 function openScreen(name) {
   const target = document.getElementById(`screen-${name}`);
   if (!target) return;
+  tips.hide();
   state.screen = name;
   state.focusIndex = 0;
   document.querySelectorAll(".screen").forEach((s) => s.classList.toggle("active", s === target));
@@ -4950,6 +5024,9 @@ function applyTextScale(rawScale) {
 
 function updateSettingsUI() {
   const c = state.overlayCfg;
+  const tipsOn = c.tips !== false;
+  document.getElementById("set-tips-val").textContent = tipsOn ? "ON" : "OFF";
+  tips.setOn(tipsOn);
   const hk = state.hotkeys;
   document.getElementById("set-display").textContent = c.detected_mode || "Browser Mode";
   document.getElementById("set-anchor-val").textContent = anchorLabel(c.anchor_mode || "auto");
@@ -5195,6 +5272,7 @@ function renderDriverProfile() {
       const unlocked = i <= curIdx;
       const row = document.createElement("div");
       row.className = `prof-tier-row${i === curIdx ? " cur" : unlocked ? " done" : ""}`;
+      tip(row, "profile.ladder");
       const left = document.createElement("span");
       left.textContent = `${unlocked ? "✓" : "○"} ${r.emblem} ${r.title}`;
       const right = document.createElement("span");
@@ -5388,6 +5466,7 @@ function renderKeybindModal() {
   for (const key of KEYBIND_CHOICES) {
     const btn = document.createElement("button");
     btn.className = "kb-key";
+    tip(btn, "settings.key_choice");
     if (key === curKey) btn.classList.add("current");
     else if (key === otherKey) btn.classList.add("other");
     const lbl = document.createElement("span");
@@ -5480,6 +5559,13 @@ document.getElementById("set-automouse-btn").addEventListener("click", async () 
     "🖱",
     2800
   );
+});
+
+document.getElementById("set-tips-btn").addEventListener("click", async () => {
+  const next = state.overlayCfg.tips === false;
+  state.overlayCfg.tips = next;
+  updateSettingsUI();
+  await apiReq("POST", "/api/config/overlay", { tips: next }).catch(() => {});
 });
 
 document.getElementById("ob-dismiss-btn").addEventListener("click", async (ev) => {
@@ -6142,7 +6228,7 @@ function updateGpsVoiceBtn() {
   document.getElementById("pm-voice-svg-on")?.classList.toggle("hidden", !on);
   document.getElementById("pm-voice-svg-off")?.classList.toggle("hidden", on);
   btn.classList.toggle("muted", !on);
-  btn.title = on ? "GPS Voice ON — tap to mute" : "GPS Voice Muted — tap to enable";
+  btn.setAttribute("aria-pressed", String(on));
 }
 
 function updateGpsNavBanner() {
@@ -7419,7 +7505,11 @@ function connectWS() {
       case "overlay_state":
         if (typeof msg.mouse_active === "boolean" && !isRealPhone) {
           state.mouseActive = msg.mouse_active;
-          if (!msg.mouse_active) cancelMapDrag();
+          if (!msg.mouse_active) {
+            cancelMapDrag();
+            tips.stopExplaining();
+            tips.hide();
+          }
         }
         if (typeof msg.game_active === "boolean") {
           state.overlayGameActive = msg.game_active;
@@ -8049,6 +8139,7 @@ function renderCarPlay() {
 
     const mainBtn = document.createElement("button");
     mainBtn.className = "cp-st-main nav-item";
+    tip(mainBtn, "radio.row");
     const freq = document.createElement("span");
     freq.className = "cp-st-freq";
     freq.style.setProperty("--st-accent", item.accent || "#38bdf8");
@@ -8076,7 +8167,8 @@ function renderCarPlay() {
 
     const fBtn = document.createElement("button");
     fBtn.className = `cp-st-fav${saved ? " saved" : ""}`;
-    fBtn.title = saved ? "Remove from Saved" : "Save Station";
+    fBtn.setAttribute("aria-label", saved ? "Remove from Saved" : "Save station");
+    tip(fBtn, "radio.favorite");
     fBtn.textContent = saved ? "★" : "☆";
     fBtn.addEventListener("click", (ev) => {
       ev.stopPropagation();

@@ -1,0 +1,49 @@
+/* Tips: the little text box, the outline around what it explains, and the "?" button. */
+.tip-box {
+  position: fixed;
+  z-index: 1000;
+  top: 0;
+  left: 0;
+  width: max-content;
+  padding: 7px 10px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 10px;
+  background: #0b1220;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.55);
+  color: #f1f5f9;
+  font-size: calc(11.5px * var(--text-scale, 1));
+  font-weight: 500;
+  line-height: 1.4;
+  text-align: left;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+  visibility: hidden;
+  opacity: 0;
+}
+.tip-box.on { visibility: visible; opacity: 1; transition: opacity 0.12s; }
+
+.tip-ring {
+  position: fixed;
+  z-index: 999;
+  border: 2px solid #fbbf24;
+  border-radius: 10px;
+  pointer-events: none;
+  visibility: hidden;
+}
+.tip-ring.on { visibility: visible; }
+
+.dock-btn.tips-btn {
+  color: inherit;
+  font-family: inherit;
+  font-size: calc(15px * var(--chrome-text-scale, 1));
+  font-weight: 700;
+}
+.tips-explain .tips-btn {
+  background: #fbbf24;
+  color: #1c1300;
+  font-size: calc(12px * var(--chrome-text-scale, 1));
+}
+.tips-off .tips-btn { display: none; }
+
+/* Explaining: a tap must not move a slider, open the keyboard or be lost on a greyed-out button. */
+.tips-explain .phone-screen :is(input, select, textarea, :disabled) { pointer-events: none; }

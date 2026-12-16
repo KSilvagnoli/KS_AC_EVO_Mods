@@ -63,6 +63,7 @@ DEFAULT_OVERLAY_CONFIG: dict[str, Any] = {
     "gps_voice_volume": 0.85,
     "gps_voice_name": "female",
     "onboarding_dismissed": False,
+    "tips": True,
 }
 
 ECONOMY_CONFIG_VERSION = 2
@@ -715,6 +716,7 @@ class EifelDatabase:
         vname = str(cfg.get("gps_voice_name") or "female").strip().lower()
         cfg["gps_voice_name"] = "male" if vname in ("male", "system_male") else "female"
         cfg["onboarding_dismissed"] = bool(cfg.get("onboarding_dismissed", False))
+        cfg["tips"] = bool(cfg.get("tips", True))
         return cfg
 
     def set_overlay_config(self, updates: dict[str, Any]) -> dict[str, Any]:
@@ -780,6 +782,8 @@ class EifelDatabase:
             cfg["gps_voice_name"] = "male" if vname in ("male", "system_male") else "female"
         if "onboarding_dismissed" in updates:
             cfg["onboarding_dismissed"] = bool(updates["onboarding_dismissed"])
+        if "tips" in updates:
+            cfg["tips"] = bool(updates["tips"])
 
         new_phone = str(updates["phone_key"]).strip().upper() if "phone_key" in updates else None
         new_mouse = str(updates["mouse_key"]).strip().upper() if "mouse_key" in updates else None

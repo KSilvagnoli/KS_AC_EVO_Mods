@@ -26,6 +26,7 @@
     form { width: min(360px, 100%); display: grid; gap: 12px; }
     h1 { font-size: 24px; }
     p, label { color: #94a3b8; font-size: 14px; }
+    .hint { margin-top: -6px; font-size: 13px; }
     input {
       width: 100%;
       margin-top: 4px;
@@ -55,12 +56,15 @@
     <h1>Pair this phone</h1>
     <p>On the PC, open the phone's Settings, go to Real Phone and press Pair a Phone. Type the code you see there.</p>
     <label>Code
-      <input id="code" inputmode="numeric" autocomplete="off" maxlength="7" required />
+      <input id="code" inputmode="numeric" autocomplete="off" maxlength="7" required aria-describedby="code-hint" />
     </label>
+    <p class="hint" id="code-hint">Six digits. It works once and only for a short time.</p>
     <label>Name of this phone
-      <input id="name" maxlength="40" autocomplete="off" />
+      <input id="name" maxlength="40" autocomplete="off" aria-describedby="name-hint" />
     </label>
-    <button id="go">Pair</button>
+    <p class="hint" id="name-hint">Shown on the PC, so you can tell your phones apart.</p>
+    <button id="go" aria-describedby="go-hint">Pair</button>
+    <p class="hint" id="go-hint">Connects this phone to EifelRP on your PC. You can undo it in Settings.</p>
     <p id="error" role="alert"></p>
   </form>
   <script>

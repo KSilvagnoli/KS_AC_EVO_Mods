@@ -3,6 +3,8 @@
  * pair a phone, and the list of paired phones.
  */
 
+import { tip } from "./tips.js";
+
 const SVG = "http://www.w3.org/2000/svg";
 
 function make(tag, cls, text) {
@@ -12,8 +14,8 @@ function make(tag, cls, text) {
   return el;
 }
 
-function row(label, value, onClick, cls = "") {
-  const btn = make("button", `set-row nav-item ${cls}`);
+function row(tipKey, label, value, onClick, cls = "") {
+  const btn = tip(make("button", `set-row nav-item ${cls}`), tipKey);
   btn.type = "button";
   btn.append(make("span", "", label), make("strong", "", value));
   btn.addEventListener("click", onClick);
@@ -57,7 +59,7 @@ export function createPhoneList({ host, apiReq, showNotif }) {
 
   function pairCard() {
     const left = Math.max(0, Math.round((pairing.until - Date.now()) / 1000));
-    const card = make("div", "set-slider-card rp-pair");
+    const card = tip(make("div", "set-slider-card rp-pair"), "phones.code");
     card.append(drawQr(pairing.qr));
     card.append(make("strong", "rp-code", `${pairing.code.slice(0, 3)} ${pairing.code.slice(3)}`));
     card.append(make("p", "rp-note", `Scan this with your phone's camera. Or open ${pairing.link} on the phone and type the code.`));
@@ -68,7 +70,7 @@ export function createPhoneList({ host, apiReq, showNotif }) {
   function phoneRow(phone) {
     const isArmed = armed === phone.id;
     const seen = phone.online ? "connected" : `last seen ${new Date(phone.seen_at * 1000).toLocaleDateString()}`;
-    return row(`${phone.name} · ${seen}`, isArmed ? "Confirm?" : "Remove", () => {
+    return row("phones.remove", `${phone.name} · ${seen}`, isArmed ? "Confirm?" : "Remove", () => {
       if (isArmed) {
         armed = null;
         send("POST", "/api/phones/remove", { id: phone.id });
@@ -88,12 +90,12 @@ export function createPhoneList({ host, apiReq, showNotif }) {
     if (!data || !host) return;
     if (pairing && pairing.until <= Date.now()) pairing = null;
     const parts = [
-      row("Real Phone", data.enabled ? "ON" : "OFF", () => send("POST", "/api/phones/config", { enabled: !data.enabled })),
+      row("phones.switch", "Real Phone", data.enabled ? "ON" : "OFF", () => send("POST", "/api/phones/config", { enabled: !data.enabled })),
     ];
     if (data.enabled) {
       if (data.address) {
-        parts.push(make("p", "rp-note", `Phones reach this PC at ${data.address}`));
-        parts.push(row("Pair a Phone", pairing ? "New Code" : "Show Code ›", () => send("POST", "/api/phones/code", {}), "accent"));
+        parts.push(tip(make("p", "rp-note", `Phones reach this PC at ${data.address}`), "phones.address"));
+        parts.push(row("phones.pair", "Pair a Phone", pairing ? "New Code" : "Show Code ›", () => send("POST", "/api/phones/code", {}), "accent"));
         if (pairing) parts.push(pairCard());
       } else {
         parts.push(make("p", "rp-note warn", data.error || "This PC is not on a home network right now."));

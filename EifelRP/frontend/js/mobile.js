@@ -6,6 +6,7 @@
  */
 
 import { createPhoneList } from "./real_phones.js";
+import { tip } from "./tips.js";
 
 const params = new URLSearchParams(window.location.search);
 const onThisPc = ["127.0.0.1", "localhost"].includes(window.location.hostname);
@@ -25,6 +26,7 @@ const OWN_DEFAULTS = {
   gps_voice: false,
   gps_voice_volume: 0.85,
   gps_voice_name: "female",
+  tips: true,
 };
 const SILENT_MS = 4000; // the PC sends something at least twice a second
 const HOLD_MS = 500;
@@ -105,8 +107,8 @@ export function createRealPhone({ state, apiReq, showNotif, reconnect, goBack, u
   }
 
   // --- Settings rows ---
-  function row(label, value, onClick, cls = "") {
-    const btn = document.createElement("button");
+  function row(tipKey, label, value, onClick, cls = "") {
+    const btn = tip(document.createElement("button"), tipKey);
     btn.type = "button";
     btn.className = `set-row nav-item ${cls}`;
     const name = document.createElement("span");
@@ -123,7 +125,7 @@ export function createRealPhone({ state, apiReq, showNotif, reconnect, goBack, u
   function renderSettings() {
     const standalone = navigator.standalone || window.matchMedia("(display-mode: standalone)").matches;
     const rows = [
-      row("Keep Screen On", keepAwake ? "ON" : "OFF", () => {
+      row("phones.awake", "Keep Screen On", keepAwake ? "ON" : "OFF", () => {
         keepAwake = !keepAwake;
         save();
         if (keepAwake) holdAwake();
@@ -133,7 +135,7 @@ export function createRealPhone({ state, apiReq, showNotif, reconnect, goBack, u
     ];
     if (document.fullscreenEnabled && !standalone) {
       rows.push(
-        row("Full Screen", document.fullscreenElement ? "ON" : "OFF", () => {
+        row("phones.full_screen", "Full Screen", document.fullscreenElement ? "ON" : "OFF", () => {
           const change = document.fullscreenElement
             ? document.exitFullscreen()
             : document.documentElement.requestFullscreen({ navigationUI: "hide" });
@@ -142,7 +144,7 @@ export function createRealPhone({ state, apiReq, showNotif, reconnect, goBack, u
       );
     }
     rows.push(
-      row("Forget This Phone", forgetArmed ? "Confirm?" : "Unpair ›", async () => {
+      row("phones.forget", "Forget This Phone", forgetArmed ? "Confirm?" : "Unpair ›", async () => {
         if (!forgetArmed) {
           forgetArmed = setTimeout(() => {
             forgetArmed = 0;

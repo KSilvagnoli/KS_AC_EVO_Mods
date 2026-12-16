@@ -19,6 +19,7 @@
   <meta name="theme-color" content="#0f2419" />
   <link rel="stylesheet" href="/money.css" />
   <link rel="stylesheet" href="/special_jobs.css" />
+  <link rel="stylesheet" href="/tips.css" />
 </head>
 <body>
   <div class="phone-stage">
@@ -26,22 +27,22 @@
       <div class="phone-screen" id="phone-screen">
 
         <!-- Status Bar & Dynamic Island (click & drag to move phone overlay) -->
-        <header class="status-bar" id="phone-drag-bar" title="Drag this bar, or hold Ctrl and drag anywhere on the phone, to move it">
-          <span class="sb-clock" id="sb-clock">--:--</span>
-          <div class="dynamic-island" id="dynamic-island">
+        <header class="status-bar" id="phone-drag-bar" data-tip="status.move">
+          <span class="sb-clock" id="sb-clock" data-tip="status.clock">--:--</span>
+          <div class="dynamic-island" id="dynamic-island" data-tip="status.island">
             <span class="di-dot" id="di-dot"></span>
             <span class="di-text" id="di-text">EifelOS</span>
           </div>
           <div class="sb-right">
-            <span class="sb-gps" id="sb-gps">GPS</span>
-            <div class="sb-batt" title="Mirrors car fuel level">
+            <span class="sb-gps" id="sb-gps" data-tip="status.gps">GPS</span>
+            <div class="sb-batt" data-tip="status.fuel">
               <div class="sb-batt-fill" id="sb-batt-fill"></div>
             </div>
           </div>
         </header>
 
         <!-- Peek / Drop-Down Notification Banner -->
-        <div class="notif-banner hidden" id="notif-banner">
+        <div class="notif-banner hidden" id="notif-banner" data-tip="status.news">
           <div class="notif-icon" id="notif-icon">★</div>
           <div class="notif-body">
             <div class="notif-title" id="notif-title">EifelOS</div>
@@ -58,12 +59,12 @@
             <div class="fm-icon" id="sm-icon">⛽</div>
             <div class="fm-kicker" id="sm-kicker">EIFELBANK · FUEL AUTHORIZATION</div>
             <div class="fm-title" id="sm-title">Tankstelle</div>
-            <div class="fm-amount" id="sm-amount">€0.00</div>
+            <div class="fm-amount" id="sm-amount" data-tip="taxi.exam_price">€0.00</div>
             <div class="fm-meta" id="sm-meta">+0.0 gal · €7.15/gal</div>
             <p class="fm-note" id="sm-note">Approve payment in EifelBank, then fuel at the in-game pump. Drive away to dismiss.</p>
             <div class="fm-actions">
-              <button class="fm-btn decline" id="svc-btn-decline">Decline</button>
-              <button class="fm-btn accept" id="svc-btn-accept">Accept</button>
+              <button class="fm-btn decline" id="svc-btn-decline" data-tip="taxi.exam_decline">Decline</button>
+              <button class="fm-btn accept" id="svc-btn-accept" data-tip="taxi.exam_accept">Accept</button>
             </div>
             <div class="fm-hint pc-only">DRIVE MODE: ←/→ CHOOSE · ENTER CONFIRM</div>
           </div>
@@ -72,51 +73,51 @@
         <!-- SCREEN: HOME -->
         <section class="screen active" id="screen-home">
           <div class="hero-clock-wrap">
-            <div class="hero-clock" id="hero-clock">--:--</div>
-            <div class="hero-sub" id="hero-sub">EIFEL · WAITING FOR ACE</div>
-            <button class="hero-rank-pill" id="home-rank-pill" data-open="profile" title="View Driver Profile &amp; Career Stats">★ Eifel Rookie ›</button>
+            <div class="hero-clock" id="hero-clock" data-tip="status.clock">--:--</div>
+            <div class="hero-sub" id="hero-sub" data-tip="home.place">EIFEL · WAITING FOR ACE</div>
+            <button class="hero-rank-pill" id="home-rank-pill" data-open="profile" data-tip="home.rank">★ Eifel Rookie ›</button>
           </div>
 
           <!-- Live Vehicle Summary Card -->
           <div class="home-card" id="home-car-card">
             <div class="hc-top">
-              <span class="hc-model" id="hc-model">No Active Car</span>
+              <span class="hc-model" id="hc-model" data-tip="home.car">No Active Car</span>
               <span class="hc-right-tags">
-                <span class="hc-own hidden" id="hc-own" data-open="garage" title="Open Garage">OWNED</span>
-                <span class="hc-balance" id="hc-balance" data-open="bank" title="Open EifelBank">€5,000</span>
-                <span class="hc-hb hidden" id="hc-hb">HB</span>
+                <span class="hc-own hidden" id="hc-own" data-open="garage" data-tip="home.owned">OWNED</span>
+                <span class="hc-balance" id="hc-balance" data-open="bank" data-tip="home.balance">€5,000</span>
+                <span class="hc-hb hidden" id="hc-hb" data-tip="home.handbrake">HB</span>
               </span>
             </div>
             <div class="hc-metrics">
-              <div class="hc-speed-wrap">
+              <div class="hc-speed-wrap" data-tip="home.speed">
                 <span class="hc-speed" id="hc-speed">0</span>
                 <span class="hc-unit" data-unit="speed">mph</span>
                 <span class="hc-gear" id="hc-gear">N</span>
               </div>
               <div class="hc-stats">
-                <span id="hc-fuel">Fuel --%</span>
-                <span id="hc-dmg">Dmg 0%</span>
+                <span id="hc-fuel" data-tip="home.fuel">Fuel --%</span>
+                <span id="hc-dmg" data-tip="home.damage">Dmg 0%</span>
               </div>
             </div>
-            <div class="hc-bar"><div class="hc-bar-fill" id="hc-fuel-bar"></div></div>
-            <button class="hc-job-strip hidden" id="home-job-strip" data-open="jobs"></button>
+            <div class="hc-bar" data-tip="home.fuel"><div class="hc-bar-fill" id="hc-fuel-bar"></div></div>
+            <button class="hc-job-strip hidden" id="home-job-strip" data-open="jobs" data-tip="home.job"></button>
           </div>
 
           <!-- First-Launch Quick-Start Checklist (auto-hides once started or dismissed) -->
-          <div class="onboard-card hidden" id="home-onboard-card">
+          <div class="onboard-card hidden" id="home-onboard-card" data-tip="home.guide">
             <div class="ob-head">
               <span class="ob-kicker">QUICK START · EIFELRP</span>
-              <button class="ob-dismiss" id="ob-dismiss-btn" title="Dismiss guide">✕</button>
+              <button class="ob-dismiss" id="ob-dismiss-btn" aria-label="Hide first steps" data-tip="home.guide_close">✕</button>
             </div>
-            <button class="ob-step" id="ob-step-1" data-open="garage">
+            <button class="ob-step" id="ob-step-1" data-open="garage" data-tip="home.step_car">
               <span class="ob-chk" id="ob-chk-1">1</span>
               <span>Claim your free starter car in <strong>Garage</strong></span>
             </button>
-            <button class="ob-step" id="ob-step-2" data-open="jobs">
+            <button class="ob-step" id="ob-step-2" data-open="jobs" data-tip="home.step_job">
               <span class="ob-chk" id="ob-chk-2">2</span>
               <span>Complete your first <strong>Courier</strong> run or <strong>Ride</strong></span>
             </button>
-            <button class="ob-step pc-only" id="ob-step-3" data-open="settings">
+            <button class="ob-step pc-only" id="ob-step-3" data-open="settings" data-tip="home.step_keys">
               <span class="ob-chk">⌨</span>
               <span id="ob-keys-tip"><strong>F10</strong> show/hide · <strong>ALT+M</strong> Mouse (customizable)</span>
             </button>
@@ -124,7 +125,7 @@
 
           <!-- 3-Column App Grid -->
           <div class="app-grid" id="home-app-grid">
-            <button class="app-tile nav-item" data-open="maps" data-idx="0">
+            <button class="app-tile nav-item" data-tip="app.maps" data-open="maps" data-idx="0">
               <div class="app-icon ic-maps">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                   <path d="M12 21s-6-5.2-6-10a6 6 0 1 1 12 0c0 4.8-6 10-6 10z"/>
@@ -134,7 +135,7 @@
               <span>Maps</span>
             </button>
 
-            <button class="app-tile nav-item" data-open="vehicle" data-idx="1">
+            <button class="app-tile nav-item" data-tip="app.vehicle" data-open="vehicle" data-idx="1">
               <div class="app-icon ic-vehicle">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                   <path d="M19 17h2l.6-2.4A2 2 0 0 0 19.7 12H18l-2-4H8L6 12H4.3a2 2 0 0 0-1.9 2.6L3 17h2"/>
@@ -145,7 +146,7 @@
               <span>Vehicle</span>
             </button>
 
-            <button class="app-tile nav-item" data-open="bank" data-idx="2">
+            <button class="app-tile nav-item" data-tip="app.bank" data-open="bank" data-idx="2">
               <div class="app-icon ic-bank">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                   <rect x="2" y="5" width="20" height="14" rx="3"/>
@@ -155,7 +156,7 @@
               <span>Bank</span>
             </button>
 
-            <button class="app-tile nav-item" data-open="jobs" data-idx="3">
+            <button class="app-tile nav-item" data-tip="app.courier" data-open="jobs" data-idx="3">
               <div class="app-icon ic-jobs">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                   <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/>
@@ -166,7 +167,7 @@
               <span>Courier</span>
             </button>
 
-            <button class="app-tile nav-item" data-open="garage" data-idx="4">
+            <button class="app-tile nav-item" data-tip="app.garage" data-open="garage" data-idx="4">
               <div class="app-icon ic-garage">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
                   <path d="M3 10.5L12 4l9 6.5V20h-2.5v-7.5h-13V20H3z"/>
@@ -179,7 +180,7 @@
               <span>Garage</span>
             </button>
 
-            <button class="app-tile nav-item" data-open="settings" data-idx="5">
+            <button class="app-tile nav-item" data-tip="app.settings" data-open="settings" data-idx="5">
               <div class="app-icon ic-settings">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                   <circle cx="12" cy="12" r="3"/>
@@ -189,7 +190,7 @@
               <span>Settings</span>
             </button>
 
-            <button class="app-tile nav-item" data-open="rides" data-idx="6">
+            <button class="app-tile nav-item" data-tip="app.rides" data-open="rides" data-idx="6">
               <div class="app-icon ic-rides">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                   <circle cx="12" cy="8" r="3.4"/>
@@ -199,7 +200,7 @@
               <span>Rides</span>
             </button>
 
-            <button class="app-tile nav-item" data-open="taxi" data-idx="7">
+            <button class="app-tile nav-item" data-tip="app.taxi" data-open="taxi" data-idx="7">
               <div class="app-icon ic-taxi">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                   <path d="M4 20V4"/>
@@ -209,9 +210,9 @@
               <span>NurbTaxi</span>
             </button>
 
-            <button class="app-tile nav-item" data-open="messages" data-idx="8">
+            <button class="app-tile nav-item" data-tip="app.messages" data-open="messages" data-idx="8">
               <div class="app-icon ic-msgs">
-                <span class="msg-unread-badge hidden" id="msg-unread-badge">0</span>
+                <span class="msg-unread-badge hidden" id="msg-unread-badge" data-tip="app.unread">0</span>
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                   <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
                 </svg>
@@ -222,7 +223,7 @@
 
           <!-- Home FM Radio Mini Player Bar -->
           <div class="carplay-mini pc-only" id="home-carplay-bar">
-            <button class="cpm-main nav-item" id="cpm-open-btn" data-open="carplay">
+            <button class="cpm-main nav-item" id="cpm-open-btn" data-open="carplay" data-tip="radio.open">
               <div class="cpm-icon" id="cpm-eq">
                 <span class="eq-bar b1"></span>
                 <span class="eq-bar b2"></span>
@@ -234,14 +235,14 @@
               </div>
             </button>
             <div class="cpm-ctrls">
-              <button class="cpm-btn" id="cpm-play-btn" title="Play / Pause">▶</button>
-              <button class="cpm-btn" id="cpm-next-btn" title="Next Station">⏭</button>
+              <button class="cpm-btn" id="cpm-play-btn" aria-label="Play or pause" data-tip="radio.play">▶</button>
+              <button class="cpm-btn" id="cpm-next-btn" aria-label="Next station" data-tip="radio.next">⏭</button>
             </div>
           </div>
 
           <!-- Separate Home Volume Slider -->
-          <div class="carplay-vol-bar pc-only" id="home-carplay-vol">
-            <button class="cpm-vol-mute" id="cpm-mute-btn" title="Mute / Unmute">🔊</button>
+          <div class="carplay-vol-bar pc-only" id="home-carplay-vol" data-tip="radio.volume">
+            <button class="cpm-vol-mute" id="cpm-mute-btn" aria-label="Mute" data-tip="radio.mute">🔊</button>
             <input class="cp-vol-slider" id="cpm-vol-slider" type="range" min="0" max="100" value="55" aria-label="FM Radio volume" />
             <span class="cp-vol-pct" id="cpm-vol-pct">55%</span>
           </div>
@@ -250,30 +251,30 @@
         <!-- SCREEN: MAPS -->
         <section class="screen screen-map" id="screen-maps">
           <div class="pm-map-stage" id="pm-map-stage">
-            <canvas id="phone-map-canvas"></canvas>
+            <canvas id="phone-map-canvas" data-tip="map.canvas"></canvas>
             <div class="pm-horizon-fade" aria-hidden="true"></div>
           </div>
 
           <div class="map-top-bar">
             <div class="pm-left">
-              <button class="pm-btn" data-open="home">‹ Home</button>
-              <button class="pm-btn pm-btn-places" id="pm-places-btn" title="POI legend &amp; quick GPS routes">Places</button>
+              <button class="pm-btn" data-open="home" data-tip="nav.home">‹ Home</button>
+              <button class="pm-btn pm-btn-places" id="pm-places-btn" data-tip="map.places">Places</button>
             </div>
             <div class="pm-actions">
-              <button class="pm-btn" id="pm-orient" title="Map rotation: Car-Up (rotates with car) vs North-Up">Car ↑</button>
-              <button class="pm-btn" id="pm-zoom-out">−</button>
-              <button class="pm-btn" id="pm-zoom-in">+</button>
-              <button class="pm-btn pm-btn-car" id="pm-center">⌖</button>
+              <button class="pm-btn" id="pm-orient" data-tip="map.turn">Car ↑</button>
+              <button class="pm-btn" id="pm-zoom-out" aria-label="Zoom out" data-tip="map.zoom_out">−</button>
+              <button class="pm-btn" id="pm-zoom-in" aria-label="Zoom in" data-tip="map.zoom_in">+</button>
+              <button class="pm-btn pm-btn-car" id="pm-center" aria-label="Center on my car" data-tip="map.center">⌖</button>
             </div>
           </div>
           <div class="map-style-bar" id="pm-style-bar" role="group" aria-label="Map layer filter">
-            <button class="ms-pill" data-map-style="evo">World</button>
-            <button class="ms-pill" data-map-style="satellite">Satellite</button>
+            <button class="ms-pill" data-map-style="evo" data-tip="map.world">World</button>
+            <button class="ms-pill" data-map-style="satellite" data-tip="map.satellite">Satellite</button>
           </div>
 
           <!-- Active Navigation Top Turn Card + Attached "Then" Pill -->
           <div class="pm-nav-header hidden" id="pm-nav-header">
-            <div class="pm-nav-banner" id="pm-nav-banner">
+            <div class="pm-nav-banner" id="pm-nav-banner" data-tip="map.next_turn">
               <div class="pm-nb-glyph" id="pm-nb-glyph">
                 <svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
                   <line x1="14" y1="23" x2="14" y2="6"/>
@@ -288,7 +289,7 @@
                 <div class="pm-nb-sub" id="pm-nb-sub">GPS guidance active</div>
               </div>
             </div>
-            <div class="pm-nav-then hidden" id="pm-nav-then">
+            <div class="pm-nav-then hidden" id="pm-nav-then" data-tip="map.then_turn">
               <span class="pm-then-lbl">Then</span>
               <span class="pm-then-icon" id="pm-nb-then-icon"></span>
               <span class="pm-then-txt" id="pm-nb-then-text"></span>
@@ -297,20 +298,20 @@
 
           <!-- Active Navigation Right-Rail Circular Action Stack -->
           <div class="pm-right-rail hidden" id="pm-right-rail">
-            <button class="pm-rail-btn" id="pm-rr-compass" title="Toggle 3D Car-Up vs 2D North-Up">
+            <button class="pm-rail-btn" id="pm-rr-compass" aria-label="Map direction" data-tip="map.turn">
               <svg class="pm-compass-svg" id="pm-rr-compass-svg" viewBox="0 0 24 24" fill="none">
                 <polygon points="12,3 15.2,12 12,10.5 8.8,12" fill="#ef4444"/>
                 <polygon points="12,21 8.8,12 12,13.5 15.2,12" fill="#cbd5e1"/>
                 <circle cx="12" cy="12" r="1.4" fill="#0f172a"/>
               </svg>
             </button>
-            <button class="pm-rail-btn" id="pm-rr-places" title="Places, Gas &amp; Garages">
+            <button class="pm-rail-btn" id="pm-rr-places" aria-label="Places" data-tip="map.places">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
                 <circle cx="11" cy="11" r="6.2"/>
                 <line x1="20" y1="20" x2="15.6" y2="15.6"/>
               </svg>
             </button>
-            <button class="pm-rail-btn" id="pm-voice-btn" title="Toggle GPS Voice Guidance">
+            <button class="pm-rail-btn" id="pm-voice-btn" aria-label="Spoken directions" data-tip="map.voice">
               <svg id="pm-voice-svg-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <polygon points="11 5 6 9 3 9 3 15 6 15 11 19 11 5"/>
                 <path d="M15.2 8.8a5 5 0 0 1 0 6.4"/>
@@ -322,14 +323,14 @@
                 <line x1="15" y1="9" x2="21" y2="15"/>
               </svg>
             </button>
-            <button class="pm-rail-btn" id="pm-rr-style" title="Toggle World / Satellite imagery">
+            <button class="pm-rail-btn" id="pm-rr-style" aria-label="Map style" data-tip="map.style">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <polygon points="12 3 21 8.2 12 13.4 3 8.2 12 3"/>
                 <polyline points="3 12.6 12 17.8 21 12.6"/>
                 <polyline points="3 16.8 12 21.6 21 16.8"/>
               </svg>
             </button>
-            <button class="pm-rail-btn" id="pm-rr-overview" title="Route Overview / 3D Drive View">
+            <button class="pm-rail-btn" id="pm-rr-overview" aria-label="Whole route" data-tip="map.overview">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <circle cx="6.5" cy="18" r="2.2"/>
                 <circle cx="17.5" cy="6" r="2.2"/>
@@ -339,31 +340,31 @@
           </div>
 
           <!-- Tap-to-inspect POI mini card -->
-          <div class="map-inspect-card hidden" id="pm-inspect-card">
+          <div class="map-inspect-card hidden" id="pm-inspect-card" data-tip="map.pin">
             <span class="mic-badge" id="mic-badge">⛽</span>
             <div class="mic-body">
               <div class="mic-title" id="mic-title">POI</div>
               <div class="mic-sub" id="mic-sub">Fuel Station · 0 ft</div>
             </div>
-            <button class="mic-go" id="mic-go-btn">Go</button>
-            <button class="mic-close" id="mic-close-btn" title="Close">✕</button>
+            <button class="mic-go" id="mic-go-btn" data-tip="map.pin_go">Go</button>
+            <button class="mic-close" id="mic-close-btn" aria-label="Close" data-tip="map.pin_close">✕</button>
           </div>
 
-          <button class="pm-recenter-pill hidden" id="pm-recenter-pill" title="Re-center &amp; follow my car">⌖ Re-center</button>
-          <div class="pm-attrib" id="pm-attrib">© OpenStreetMap · OpenFreeMap</div>
+          <button class="pm-recenter-pill hidden" id="pm-recenter-pill" data-tip="map.center">⌖ Re-center</button>
+          <div class="pm-attrib" id="pm-attrib" data-tip="map.source">© OpenStreetMap · OpenFreeMap</div>
 
           <!-- Browse Mode Bottom Card -->
-          <div class="map-bottom-card" id="pm-bottom-card">
+          <div class="map-bottom-card" id="pm-bottom-card" data-tip="map.nearest">
             <div class="mbc-info">
               <div class="mbc-title" id="pm-nearest">Eifel Free Roam</div>
               <div class="mbc-sub" id="pm-coords">Right-click map to navigate</div>
             </div>
-            <button class="pm-nav-clear hidden" id="pm-nav-clear" title="Clear active waypoint">✕ Stop</button>
+            <button class="pm-nav-clear hidden" id="pm-nav-clear" data-tip="map.stop">✕ Stop</button>
           </div>
 
           <!-- Active Navigation Bottom Trip Dock -->
-          <div class="pm-trip-dock hidden" id="pm-trip-dock">
-            <button class="pm-td-home" id="pm-td-home" data-open="home" title="Return to Home Screen">
+          <div class="pm-trip-dock hidden" id="pm-trip-dock" data-tip="map.trip">
+            <button class="pm-td-home" id="pm-td-home" data-open="home" aria-label="Home" data-tip="nav.home">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <rect x="4" y="4" width="6.5" height="6.5" rx="1.6"/>
                 <rect x="13.5" y="4" width="6.5" height="6.5" rx="1.6"/>
@@ -375,31 +376,31 @@
               <div class="pm-td-eta" id="pm-td-eta">-- min</div>
               <div class="pm-td-meta" id="pm-td-meta">-- mi · --:--</div>
             </div>
-            <button class="pm-td-exit" id="pm-td-exit" title="Stop GPS Navigation">Exit</button>
+            <button class="pm-td-exit" id="pm-td-exit" data-tip="map.stop">Exit</button>
           </div>
 
           <!-- Places, Quick Destinations & POI Legend Sheet -->
           <div class="places-sheet hidden" id="pm-places-sheet">
             <div class="ps-head">
               <strong>Places &amp; Legend</strong>
-              <button class="mic-close" id="pm-places-close" title="Close">✕</button>
+              <button class="mic-close" id="pm-places-close" aria-label="Close" data-tip="places.close">✕</button>
             </div>
             <div class="ps-quick">
-              <button class="ps-qbtn gas" id="ps-nearest-gas">⛽ Nearest Gas</button>
-              <button class="ps-qbtn repair" id="ps-nearest-garage">🔧 Nearest Garage</button>
+              <button class="ps-qbtn gas" id="ps-nearest-gas" data-tip="places.gas">⛽ Nearest Gas</button>
+              <button class="ps-qbtn repair" id="ps-nearest-garage" data-tip="places.garage">🔧 Nearest Garage</button>
             </div>
             <div class="ps-legend">
-              <span class="ps-leg"><i class="leg-ic gas">⛽</i>Gas</span>
-              <span class="ps-leg"><i class="leg-ic gar">🔧</i>Garage</span>
-              <span class="ps-leg"><i class="leg-ic blz">50</i>Camera</span>
-              <span class="ps-leg"><i class="leg-ic dlv">◆</i>Shop</span>
-              <span class="ps-leg"><i class="leg-ic lmk">★</i>Landmark</span>
+              <span class="ps-leg" data-tip="places.is_gas"><i class="leg-ic gas">⛽</i>Gas</span>
+              <span class="ps-leg" data-tip="places.is_garage"><i class="leg-ic gar">🔧</i>Garage</span>
+              <span class="ps-leg" data-tip="places.is_camera"><i class="leg-ic blz">50</i>Camera</span>
+              <span class="ps-leg" data-tip="places.is_shop"><i class="leg-ic dlv">◆</i>Shop</span>
+              <span class="ps-leg" data-tip="places.is_landmark"><i class="leg-ic lmk">★</i>Landmark</span>
             </div>
             <div class="ps-filters" id="ps-filters">
-              <button class="ps-filt active" data-pfilter="all">All</button>
-              <button class="ps-filt" data-pfilter="fuel">Gas</button>
-              <button class="ps-filt" data-pfilter="garage">Garage</button>
-              <button class="ps-filt" data-pfilter="blitzer">Cameras</button>
+              <button class="ps-filt active" data-pfilter="all" data-tip="places.all">All</button>
+              <button class="ps-filt" data-pfilter="fuel" data-tip="places.only_gas">Gas</button>
+              <button class="ps-filt" data-pfilter="garage" data-tip="places.only_garage">Garage</button>
+              <button class="ps-filt" data-pfilter="blitzer" data-tip="places.only_camera">Cameras</button>
             </div>
             <div class="ps-list" id="ps-list"></div>
             <div class="ps-tip">Right-click anywhere on map (or a pin) to route · Tap pin to inspect</div>
@@ -409,63 +410,63 @@
         <!-- SCREEN: VEHICLE -->
         <section class="screen" id="screen-vehicle">
           <div class="app-header">
-            <button class="back-btn" data-open="home">‹</button>
+            <button class="back-btn" data-open="home" data-tip="nav.home" aria-label="Home">‹</button>
             <h1>Vehicle</h1>
-            <span class="hdr-pill" id="veh-mode">--</span>
+            <span class="hdr-pill" id="veh-mode" data-tip="vehicle.mode">--</span>
           </div>
           <div class="veh-card">
-            <div class="veh-name" id="veh-name">Waiting for ACE 0.10…</div>
+            <div class="veh-name" id="veh-name" data-tip="vehicle.name">Waiting for ACE 0.10…</div>
             <div class="veh-big-row">
-              <div><span class="veh-big" id="veh-speed">0</span> <span class="veh-unit" data-unit="speed">mph</span></div>
-              <div class="veh-gear" id="veh-gear">N</div>
+              <div data-tip="vehicle.speed"><span class="veh-big" id="veh-speed">0</span> <span class="veh-unit" data-unit="speed">mph</span></div>
+              <div class="veh-gear" id="veh-gear" data-tip="vehicle.gear">N</div>
             </div>
-            <div class="veh-bar-lbl"><span>RPM</span><span id="veh-rpm">0</span></div>
-            <div class="veh-bar"><div class="veh-bar-fill rpm" id="veh-rpm-bar"></div></div>
-            <div class="veh-bar-lbl"><span>Fuel</span><span id="veh-fuel">-- / -- gal</span></div>
-            <div class="veh-bar"><div class="veh-bar-fill fuel" id="veh-fuel-bar"></div></div>
+            <div class="veh-bar-lbl" data-tip="vehicle.rpm"><span>RPM</span><span id="veh-rpm">0</span></div>
+            <div class="veh-bar" data-tip="vehicle.rpm"><div class="veh-bar-fill rpm" id="veh-rpm-bar"></div></div>
+            <div class="veh-bar-lbl" data-tip="vehicle.fuel"><span>Fuel</span><span id="veh-fuel">-- / -- gal</span></div>
+            <div class="veh-bar" data-tip="vehicle.fuel"><div class="veh-bar-fill fuel" id="veh-fuel-bar"></div></div>
             <div class="veh-flags">
-              <span class="vflag" id="vf-ign">IGN</span>
-              <span class="vflag" id="vf-eng">ENG</span>
-              <span class="vflag" id="vf-hb">HANDBRAKE</span>
-              <span class="vflag-odo" id="veh-odo">0.0 mi</span>
+              <span class="vflag" id="vf-ign" data-tip="vehicle.ignition">IGN</span>
+              <span class="vflag" id="vf-eng" data-tip="vehicle.engine">ENG</span>
+              <span class="vflag" id="vf-hb" data-tip="vehicle.handbrake">HANDBRAKE</span>
+              <span class="vflag-odo" id="veh-odo" data-tip="vehicle.session">0.0 mi</span>
             </div>
           </div>
           <div class="section-lbl">Body Damage</div>
           <div class="veh-card dmg-list" id="veh-dmg-list">
-            <div class="dmg-row"><span>Front</span><div class="veh-bar"><div class="veh-bar-fill dmg" id="dmg-0"></div></div><span id="dmg-v0">0%</span></div>
-            <div class="dmg-row"><span>Rear</span><div class="veh-bar"><div class="veh-bar-fill dmg" id="dmg-1"></div></div><span id="dmg-v1">0%</span></div>
-            <div class="dmg-row"><span>Left</span><div class="veh-bar"><div class="veh-bar-fill dmg" id="dmg-2"></div></div><span id="dmg-v2">0%</span></div>
-            <div class="dmg-row"><span>Right</span><div class="veh-bar"><div class="veh-bar-fill dmg" id="dmg-3"></div></div><span id="dmg-v3">0%</span></div>
-            <div class="dmg-row total"><span>Total</span><div class="veh-bar"><div class="veh-bar-fill dmg" id="dmg-4"></div></div><span id="dmg-v4">0%</span></div>
+            <div class="dmg-row" data-tip="vehicle.damage"><span>Front</span><div class="veh-bar"><div class="veh-bar-fill dmg" id="dmg-0"></div></div><span id="dmg-v0">0%</span></div>
+            <div class="dmg-row" data-tip="vehicle.damage"><span>Rear</span><div class="veh-bar"><div class="veh-bar-fill dmg" id="dmg-1"></div></div><span id="dmg-v1">0%</span></div>
+            <div class="dmg-row" data-tip="vehicle.damage"><span>Left</span><div class="veh-bar"><div class="veh-bar-fill dmg" id="dmg-2"></div></div><span id="dmg-v2">0%</span></div>
+            <div class="dmg-row" data-tip="vehicle.damage"><span>Right</span><div class="veh-bar"><div class="veh-bar-fill dmg" id="dmg-3"></div></div><span id="dmg-v3">0%</span></div>
+            <div class="dmg-row total" data-tip="vehicle.damage_total"><span>Total</span><div class="veh-bar"><div class="veh-bar-fill dmg" id="dmg-4"></div></div><span id="dmg-v4">0%</span></div>
           </div>
           <div class="section-lbl">This Vehicle</div>
           <div class="veh-rec-grid">
-            <div class="veh-rec-cell">
+            <div class="veh-rec-cell" data-tip="vehicle.tracked">
               <span>Tracked</span>
               <strong id="veh-rec-km">0.0 mi</strong>
               <small id="veh-rec-jobs">0 jobs</small>
             </div>
-            <div class="veh-rec-cell">
+            <div class="veh-rec-cell" data-tip="vehicle.tickets">
               <span>Tickets</span>
               <strong id="veh-rec-tickets">0</strong>
               <small id="veh-rec-fines">Clean record</small>
             </div>
           </div>
-          <button class="veh-profile-btn nav-item" id="veh-profile-btn" data-open="profile">
+          <button class="veh-profile-btn nav-item" id="veh-profile-btn" data-open="profile" data-tip="vehicle.profile">
             <span>Career Profile &amp; All-Car Stats</span>
             <strong id="veh-profile-rank">Eifel Rookie ›</strong>
           </button>
-          <div class="veh-coords" id="veh-coords">X 0.0 · Y 0.0 · Z 0.0</div>
+          <div class="veh-coords" id="veh-coords" data-tip="vehicle.position">X 0.0 · Y 0.0 · Z 0.0</div>
         </section>
 
         <!-- SCREEN: EIFELBANK -->
         <section class="screen" id="screen-bank">
           <div class="app-header">
-            <button class="back-btn" data-open="home">‹</button>
+            <button class="back-btn" data-open="home" data-tip="nav.home" aria-label="Home">‹</button>
             <h1>EifelBank</h1>
           </div>
 
-          <div class="bank-card" id="bank-card">
+          <div class="bank-card" id="bank-card" data-tip="bank.balance">
             <div class="bc-top">
               <span class="bc-brand">EIFELBANK · CHECKING</span>
             </div>
@@ -475,12 +476,12 @@
             </div>
           </div>
 
-          <div class="bank-context hidden" id="bank-zone-strip"></div>
+          <div class="bank-context hidden" id="bank-zone-strip" data-tip="bank.pump"></div>
 
           <div class="bank-tabs" role="tablist">
-            <button class="btab nav-item active" id="btab-activity" data-bank-tab="activity">Activity</button>
-            <button class="btab nav-item" id="btab-summary" data-bank-tab="summary">Summary</button>
-            <button class="btab nav-item hidden" id="btab-bills" data-bank-tab="bills">Bills</button>
+            <button class="btab nav-item active" id="btab-activity" data-bank-tab="activity" data-tip="bank.activity">Activity</button>
+            <button class="btab nav-item" id="btab-summary" data-bank-tab="summary" data-tip="bank.summary">Summary</button>
+            <button class="btab nav-item hidden" id="btab-bills" data-bank-tab="bills" data-tip="bank.bills">Bills</button>
           </div>
 
           <div class="bank-feed" id="bank-feed">
@@ -488,16 +489,16 @@
           </div>
 
           <!-- Tap-to-Inspect Receipt Detail Sheet -->
-          <div class="gar-detail-sheet bank-detail-sheet hidden" id="bank-detail-sheet" role="dialog" aria-modal="true" aria-labelledby="bd-title">
+          <div class="gar-detail-sheet bank-detail-sheet hidden" id="bank-detail-sheet" role="dialog" aria-modal="true" aria-labelledby="bd-title" data-tip="bank.receipt">
             <div class="gd-head">
               <div class="gd-head-meta">
                 <div class="tx-badge" id="bd-badge">€</div>
                 <span class="bd-kicker" id="bd-kicker">TRANSACTION</span>
               </div>
-              <button class="mic-close" id="bd-close-btn" title="Close receipt">✕</button>
+              <button class="mic-close" id="bd-close-btn" aria-label="Close receipt" data-tip="bank.receipt_close">✕</button>
             </div>
             <div class="bd-hero">
-              <div class="bd-amount" id="bd-amount">-€0.00</div>
+              <div class="bd-amount" id="bd-amount" data-tip="bank.amount">-€0.00</div>
               <h2 class="bd-title" id="bd-title">Transaction</h2>
             </div>
             <div class="gd-rows bd-rows" id="bd-rows"></div>
@@ -509,31 +510,31 @@
         <!-- SCREEN: CONTRACTS / COURIER JOBS (PHASE 3) -->
         <section class="screen" id="screen-jobs">
           <div class="app-header">
-            <button class="back-btn" data-open="home">‹</button>
+            <button class="back-btn" data-open="home" data-tip="nav.home" aria-label="Home">‹</button>
             <h1>Courier</h1>
-            <span class="hdr-pill jobs-pill" id="jobs-done-pill">0 done</span>
+            <span class="hdr-pill jobs-pill" id="jobs-done-pill" data-tip="courier.done">0 done</span>
           </div>
-          <div class="streak-strip hidden" id="jobs-streak-bar"></div>
+          <div class="streak-strip hidden" id="jobs-streak-bar" data-tip="job.streak"></div>
 
           <!-- Vehicle Ownership Lock Banner -->
           <div class="job-lock-banner hidden" id="job-lock-banner">
-            <span class="jlb-msg" id="job-lock-msg">Switch to an owned car to take jobs.</span>
-            <button class="jlb-btn nav-item" data-open="garage">Garage ›</button>
+            <span class="jlb-msg" id="job-lock-msg" data-tip="job.locked">Switch to an owned car to take jobs.</span>
+            <button class="jlb-btn nav-item" data-open="garage" data-tip="job.locked_garage">Garage ›</button>
           </div>
           <div class="job-lock-banner other-active hidden" id="job-other-banner">
-            <span class="jlb-msg" id="job-other-msg">Passenger ride currently in progress.</span>
-            <button class="jlb-btn nav-item" id="job-other-btn" data-open="rides">Rides ›</button>
+            <span class="jlb-msg" id="job-other-msg" data-tip="job.other">Passenger ride currently in progress.</span>
+            <button class="jlb-btn nav-item" id="job-other-btn" data-open="rides" data-tip="job.other_open">Rides ›</button>
           </div>
 
           <!-- Active Contract View -->
           <div class="job-active hidden" id="job-active-card">
             <div class="ja-top">
-              <span class="ja-stage" id="ja-stage">STEP 1 · PICK UP</span>
-              <span class="ja-pay" id="ja-pay">€0</span>
+              <span class="ja-stage" id="ja-stage" data-tip="job.stage">STEP 1 · PICK UP</span>
+              <span class="ja-pay" id="ja-pay" data-tip="job.pay">€0</span>
             </div>
-            <div class="ja-cargo" id="ja-cargo">Courier Parcel</div>
+            <div class="ja-cargo" id="ja-cargo" data-tip="courier.cargo">Courier Parcel</div>
             <div class="ja-route">
-              <div class="ja-stop" id="ja-stop-pick">
+              <div class="ja-stop" id="ja-stop-pick" data-tip="courier.pickup">
                 <span class="ja-dot pick"></span>
                 <div class="ja-stop-txt">
                   <small>PICK UP</small>
@@ -541,7 +542,7 @@
                 </div>
               </div>
               <div class="ja-line"></div>
-              <div class="ja-stop" id="ja-stop-drop">
+              <div class="ja-stop" id="ja-stop-drop" data-tip="courier.dropoff">
                 <span class="ja-dot drop"></span>
                 <div class="ja-stop-txt">
                   <small>DELIVER TO</small>
@@ -549,21 +550,21 @@
                 </div>
               </div>
             </div>
-            <div class="cg-load hidden" id="ja-load"></div>
+            <div class="cg-load hidden" id="ja-load" data-tip="load.plan"></div>
             <div class="sj-active hidden" id="ja-special"></div>
             <div class="ja-chips">
-              <span class="ja-chip" id="ja-dist-chip">0.0 mi</span>
-              <span class="ja-chip ok" id="ja-clean-chip">Clean +€0</span>
-              <span class="ja-chip exp hidden" id="ja-time-chip">0:00 / 0:00</span>
+              <span class="ja-chip" id="ja-dist-chip" data-tip="job.distance">0.0 mi</span>
+              <span class="ja-chip ok" id="ja-clean-chip" data-tip="courier.clean">Clean +€0</span>
+              <span class="ja-chip exp hidden" id="ja-time-chip" data-tip="courier.time">0:00 / 0:00</span>
             </div>
-            <div class="ja-dwell hidden" id="ja-dwell-wrap">
+            <div class="ja-dwell hidden" id="ja-dwell-wrap" data-tip="job.dwell">
               <div class="ja-dwell-lbl" id="ja-dwell-lbl">Loading cargo…</div>
               <div class="veh-bar"><div class="veh-bar-fill job-dwell" id="ja-dwell-bar"></div></div>
             </div>
-            <p class="ja-hint" id="ja-hint">Stop inside the pickup zone for 1.5 s to load cargo.</p>
+            <p class="ja-hint" id="ja-hint" data-tip="job.hint">Stop inside the pickup zone for 1.5 s to load cargo.</p>
             <div class="ja-actions">
-              <button class="bact-btn nav-item job-go" id="job-route-btn">➤ Open Map</button>
-              <button class="bact-btn nav-item" id="job-cancel-btn">Cancel</button>
+              <button class="bact-btn nav-item job-go" id="job-route-btn" data-tip="job.map">➤ Open Map</button>
+              <button class="bact-btn nav-item" id="job-cancel-btn" data-tip="courier.cancel">Cancel</button>
             </div>
           </div>
 
@@ -571,12 +572,12 @@
           <div class="job-board-wrap" id="job-board-wrap">
             <div class="jobs-bar">
               <div class="bank-tabs jobs-tabs" role="tablist">
-                <button class="btab nav-item active" id="jtab-offers" data-jobs-tab="offers">Available</button>
-                <button class="btab nav-item" id="jtab-history" data-jobs-tab="history">History</button>
+                <button class="btab nav-item active" id="jtab-offers" data-jobs-tab="offers" data-tip="courier.offers">Available</button>
+                <button class="btab nav-item" id="jtab-history" data-jobs-tab="history" data-tip="courier.history">History</button>
               </div>
-              <button class="job-refresh-btn nav-item" id="job-refresh-btn" title="Roll new random courier routes">↻ New</button>
+              <button class="job-refresh-btn nav-item" id="job-refresh-btn" data-tip="courier.refresh">↻ New</button>
             </div>
-            <div class="jobs-summary hidden" id="jobs-summary"></div>
+            <div class="jobs-summary hidden" id="jobs-summary" data-tip="courier.totals"></div>
             <div class="jobs-feed" id="jobs-feed">
               <div class="mini-empty">Generating Eifel courier routes…</div>
             </div>
@@ -586,37 +587,37 @@
         <!-- SCREEN: PASSENGER RIDES (PHASE 4B) -->
         <section class="screen" id="screen-rides">
           <div class="app-header">
-            <button class="back-btn" data-open="home">‹</button>
+            <button class="back-btn" data-open="home" data-tip="nav.home" aria-label="Home">‹</button>
             <h1>Rides</h1>
-            <span class="hdr-pill rides-pill" id="rides-done-pill">0 rides</span>
+            <span class="hdr-pill rides-pill" id="rides-done-pill" data-tip="rides.done">0 rides</span>
           </div>
 
           <div class="job-lock-banner hidden" id="ride-lock-banner">
-            <span class="jlb-msg" id="ride-lock-msg">Switch to an owned 2+ seat car to pick up riders.</span>
-            <button class="jlb-btn nav-item" data-open="garage">Garage ›</button>
+            <span class="jlb-msg" id="ride-lock-msg" data-tip="job.locked">Switch to an owned 2+ seat car to pick up riders.</span>
+            <button class="jlb-btn nav-item" data-open="garage" data-tip="job.locked_garage">Garage ›</button>
           </div>
           <div class="job-lock-banner other-active hidden" id="ride-other-banner">
-            <span class="jlb-msg" id="ride-other-msg">Courier delivery currently in progress.</span>
-            <button class="jlb-btn nav-item" id="ride-other-btn" data-open="jobs">Courier ›</button>
+            <span class="jlb-msg" id="ride-other-msg" data-tip="job.other">Courier delivery currently in progress.</span>
+            <button class="jlb-btn nav-item" id="ride-other-btn" data-open="jobs" data-tip="job.other_open">Courier ›</button>
           </div>
-          <div class="streak-strip hidden" id="rides-streak-bar"></div>
+          <div class="streak-strip hidden" id="rides-streak-bar" data-tip="job.streak"></div>
 
           <!-- Active Passenger Ride Card -->
           <div class="job-active ride-active hidden" id="ride-active-card">
             <div class="ja-top">
-              <span class="ja-stage" id="ra-stage">STEP 1 · PICK UP</span>
-              <span class="ja-pay" id="ra-pay">€0</span>
+              <span class="ja-stage" id="ra-stage" data-tip="job.stage">STEP 1 · PICK UP</span>
+              <span class="ja-pay" id="ra-pay" data-tip="job.pay">€0</span>
             </div>
-            <div class="ra-rider-head">
+            <div class="ra-rider-head" data-tip="rides.name">
               <div>
                 <div class="ja-cargo" id="ra-name">Passenger</div>
                 <div class="ra-role" id="ra-role">Guest</div>
               </div>
-              <span class="ride-style-tag" id="ra-style-tag">Comfort</span>
+              <span class="ride-style-tag" id="ra-style-tag" data-tip="rides.wish">Comfort</span>
             </div>
-            <div class="ra-quote" id="ra-quote">“Smooth drive please.”</div>
+            <div class="ra-quote" id="ra-quote" data-tip="rides.quote">“Smooth drive please.”</div>
             <div class="ja-route">
-              <div class="ja-stop" id="ra-stop-pick">
+              <div class="ja-stop" id="ra-stop-pick" data-tip="rides.pickup">
                 <span class="ja-dot pick"></span>
                 <div class="ja-stop-txt">
                   <small>PICK UP</small>
@@ -624,7 +625,7 @@
                 </div>
               </div>
               <div class="ja-line"></div>
-              <div class="ja-stop" id="ra-stop-drop">
+              <div class="ja-stop" id="ra-stop-drop" data-tip="rides.dropoff">
                 <span class="ja-dot drop"></span>
                 <div class="ja-stop-txt">
                   <small>DROP OFF</small>
@@ -632,28 +633,28 @@
                 </div>
               </div>
             </div>
-            <div class="ra-mood-box">
+            <div class="ra-mood-box" data-tip="rides.stars">
               <div class="ra-mood-top">
                 <span id="ra-meter-lbl">Comfort</span>
                 <strong id="ra-stars-lbl">★ 5.0 · 100%</strong>
               </div>
               <div class="veh-bar"><div class="veh-bar-fill ride-sat" id="ra-sat-bar"></div></div>
             </div>
-            <div class="cg-load hidden" id="ra-load"></div>
+            <div class="cg-load hidden" id="ra-load" data-tip="load.plan"></div>
             <div class="sj-active hidden" id="ra-special"></div>
             <div class="ja-chips">
-              <span class="ja-chip" id="ra-dist-chip">0.0 mi</span>
-              <span class="ja-chip ok" id="ra-tip-chip">Tip +€0</span>
-              <span class="ja-chip exp hidden" id="ra-time-chip">0:00 / 0:00</span>
+              <span class="ja-chip" id="ra-dist-chip" data-tip="job.distance">0.0 mi</span>
+              <span class="ja-chip ok" id="ra-tip-chip" data-tip="rides.tip">Tip +€0</span>
+              <span class="ja-chip exp hidden" id="ra-time-chip" data-tip="rides.time">0:00 / 0:00</span>
             </div>
-            <div class="ja-dwell hidden" id="ra-dwell-wrap">
+            <div class="ja-dwell hidden" id="ra-dwell-wrap" data-tip="job.dwell">
               <div class="ja-dwell-lbl" id="ra-dwell-lbl">Boarding passenger…</div>
               <div class="veh-bar"><div class="veh-bar-fill job-dwell" id="ra-dwell-bar"></div></div>
             </div>
-            <p class="ja-hint" id="ra-hint">Stop inside the pickup zone for 1.5 s to pick up your rider.</p>
+            <p class="ja-hint" id="ra-hint" data-tip="job.hint">Stop inside the pickup zone for 1.5 s to pick up your rider.</p>
             <div class="ja-actions">
-              <button class="bact-btn nav-item ride-go" id="ride-route-btn">➤ Open Map</button>
-              <button class="bact-btn nav-item" id="ride-cancel-btn">Cancel</button>
+              <button class="bact-btn nav-item ride-go" id="ride-route-btn" data-tip="job.map">➤ Open Map</button>
+              <button class="bact-btn nav-item" id="ride-cancel-btn" data-tip="rides.cancel">Cancel</button>
             </div>
           </div>
 
@@ -661,13 +662,13 @@
           <div class="job-board-wrap" id="ride-board-wrap">
             <div class="jobs-bar">
               <div class="bank-tabs jobs-tabs" role="tablist">
-                <button class="btab nav-item active" id="rtab-offers" data-rides-tab="offers">Requests</button>
-                <button class="btab nav-item" id="rtab-history" data-rides-tab="history">History</button>
+                <button class="btab nav-item active" id="rtab-offers" data-rides-tab="offers" data-tip="rides.offers">Requests</button>
+                <button class="btab nav-item" id="rtab-history" data-rides-tab="history" data-tip="rides.history">History</button>
               </div>
-              <button class="job-refresh-btn ride-refresh nav-item" id="ride-refresh-btn" title="Roll new passenger requests (20 min in-game cooldown)">↻ New</button>
+              <button class="job-refresh-btn ride-refresh nav-item" id="ride-refresh-btn" data-tip="rides.refresh">↻ New</button>
             </div>
-            <div class="ride-cd-hint hidden" id="ride-refresh-hint"></div>
-            <div class="jobs-summary hidden" id="rides-summary"></div>
+            <div class="ride-cd-hint hidden" id="ride-refresh-hint" data-tip="rides.wait"></div>
+            <div class="jobs-summary hidden" id="rides-summary" data-tip="rides.totals"></div>
             <div class="jobs-feed" id="rides-feed">
               <div class="mini-empty">Finding Eifel passenger requests…</div>
             </div>
@@ -677,91 +678,91 @@
         <!-- SCREEN: NURBTAXI (PHASE 4C) -->
         <section class="screen" id="screen-taxi">
           <div class="app-header">
-            <button class="back-btn" data-open="home">‹</button>
+            <button class="back-btn" data-open="home" data-tip="nav.home" aria-label="Home">‹</button>
             <h1>NurbTaxi</h1>
-            <span class="hdr-pill taxi-pill" id="taxi-lic-pill">0/3 LAPS</span>
+            <span class="hdr-pill taxi-pill" id="taxi-lic-pill" data-tip="taxi.license">0/3 LAPS</span>
           </div>
 
           <div class="taxi-license-card" id="taxi-license-card">
             <div class="txl-top">
               <div>
-                <div class="txl-status" id="txl-status">License Locked</div>
-                <div class="txl-sub" id="txl-sub">0 of 3 clean Nordschleife laps</div>
+                <div class="txl-status" id="txl-status" data-tip="taxi.license">License Locked</div>
+                <div class="txl-sub" id="txl-sub" data-tip="taxi.license">0 of 3 clean Nordschleife laps</div>
               </div>
-              <button class="txl-route-btn nav-item" id="txl-route-btn" title="Navigate to Touristenfahrten entrance">➤ Entrance</button>
+              <button class="txl-route-btn nav-item" id="txl-route-btn" data-tip="taxi.entrance">➤ Entrance</button>
             </div>
-            <div class="txl-pips" id="txl-pips">
+            <div class="txl-pips" id="txl-pips" data-tip="taxi.pips">
               <span class="txl-pip"></span>
               <span class="txl-pip"></span>
               <span class="txl-pip"></span>
             </div>
-            <div class="txl-rules" id="txl-rules">Pull up to the Touristenfahrten toll gates to enter the exam (€40/lap; consecutive laps auto-bill until you exit or pass 3/3).</div>
+            <div class="txl-rules" id="txl-rules" data-tip="taxi.rules">Pull up to the Touristenfahrten toll gates to enter the exam (€40/lap; consecutive laps auto-bill until you exit or pass 3/3).</div>
           </div>
 
           <div class="job-lock-banner other-active hidden" id="taxi-exam-banner">
-            <span class="jlb-msg" id="txe-msg">Exam paid — cross Antoniusbuche Bridge to start.</span>
-            <button class="jlb-btn nav-item" id="txe-end-btn">End Exam</button>
+            <span class="jlb-msg" id="txe-msg" data-tip="taxi.exam">Exam paid — cross Antoniusbuche Bridge to start.</span>
+            <button class="jlb-btn nav-item" id="txe-end-btn" data-tip="taxi.exam_end">End Exam</button>
           </div>
 
-          <div class="taxi-lap-pill hidden" id="taxi-lap-pill">LIVE BTG · S0/21</div>
+          <div class="taxi-lap-pill hidden" id="taxi-lap-pill" data-tip="taxi.lap">LIVE BTG · S0/21</div>
 
           <div class="job-lock-banner hidden" id="taxi-lock-banner">
-            <span class="jlb-msg" id="taxi-lock-msg">Switch to an owned 2+ seat car.</span>
-            <button class="jlb-btn nav-item" data-open="garage">Garage ›</button>
+            <span class="jlb-msg" id="taxi-lock-msg" data-tip="job.locked">Switch to an owned 2+ seat car.</span>
+            <button class="jlb-btn nav-item" data-open="garage" data-tip="job.locked_garage">Garage ›</button>
           </div>
           <div class="job-lock-banner other-active hidden" id="taxi-other-banner">
-            <span class="jlb-msg" id="taxi-other-msg">Another mission is in progress.</span>
-            <button class="jlb-btn nav-item" id="taxi-other-btn" data-open="jobs">View ›</button>
+            <span class="jlb-msg" id="taxi-other-msg" data-tip="job.other">Another mission is in progress.</span>
+            <button class="jlb-btn nav-item" id="taxi-other-btn" data-open="jobs" data-tip="job.other_open">View ›</button>
           </div>
 
           <!-- Active NurbTaxi Run -->
           <div class="job-active taxi-active hidden" id="taxi-active-card">
             <div class="ja-top">
-              <span class="ja-stage" id="ta-stage">STEP 1 · NORDSCHLEIFE LAP</span>
-              <span class="ja-pay" id="ta-pay">€0</span>
+              <span class="ja-stage" id="ta-stage" data-tip="job.stage">STEP 1 · NORDSCHLEIFE LAP</span>
+              <span class="ja-pay" id="ta-pay" data-tip="job.pay">€0</span>
             </div>
-            <div class="ra-rider-head">
+            <div class="ra-rider-head" data-tip="taxi.name">
               <div>
                 <div class="ja-cargo" id="ta-name">VIP Guest</div>
                 <div class="ra-role" id="ta-role">NurbTaxi Co-Driver</div>
               </div>
-              <span class="taxi-style-tag" id="ta-style-tag">Hotlap</span>
+              <span class="taxi-style-tag" id="ta-style-tag" data-tip="rides.wish">Hotlap</span>
             </div>
-            <div class="ra-quote" id="ta-quote">“Give me a proper flying lap!”</div>
+            <div class="ra-quote" id="ta-quote" data-tip="rides.quote">“Give me a proper flying lap!”</div>
             <div class="ta-telemetry-box">
               <div class="ta-tel-row">
-                <span id="ta-sector-lbl">TOURISTENFAHRTEN</span>
-                <strong id="ta-clock-lbl">--:--</strong>
+                <span id="ta-sector-lbl" data-tip="taxi.section">TOURISTENFAHRTEN</span>
+                <strong id="ta-clock-lbl" data-tip="taxi.clock">--:--</strong>
               </div>
-              <div class="ta-gate-lbl" id="ta-gate-lbl">Cross Antoniusbuche Bridge to start timing</div>
+              <div class="ta-gate-lbl" id="ta-gate-lbl" data-tip="taxi.gate">Cross Antoniusbuche Bridge to start timing</div>
             </div>
-            <div class="ra-mood-box">
+            <div class="ra-mood-box" data-tip="rides.stars">
               <div class="ra-mood-top">
                 <span id="ta-meter-lbl">Thrill</span>
                 <strong id="ta-stars-lbl">★ 4.0 · 75%</strong>
               </div>
               <div class="veh-bar"><div class="veh-bar-fill ride-sat" id="ta-sat-bar"></div></div>
-              <div class="ra-mood-top ta-dmg-top">
+              <div class="ra-mood-top ta-dmg-top" data-tip="taxi.damage">
                 <span>Lap Damage Limit</span>
                 <strong id="ta-dmg-lbl">0 / 100 dmg</strong>
               </div>
-              <div class="veh-bar"><div class="veh-bar-fill taxi-dmg" id="ta-dmg-bar"></div></div>
+              <div class="veh-bar" data-tip="taxi.damage"><div class="veh-bar-fill taxi-dmg" id="ta-dmg-bar"></div></div>
             </div>
-            <div class="cg-load hidden" id="ta-load"></div>
+            <div class="cg-load hidden" id="ta-load" data-tip="load.plan"></div>
             <div class="ja-chips">
-              <span class="ja-chip" id="ta-dist-chip">11.9 mi BTG</span>
-              <span class="ja-chip ok" id="ta-tip-chip">Tip +€0</span>
-              <span class="ja-chip exp hidden" id="ta-time-chip">Target 8:30</span>
-              <span class="ja-chip exp hidden" id="ta-fault-chip">Off-Track 0/2</span>
+              <span class="ja-chip" id="ta-dist-chip" data-tip="taxi.distance">11.9 mi BTG</span>
+              <span class="ja-chip ok" id="ta-tip-chip" data-tip="rides.tip">Tip +€0</span>
+              <span class="ja-chip exp hidden" id="ta-time-chip" data-tip="taxi.pace">Target 8:30</span>
+              <span class="ja-chip exp hidden" id="ta-fault-chip" data-tip="taxi.faults">Off-Track 0/2</span>
             </div>
-            <div class="ja-dwell hidden" id="ta-dwell-wrap">
+            <div class="ja-dwell hidden" id="ta-dwell-wrap" data-tip="job.dwell">
               <div class="ja-dwell-lbl" id="ta-dwell-lbl">Dropping off guest…</div>
               <div class="veh-bar"><div class="veh-bar-fill job-dwell" id="ta-dwell-bar"></div></div>
             </div>
-            <p class="ja-hint" id="ta-hint">Drive through the Touristenfahrten gate and cross Antoniusbuche Bridge to start.</p>
+            <p class="ja-hint" id="ta-hint" data-tip="job.hint">Drive through the Touristenfahrten gate and cross Antoniusbuche Bridge to start.</p>
             <div class="ja-actions">
-              <button class="bact-btn nav-item taxi-go" id="taxi-route-btn">➤ Open Map</button>
-              <button class="bact-btn nav-item" id="taxi-cancel-btn">Cancel</button>
+              <button class="bact-btn nav-item taxi-go" id="taxi-route-btn" data-tip="job.map">➤ Open Map</button>
+              <button class="bact-btn nav-item" id="taxi-cancel-btn" data-tip="taxi.cancel">Cancel</button>
             </div>
           </div>
 
@@ -769,13 +770,13 @@
           <div class="job-board-wrap" id="taxi-board-wrap">
             <div class="jobs-bar">
               <div class="bank-tabs jobs-tabs" role="tablist">
-                <button class="btab nav-item active" id="ttab-offers" data-taxi-tab="offers">Contracts</button>
-                <button class="btab nav-item" id="ttab-laps" data-taxi-tab="laps">Lap Log</button>
+                <button class="btab nav-item active" id="ttab-offers" data-taxi-tab="offers" data-tip="taxi.offers">Contracts</button>
+                <button class="btab nav-item" id="ttab-laps" data-taxi-tab="laps" data-tip="taxi.laps">Lap Log</button>
               </div>
-              <button class="job-refresh-btn ride-refresh nav-item" id="taxi-refresh-btn" title="Roll new NurbTaxi clients (20 min in-game cooldown)">↻ New</button>
+              <button class="job-refresh-btn ride-refresh nav-item" id="taxi-refresh-btn" data-tip="taxi.refresh">↻ New</button>
             </div>
-            <div class="ride-cd-hint hidden" id="taxi-refresh-hint"></div>
-            <div class="jobs-summary hidden" id="taxi-summary"></div>
+            <div class="ride-cd-hint hidden" id="taxi-refresh-hint" data-tip="taxi.wait"></div>
+            <div class="jobs-summary hidden" id="taxi-summary" data-tip="taxi.totals"></div>
             <div class="jobs-feed" id="taxi-feed">
               <div class="mini-empty">Loading NurbTaxi contracts…</div>
             </div>
@@ -785,39 +786,39 @@
         <!-- SCREEN: GARAGE & DEALERSHIP (PHASE 4A) -->
         <section class="screen" id="screen-garage">
           <div class="app-header">
-            <button class="back-btn" data-open="home">‹</button>
+            <button class="back-btn" data-open="home" data-tip="nav.home" aria-label="Home">‹</button>
             <h1>Garage</h1>
-            <button class="hdr-pill gar-lock-pill nav-item" id="gar-lock-btn" title="Require an owned car to accept and complete jobs">Lock ON</button>
+            <button class="hdr-pill gar-lock-pill nav-item" id="gar-lock-btn" data-tip="garage.lock">Lock ON</button>
           </div>
 
-          <div class="gar-current" id="gar-current">
+          <div class="gar-current" id="gar-current" data-tip="garage.current">
             <div class="gc-top">
               <span class="gc-model" id="gc-model">No Active Car</span>
               <span class="gc-chip" id="gc-chip">NO CAR</span>
             </div>
             <div class="gc-meta">
               <span id="gc-sub">Load Eifel Free Roam in ACE</span>
-              <span class="gc-bal" id="gc-bal">€5,000</span>
+              <span class="gc-bal" id="gc-bal" data-tip="garage.balance">€5,000</span>
             </div>
           </div>
 
           <div class="bank-tabs gar-tabs" role="tablist">
-            <button class="btab nav-item active" id="gtab-owned" data-garage-tab="owned">My Cars</button>
-            <button class="btab nav-item" id="gtab-dealer" data-garage-tab="dealer">Dealer</button>
-            <button class="btab nav-item" id="gtab-used" data-garage-tab="used">Used</button>
-            <button class="btab nav-item" id="gtab-shop" data-garage-tab="shop">Shop</button>
+            <button class="btab nav-item active" id="gtab-owned" data-garage-tab="owned" data-tip="garage.tab_owned">My Cars</button>
+            <button class="btab nav-item" id="gtab-dealer" data-garage-tab="dealer" data-tip="garage.tab_dealer">Dealer</button>
+            <button class="btab nav-item" id="gtab-used" data-garage-tab="used" data-tip="garage.tab_used">Used</button>
+            <button class="btab nav-item" id="gtab-shop" data-garage-tab="shop" data-tip="garage.tab_shop">Shop</button>
           </div>
 
           <div class="gar-tier-bar hidden" id="gar-tier-bar" role="group" aria-label="Filter dealership by tier">
-            <button class="gt-pill active" data-gar-tier="all">All</button>
-            <button class="gt-pill" data-gar-tier="starter">T1</button>
-            <button class="gt-pill" data-gar-tier="street">T2</button>
-            <button class="gt-pill" data-gar-tier="sport">T3</button>
-            <button class="gt-pill" data-gar-tier="super">T4</button>
-            <button class="gt-pill" data-gar-tier="gt">T5</button>
+            <button class="gt-pill active" data-gar-tier="all" data-tip="garage.filter_all">All</button>
+            <button class="gt-pill" data-gar-tier="starter" data-tip="garage.filter_t1">T1</button>
+            <button class="gt-pill" data-gar-tier="street" data-tip="garage.filter_t2">T2</button>
+            <button class="gt-pill" data-gar-tier="sport" data-tip="garage.filter_t3">T3</button>
+            <button class="gt-pill" data-gar-tier="super" data-tip="garage.filter_t4">T4</button>
+            <button class="gt-pill" data-gar-tier="gt" data-tip="garage.filter_t5">T5</button>
           </div>
 
-          <div class="gar-custom-card hidden" id="gar-custom-card">
+          <div class="gar-custom-card hidden" id="gar-custom-card" data-tip="garage.custom">
             <div class="gcc-head">
               <span class="gcc-kicker">UNLISTED ACE CAR</span>
               <span class="gcc-name" id="gcc-name">—</span>
@@ -834,10 +835,10 @@
           <div class="gar-detail-sheet hidden" id="gar-detail-sheet" role="dialog" aria-modal="true" aria-labelledby="gd-name">
             <div class="gd-head">
               <div class="gd-head-meta">
-                <span class="gar-tier-tag" id="gd-tier">T1 Starter</span>
-                <span class="gd-cat" id="gd-cat">1990 · Roadster</span>
+                <span class="gar-tier-tag" id="gd-tier" data-tip="garage.tier">T1 Starter</span>
+                <span class="gd-cat" id="gd-cat" data-tip="garage.type">1990 · Roadster</span>
               </div>
-              <button class="mic-close" id="gd-close-btn" title="Close specs">✕</button>
+              <button class="mic-close" id="gd-close-btn" aria-label="Close details" data-tip="garage.close">✕</button>
             </div>
             <div class="hidden" id="gd-picture"></div>
             <div class="gd-title-row">
@@ -845,33 +846,33 @@
                 <div class="gd-make" id="gd-make">Mazda</div>
                 <h2 class="gd-name" id="gd-name">Mazda MX-5 NA</h2>
               </div>
-              <span class="gar-driving-tag hidden" id="gd-status-tag">DRIVING</span>
+              <span class="gar-driving-tag hidden" id="gd-status-tag" data-tip="garage.status">DRIVING</span>
             </div>
 
-            <div class="gd-pi-box" id="gd-pi-box">
+            <div class="gd-pi-box" id="gd-pi-box" data-tip="garage.pi">
               <div class="gd-pi-top">
                 <div class="gd-pi-val-wrap">
                   <span class="gd-pi-val" id="gd-pi-val">~249</span>
                   <span class="gd-pi-lbl" id="gd-pi-lbl">EST. INDEX</span>
-                  <button class="gd-pi-edit" id="gd-pi-edit-btn" title="Save exact ACE 0.10 index rating">Edit</button>
+                  <button class="gd-pi-edit" id="gd-pi-edit-btn" data-tip="garage.pi_edit">Edit</button>
                 </div>
-                <span class="gd-mult-pill" id="gd-mult-pill">1× job pay</span>
+                <span class="gd-mult-pill" id="gd-mult-pill" data-tip="garage.mult">1× job pay</span>
               </div>
               <div class="gd-pi-bar"><div class="gd-pi-fill" id="gd-pi-fill"></div></div>
               <div class="gd-pi-editor hidden" id="gd-pi-editor">
-                <input class="gd-pi-input" id="gd-pi-input" type="number" min="1" max="9999" step="1" inputmode="numeric" placeholder="ACE index…" />
-                <button class="gar-act-btn free" id="gd-pi-save-btn">Save</button>
-                <button class="gar-act-btn sell hidden" id="gd-pi-clear-btn">Reset</button>
+                <input class="gd-pi-input" id="gd-pi-input" type="number" min="1" max="9999" step="1" inputmode="numeric" placeholder="ACE index…" data-tip="garage.pi_input" />
+                <button class="gar-act-btn free" id="gd-pi-save-btn" data-tip="garage.pi_save">Save</button>
+                <button class="gar-act-btn sell hidden" id="gd-pi-clear-btn" data-tip="garage.pi_reset">Reset</button>
               </div>
             </div>
 
             <div class="gd-grid" id="gd-grid">
-              <div class="gd-cell"><span>Power</span><strong id="gd-hp">--</strong></div>
-              <div class="gd-cell"><span>Torque</span><strong id="gd-tq">--</strong></div>
-              <div class="gd-cell"><span>Weight</span><strong id="gd-wt">--</strong></div>
-              <div class="gd-cell"><span>Pwr / Wt</span><strong id="gd-pw">--</strong><small id="gd-kp"></small></div>
-              <div class="gd-cell"><span>Drivetrain</span><strong id="gd-drv">--</strong></div>
-              <div class="gd-cell"><span>Gearbox</span><strong id="gd-gbx">--</strong></div>
+              <div class="gd-cell" data-tip="garage.power"><span>Power</span><strong id="gd-hp">--</strong></div>
+              <div class="gd-cell" data-tip="garage.torque"><span>Torque</span><strong id="gd-tq">--</strong></div>
+              <div class="gd-cell" data-tip="garage.weight"><span>Weight</span><strong id="gd-wt">--</strong></div>
+              <div class="gd-cell" data-tip="garage.power_weight"><span>Pwr / Wt</span><strong id="gd-pw">--</strong><small id="gd-kp"></small></div>
+              <div class="gd-cell" data-tip="garage.drive"><span>Drivetrain</span><strong id="gd-drv">--</strong></div>
+              <div class="gd-cell" data-tip="garage.gearbox"><span>Gearbox</span><strong id="gd-gbx">--</strong></div>
             </div>
 
             <div class="gd-rows" id="gd-rows"></div>
@@ -883,37 +884,37 @@
         <!-- SCREEN: MESSAGES (PHASE 4D) -->
         <section class="screen" id="screen-messages">
           <div class="app-header">
-            <button class="back-btn" data-open="home">‹</button>
+            <button class="back-btn" data-open="home" data-tip="nav.home" aria-label="Home">‹</button>
             <h1>Messages</h1>
-            <span class="hdr-pill" id="msg-quest-pill">0/8 Quests</span>
+            <span class="hdr-pill" id="msg-quest-pill" data-tip="messages.quests">0/8 Quests</span>
           </div>
 
           <div class="job-lock-banner other-active hidden" id="msg-other-banner">
-            <span class="jlb-msg" id="msg-other-msg">Active mission in progress.</span>
-            <button class="jlb-btn nav-item" id="msg-other-btn" data-open="jobs">View ›</button>
+            <span class="jlb-msg" id="msg-other-msg" data-tip="job.other">Active mission in progress.</span>
+            <button class="jlb-btn nav-item" id="msg-other-btn" data-open="jobs" data-tip="job.other_open">View ›</button>
           </div>
 
           <!-- Active Special Quest Card -->
           <div class="job-active quest-active hidden" id="quest-active-card">
             <div class="ja-top">
-              <span class="ja-stage" id="qa-kicker">SPECIAL QUEST</span>
-              <span class="ja-pay" id="qa-pay">€0</span>
+              <span class="ja-stage" id="qa-kicker" data-tip="job.stage">SPECIAL QUEST</span>
+              <span class="ja-pay" id="qa-pay" data-tip="quest.pay">€0</span>
             </div>
-            <div class="ja-cargo" id="qa-title">Quest Title</div>
-            <div class="ra-role" id="qa-sub">Contact · Objective</div>
-            <p class="qa-brief" id="qa-brief"></p>
-            <div class="ta-telemetry-box">
+            <div class="ja-cargo" id="qa-title" data-tip="quest.title">Quest Title</div>
+            <div class="ra-role" id="qa-sub" data-tip="quest.title">Contact · Objective</div>
+            <p class="qa-brief" id="qa-brief" data-tip="quest.title"></p>
+            <div class="ta-telemetry-box" data-tip="quest.target">
               <div class="ta-tel-row">
                 <span id="qa-step-lbl">OBJECTIVE</span>
                 <strong id="qa-dist-lbl">--</strong>
               </div>
               <div class="ta-gate-lbl" id="qa-target-lbl">Next checkpoint</div>
             </div>
-            <div class="qa-stops" id="qa-stops"></div>
-            <div class="ja-chips" id="qa-chips"></div>
+            <div class="qa-stops" id="qa-stops" data-tip="quest.stops"></div>
+            <div class="ja-chips" id="qa-chips" data-tip="quest.rules"></div>
             <div class="ja-actions">
-              <button class="bact-btn nav-item deliver-go" id="quest-route-btn">➤ Open Map</button>
-              <button class="bact-btn nav-item" id="quest-cancel-btn">Cancel</button>
+              <button class="bact-btn nav-item deliver-go" id="quest-route-btn" data-tip="job.map">➤ Open Map</button>
+              <button class="bact-btn nav-item" id="quest-cancel-btn" data-tip="quest.cancel">Cancel</button>
             </div>
           </div>
 
@@ -923,9 +924,9 @@
           <!-- Contact Conversation Thread -->
           <div class="msg-thread-view hidden" id="msg-thread-view">
             <div class="msg-thread-head">
-              <button class="msg-thread-back nav-item" id="msg-thread-back">‹ Inbox</button>
+              <button class="msg-thread-back nav-item" id="msg-thread-back" data-tip="messages.back">‹ Inbox</button>
               <div class="msg-avatar sm" id="mt-avatar">MW</div>
-              <div class="msg-thread-title">
+              <div class="msg-thread-title" data-tip="messages.text">
                 <strong id="mt-name">Marco Weber</strong>
                 <span id="mt-role">Parts &amp; Dispatch Lead</span>
               </div>
@@ -937,19 +938,19 @@
         <!-- SCREEN: FM RADIO -->
         <section class="screen" id="screen-carplay">
           <div class="app-header">
-            <button class="back-btn" data-open="home">‹</button>
+            <button class="back-btn" data-open="home" data-tip="nav.home" aria-label="Home">‹</button>
             <h1>FM Radio</h1>
-            <span class="bank-pts cp-status-pill" id="cp-status-pill">STANDBY</span>
+            <span class="bank-pts cp-status-pill" id="cp-status-pill" data-tip="radio.status">STANDBY</span>
           </div>
 
           <!-- Now Playing Hero Card -->
-          <div class="cp-now-card" id="cp-now-card">
+          <div class="cp-now-card" id="cp-now-card" data-tip="radio.station">
             <div class="cp-now-top">
               <div class="cp-now-badges">
                 <span class="cp-freq-badge" id="cp-freq-badge">87.7 FM</span>
                 <span class="cp-loc-badge" id="cp-loc-badge">Nürburg</span>
               </div>
-              <button class="cp-fav-btn" id="cp-fav-btn" title="Save / Remove Favorite">☆</button>
+              <button class="cp-fav-btn" id="cp-fav-btn" aria-label="Save station" data-tip="radio.favorite">☆</button>
             </div>
 
             <div class="cp-now-main">
@@ -966,51 +967,51 @@
             </div>
 
             <div class="cp-transport">
-              <button class="cp-tbtn nav-item" id="cp-prev-btn" title="Previous Station">⏮</button>
-              <button class="cp-tbtn play nav-item" id="cp-play-btn" title="Play / Pause">▶</button>
-              <button class="cp-tbtn nav-item" id="cp-next-btn" title="Next Station">⏭</button>
+              <button class="cp-tbtn nav-item" id="cp-prev-btn" aria-label="Previous station" data-tip="radio.previous">⏮</button>
+              <button class="cp-tbtn play nav-item" id="cp-play-btn" aria-label="Play or pause" data-tip="radio.play">▶</button>
+              <button class="cp-tbtn nav-item" id="cp-next-btn" aria-label="Next station" data-tip="radio.next">⏭</button>
             </div>
 
-            <div class="cp-vol-row">
-              <button class="cp-mute-btn" id="cp-mute-btn" title="Mute / Unmute">🔊</button>
+            <div class="cp-vol-row" data-tip="radio.volume">
+              <button class="cp-mute-btn" id="cp-mute-btn" aria-label="Mute" data-tip="radio.mute">🔊</button>
               <input class="cp-vol-slider" id="cp-vol-slider" type="range" min="0" max="100" value="55" aria-label="Radio volume" />
               <span class="cp-vol-pct" id="cp-vol-pct">55%</span>
             </div>
 
             <div class="cp-now-foot">
-              <button class="cp-autopause-btn" id="cp-autopause-btn" title="Pause radio when Alt-Tabbing or leaving Free Roam">Auto-Pause: ON</button>
-              <span class="cp-gps-chip" id="cp-gps-chip">GPS · Nürburg</span>
+              <button class="cp-autopause-btn" id="cp-autopause-btn" data-tip="radio.auto_pause">Auto-Pause: ON</button>
+              <span class="cp-gps-chip" id="cp-gps-chip" data-tip="radio.position">GPS · Nürburg</span>
             </div>
           </div>
 
           <!-- Station Source Tabs -->
           <div class="cp-tabs" role="tablist">
-            <button class="cp-tab nav-item active" id="cptab-eifel" data-cp-tab="eifel">Eifel FM</button>
-            <button class="cp-tab nav-item" id="cptab-nearby" data-cp-tab="nearby">Nearby</button>
-            <button class="cp-tab nav-item" id="cptab-search" data-cp-tab="search">Search</button>
-            <button class="cp-tab nav-item" id="cptab-saved" data-cp-tab="saved">Saved</button>
+            <button class="cp-tab nav-item active" id="cptab-eifel" data-cp-tab="eifel" data-tip="radio.tab_eifel">Eifel FM</button>
+            <button class="cp-tab nav-item" id="cptab-nearby" data-cp-tab="nearby" data-tip="radio.tab_nearby">Nearby</button>
+            <button class="cp-tab nav-item" id="cptab-search" data-cp-tab="search" data-tip="radio.tab_search">Search</button>
+            <button class="cp-tab nav-item" id="cptab-saved" data-cp-tab="saved" data-tip="radio.tab_saved">Saved</button>
           </div>
 
           <!-- Nearby GPS Sync Bar -->
           <div class="cp-subbar hidden" id="cp-nearby-bar">
-            <span class="cp-subbar-lbl" id="cp-nearby-info">Live stations near your car GPS</span>
-            <button class="cp-subbar-btn nav-item" id="cp-nearby-sync-btn">↻ Sync GPS</button>
+            <span class="cp-subbar-lbl" id="cp-nearby-info" data-tip="radio.found">Live stations near your car GPS</span>
+            <button class="cp-subbar-btn nav-item" id="cp-nearby-sync-btn" data-tip="radio.sync">↻ Sync GPS</button>
           </div>
 
           <!-- Global / Local City Search + Custom URL -->
           <div class="cp-search-wrap hidden" id="cp-search-bar">
             <div class="cp-search-row">
-              <input class="cp-input" id="cp-search-input" type="text" placeholder="City, ZIP, station or genre…" autocomplete="off" />
-              <button class="cp-go-btn" id="cp-search-go-btn">Go</button>
+              <input class="cp-input" id="cp-search-input" type="text" placeholder="City, ZIP, station or genre…" autocomplete="off" data-tip="radio.search_field" />
+              <button class="cp-go-btn" id="cp-search-go-btn" data-tip="radio.search_go">Go</button>
             </div>
             <div class="cp-search-meta">
               <span class="cp-search-hint" id="cp-search-hint">Try your city, ZIP, or a genre (e.g. Austin, Köln, Rock)</span>
-              <button class="cp-link-btn" id="cp-custom-toggle-btn">+ Stream URL</button>
+              <button class="cp-link-btn" id="cp-custom-toggle-btn" data-tip="radio.custom">+ Stream URL</button>
             </div>
             <div class="cp-custom-form hidden" id="cp-custom-form">
-              <input class="cp-input" id="cp-custom-name" type="text" placeholder="Station name" maxlength="64" />
-              <input class="cp-input" id="cp-custom-url" type="url" placeholder="https://…/stream.mp3" />
-              <button class="cp-go-btn full" id="cp-custom-save-btn">Save &amp; Tune</button>
+              <input class="cp-input" id="cp-custom-name" type="text" placeholder="Station name" maxlength="64" data-tip="radio.custom_name" />
+              <input class="cp-input" id="cp-custom-url" type="url" placeholder="https://…/stream.mp3" data-tip="radio.custom_url" />
+              <button class="cp-go-btn full" id="cp-custom-save-btn" data-tip="radio.custom_save">Save &amp; Tune</button>
             </div>
           </div>
 
@@ -1021,12 +1022,12 @@
         <!-- SCREEN: DRIVER PROFILE -->
         <section class="screen" id="screen-profile">
           <div class="app-header">
-            <button class="back-btn" data-open="home">‹</button>
+            <button class="back-btn" data-open="home" data-tip="nav.home" aria-label="Home">‹</button>
             <h1>Driver Profile</h1>
-            <span class="bank-pts" id="prof-rank-badge">RANK 1</span>
+            <span class="bank-pts" id="prof-rank-badge" data-tip="profile.rank">RANK 1</span>
           </div>
 
-          <div class="prof-rank-card" id="prof-rank-card">
+          <div class="prof-rank-card" id="prof-rank-card" data-tip="profile.rank">
             <div class="prof-rank-top">
               <div class="prof-emblem" id="prof-emblem">★</div>
               <div class="prof-rank-info">
@@ -1035,37 +1036,37 @@
                 <div class="prof-rank-sub" id="prof-rank-sub">Next: Village Courier</div>
               </div>
             </div>
-            <div class="veh-bar"><div class="veh-bar-fill prof-prog" id="prof-rank-bar"></div></div>
+            <div class="veh-bar" data-tip="profile.rank_bar"><div class="veh-bar-fill prof-prog" id="prof-rank-bar"></div></div>
             <div class="prof-rank-req" id="prof-rank-req">€3,500 earned or 3 missions</div>
           </div>
 
           <div class="prof-grid">
-            <div class="prof-cell">
+            <div class="prof-cell" data-tip="profile.distance">
               <span>Distance Driven</span>
               <strong id="prof-km">0.0 mi</strong>
               <small id="prof-fuel">0.0 gal fueled</small>
             </div>
-            <div class="prof-cell">
+            <div class="prof-cell" data-tip="profile.earned">
               <span>Total Earned</span>
               <strong id="prof-earned">€0</strong>
               <small id="prof-balance">Bal €5,000</small>
             </div>
-            <div class="prof-cell">
+            <div class="prof-cell" data-tip="profile.missions">
               <span>Missions Done</span>
               <strong id="prof-missions">0</strong>
               <small id="prof-missions-sub">0 jobs · 0 rides · 0 taxi</small>
             </div>
-            <div class="prof-cell">
+            <div class="prof-cell" data-tip="profile.best_lap">
               <span>Nordschleife PB</span>
               <strong id="prof-pb">--:--.-</strong>
               <small id="prof-pb-sub">0/3 exam laps</small>
             </div>
-            <div class="prof-cell">
+            <div class="prof-cell" data-tip="profile.garage">
               <span>Garage &amp; Quests</span>
               <strong id="prof-garage">0 / 61</strong>
               <small id="prof-quests">0 / 8 quests</small>
             </div>
-            <div class="prof-cell">
+            <div class="prof-cell" data-tip="profile.record">
               <span>Driving Record</span>
               <strong id="prof-tickets">0 tickets</strong>
               <small id="prof-points">0 license pts</small>
@@ -1081,75 +1082,79 @@
         <!-- SCREEN: SETTINGS -->
         <section class="screen" id="screen-settings">
           <div class="app-header">
-            <button class="back-btn" data-open="home">‹</button>
+            <button class="back-btn" data-open="home" data-tip="nav.home" aria-label="Home">‹</button>
             <h1>Settings</h1>
           </div>
           <div class="set-list">
-            <div class="set-info pc-only">
+            <div class="set-info pc-only" data-tip="settings.display">
               <span>Detected Display</span>
               <strong id="set-display">Browser Mode</strong>
             </div>
-            <div class="set-slider-card pc-only">
+            <div class="set-slider-card pc-only" data-tip="settings.scale">
               <div class="set-slider-top">
                 <span>Phone Scale</span>
                 <strong id="set-scale-val">1.0×</strong>
               </div>
               <input class="cp-vol-slider" id="set-scale-slider" type="range" min="70" max="130" step="5" value="100" aria-label="Phone scale" />
             </div>
-            <div class="set-slider-card">
+            <div class="set-slider-card" data-tip="settings.text_size">
               <div class="set-slider-top">
                 <span>Text Size</span>
                 <strong id="set-text-scale-val">100%</strong>
               </div>
               <input class="cp-vol-slider" id="set-text-scale-slider" type="range" min="85" max="145" step="5" value="100" aria-label="Text size" />
             </div>
-            <div class="set-slider-card pc-only">
+            <div class="set-slider-card pc-only" data-tip="settings.opacity">
               <div class="set-slider-top">
                 <span>Phone Opacity</span>
                 <strong id="set-opacity-val">98%</strong>
               </div>
               <input class="cp-vol-slider" id="set-opacity-slider" type="range" min="50" max="100" step="2" value="98" aria-label="Phone opacity" />
             </div>
-            <button class="set-row nav-item pc-only" id="set-phone-key-btn">
+            <button class="set-row nav-item pc-only" id="set-phone-key-btn" data-tip="settings.phone_key">
               <span>Show / Hide Phone Key</span>
               <strong id="set-phone-key-val">F10 ›</strong>
             </button>
-            <button class="set-row nav-item pc-only" id="set-mouse-key-btn">
+            <button class="set-row nav-item pc-only" id="set-mouse-key-btn" data-tip="settings.mouse_key">
               <span>Mouse Mode Key</span>
               <strong id="set-mouse-key-val">ALT+M ›</strong>
             </button>
-            <button class="set-row nav-item pc-only" id="set-automouse-btn">
+            <button class="set-row nav-item pc-only" id="set-automouse-btn" data-tip="settings.auto_mouse">
               <span>Auto-Mouse on Open</span>
               <strong id="set-automouse-val">ON</strong>
             </button>
-            <button class="set-row nav-item" id="set-units-btn">
+            <button class="set-row nav-item" id="set-tips-btn" data-tip="settings.tips">
+              <span>Tips</span>
+              <strong id="set-tips-val">ON</strong>
+            </button>
+            <button class="set-row nav-item" id="set-units-btn" data-tip="settings.units">
               <span>Units</span>
               <strong id="set-units-val">Imperial</strong>
             </button>
-            <button class="set-row nav-item" id="set-currency-btn">
+            <button class="set-row nav-item" id="set-currency-btn" data-tip="settings.currency">
               <span>Currency Sign</span>
               <strong id="set-currency-val">Dollar ($)</strong>
             </button>
-            <button class="set-row nav-item" id="set-alert-sound-btn">
+            <button class="set-row nav-item" id="set-alert-sound-btn" data-tip="settings.alert_sound">
               <span>Speed-Trap Sound</span>
               <strong id="set-alert-sound-val">Radar Detector</strong>
             </button>
-            <div class="set-slider-card">
+            <div class="set-slider-card" data-tip="settings.alert_volume">
               <div class="set-slider-top">
                 <span>Alert Volume</span>
                 <strong id="set-alert-vol-val">75%</strong>
               </div>
               <input class="cp-vol-slider" id="set-alert-vol-slider" type="range" min="0" max="100" step="5" value="75" aria-label="Speed-trap alert volume" />
             </div>
-            <button class="set-row nav-item" id="set-gps-voice-btn">
+            <button class="set-row nav-item" id="set-gps-voice-btn" data-tip="settings.voice">
               <span>GPS Voice (beta)</span>
               <strong id="set-gps-voice-val">ON</strong>
             </button>
-            <button class="set-row nav-item" id="set-gps-voice-style-btn">
+            <button class="set-row nav-item" id="set-gps-voice-style-btn" data-tip="settings.voice_style">
               <span>GPS Voice Style</span>
               <strong id="set-gps-voice-style-val">Female</strong>
             </button>
-            <div class="set-slider-card">
+            <div class="set-slider-card" data-tip="settings.voice_volume">
               <div class="set-slider-top">
                 <span>GPS Voice Volume</span>
                 <strong id="set-gps-voice-vol-val">85%</strong>
@@ -1158,28 +1163,28 @@
             </div>
             <div class="set-career" id="set-career"></div>
             <div class="set-phones" id="set-phones"></div>
-            <button class="set-row nav-item pc-only" id="set-anchor-btn">
+            <button class="set-row nav-item pc-only" id="set-anchor-btn" data-tip="settings.anchor">
               <span>Screen Anchor</span>
               <strong id="set-anchor-val">Auto (Bottom-Left)</strong>
             </button>
-            <button class="set-row nav-item accent pc-only" id="set-peek-btn">
+            <button class="set-row nav-item accent pc-only" id="set-peek-btn" data-tip="settings.peek">
               <span>Test Peek Notification</span>
               <strong>Run ›</strong>
             </button>
-            <button class="set-row nav-item" id="set-seed-pois-btn">
+            <button class="set-row nav-item" id="set-seed-pois-btn" data-tip="settings.restore_places">
               <span>Restore ACE Starter POIs</span>
               <strong>Sync</strong>
             </button>
-            <button class="set-row nav-item pc-only" id="set-hide-btn">
+            <button class="set-row nav-item pc-only" id="set-hide-btn" data-tip="settings.hide">
               <span>Pocket Phone</span>
               <strong id="set-hk-phone">F10</strong>
             </button>
-            <button class="set-row nav-item danger" id="set-reset-career-btn">
+            <button class="set-row nav-item danger" id="set-reset-career-btn" data-tip="settings.reset">
               <span>Reset Career Progress</span>
               <strong>Reset ›</strong>
             </button>
           </div>
-          <div class="hotkey-help pc-only" id="hotkey-help">
+          <div class="hotkey-help pc-only" id="hotkey-help" data-tip="settings.keys">
             <div><strong>F10</strong> Pull up / pocket phone</div>
             <div><strong>ALT+M</strong> Toggle Mouse vs Driving mode</div>
             <div><strong>Drag Top Bar</strong> Move phone anywhere on screen</div>
@@ -1193,7 +1198,7 @@
               <p class="fm-note kb-note" id="kbm-note">Tap any key below — applies live with no restart. Picking the other action's key swaps them.</p>
               <div class="kb-grid" id="kbm-grid"></div>
               <div class="fm-actions">
-                <button class="fm-btn decline" id="kbm-cancel-btn">Close</button>
+                <button class="fm-btn decline" id="kbm-cancel-btn" data-tip="settings.key_close">Close</button>
               </div>
             </div>
           </div>
@@ -1206,8 +1211,8 @@
               <div class="fm-title" id="crm-title">Reset Entire Career?</div>
               <p class="fm-note" id="crm-note">This clears your balance back to €5,000, transaction history, speeding tickets &amp; points, active/past contracts, and owned garage cars. Your POIs, phone settings, and saved ACE PI ratings stay untouched.</p>
               <div class="fm-actions">
-                <button class="fm-btn decline" id="crm-cancel-btn">Cancel</button>
-                <button class="fm-btn danger-confirm" id="crm-confirm-btn">Continue ›</button>
+                <button class="fm-btn decline" id="crm-cancel-btn" data-tip="settings.reset_cancel">Cancel</button>
+                <button class="fm-btn danger-confirm" id="crm-confirm-btn" data-tip="settings.reset_confirm">Continue ›</button>
               </div>
             </div>
           </div>
@@ -1215,20 +1220,21 @@
 
         <!-- Bottom Frosted Dock -->
         <nav class="dock" id="phone-dock">
-          <button class="dock-btn" id="dock-back-btn" data-nav-action="back" title="Back">
+          <button class="dock-btn" id="dock-back-btn" data-nav-action="back" aria-label="Back" data-tip="dock.back">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
               <polyline points="15 18 9 12 15 6"/>
             </svg>
           </button>
-          <button class="dock-btn" id="dock-home-btn" data-open="home" title="Home">
+          <button class="dock-btn" id="dock-home-btn" data-open="home" aria-label="Home" data-tip="dock.home">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>
             </svg>
           </button>
+          <button class="dock-btn tips-btn" id="dock-tips-btn" type="button" aria-label="Explain this screen" aria-pressed="false" data-tip="tips.button">?</button>
         </nav>
 
         <!-- Mode Hint & Home Pill -->
-        <div class="mode-strip pc-only" id="mode-strip">DRIVE MODE · ALT+M MOUSE · F10 HIDE</div>
+        <div class="mode-strip pc-only" id="mode-strip" data-tip="status.mode">DRIVE MODE · ALT+M MOUSE · F10 HIDE</div>
         <div class="home-indicator-wrap pc-only"><div class="home-indicator"></div></div>
 
       </div>
