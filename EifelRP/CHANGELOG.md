@@ -10,6 +10,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 Versions 0.3.0 and up are Kevin's extended version. They start from the original EifelRP 0.2.0 by stralec. All of them were built on one day, so the dates are the same; the order is what counts. "Not tried in the game yet" is the state when 0.15 was made.
 
+## [0.6.0] - 2026-12-16
+
+### Added
+- Running costs: insurance that follows your driving and pays most of a big repair, and garage rent from the third car on, billed per 25 miles driven. Car loans at the dealer with instalments and early payoff. Both are in EifelBank's new Bills tab and each has its own switch.
+- Car deliveries: take a customer's car from a garage to its owner. Damage done on the way comes out of the pay.
+- Night work from 22:00 to 06:00 game time: jobs and rides pay 25% more, and unmarked packages pay half as much again if they arrive in time.
+
 ## [0.5.0] - 2026-12-16
 
 ### Added

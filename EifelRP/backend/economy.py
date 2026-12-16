@@ -168,6 +168,7 @@ class EconomyEngine:
         self.db = db
         self._config: dict[str, Any] = db.get_economy_config()
         self.load_fuel: Any = None  # CargoEngine, set by the app: extra gas used by loads
+        self.insurance: Any = None  # MoneyEngine, set by the app: pays part of repairs, hears of crashes
         self._session_key: tuple[str, str] | None = None
         self._grace_until: float = 0.0
         self._disconnected_since: float | None = None
@@ -671,6 +672,8 @@ class EconomyEngine:
                 self._clear_repair_pending()
             elif self._ref_damage is None or damage > self._ref_damage:
                 if self._ref_damage is not None and (damage - self._ref_damage) >= HEAVY_WRECK_SPIKE_PTS:
+                    if self.insurance is not None:
+                        self.insurance.note_crash()
                     events.append(
                         {
                             "kind": "heavy_wreck",
@@ -701,11 +704,14 @@ class EconomyEngine:
                         shop = "Roadside Reset"
                         method = "Car Reset"
                     cost_r = compute_repair_cost(repaired, cfg)
+                    covered = self.insurance.cover(cost_r) if self.insurance is not None else 0.0
+                    cost_r -= covered
+                    cover_note = f" · Insurance paid €{covered:.0f}" if covered > 0.0 else ""
                     tx = self.db.record_transaction(
                         kind="repair",
                         amount=-cost_r,
                         title=f"Repair · {shop}",
-                        detail=f"-{repaired:.0f} dmg ({method})",
+                        detail=f"-{repaired:.0f} dmg ({method}){cover_note}",
                         car_model=car_model,
                         game_clock=game_clock,
                     )
@@ -713,9 +719,10 @@ class EconomyEngine:
                         {
                             "kind": "repair",
                             "method": method,
+                            "points": repaired,
                             "amount": -cost_r,
                             "title": f"Repair Paid · -€{cost_r:.0f}",
-                            "message": f"{shop} (-{repaired:.0f} dmg)",
+                            "message": f"{shop} (-{repaired:.0f} dmg){cover_note}",
                             "icon": "🔧",
                             "variant": "default",
                             "transaction": tx,

@@ -6,7 +6,7 @@
 
 const PART_STATE = { fitted: "Fitted", ordered: "Ordered", owned: "In your garage" };
 
-export function createCareer({ state, carPictures, apiReq, showNotif, formatEur, fmtKm, fmtMass, unitText, rerenderGarage }) {
+export function createCareer({ state, carPictures, apiReq, showNotif, formatEur, fmtKm, fmtMass, unitText, rerenderGarage, rerenderBank }) {
   const view = { carKey: null, shelfOpen: false, armed: null, armTimer: 0, busy: false, buildName: "", carName: null };
 
   const data = () => state.career || {};
@@ -75,6 +75,7 @@ export function createCareer({ state, carPictures, apiReq, showNotif, formatEur,
   function rerender() {
     if (state.screen === "garage") rerenderGarage();
     if (state.screen === "profile") renderLicense();
+    rerenderBank(); // its Bills tab comes and goes with the switches
   }
 
   function bar(left) {
@@ -405,6 +406,10 @@ export function createCareer({ state, carPictures, apiReq, showNotif, formatEur,
     ["load_fuel", "Loads Use More Gas"],
     ["car_pictures", "Car Pictures"],
     ["car_view", "3D Car in the Shop"],
+    ["running_costs", "Insurance & Garage Rent"],
+    ["loans", "Car Loans"],
+    ["car_delivery", "Car Delivery"],
+    ["night_work", "Night Work"],
   ];
 
   function renderSettings() {
@@ -425,6 +430,8 @@ export function createCareer({ state, carPictures, apiReq, showNotif, formatEur,
   }
 
   return {
+    /** For money.js, so its buttons ask twice and refresh the same way. */
+    tools: { make, button, payButton, send, section },
     /** Draws the Used and Shop tabs. Returns false for the tabs phone.js draws itself. */
     renderTab(feed, tab) {
       if (tab !== "used" && tab !== "shop") return false;

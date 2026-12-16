@@ -184,7 +184,12 @@ CARGO_SPECS: dict[str, tuple[int, float, float]] = {
     "Marshal Post Generator": (1, 160.0, 70.0),
     "Village Band Drum Kit": (5, 75.0, 8.0),
     "Box of Workshop Manuals": (6, 24.0, 15.0),
+    # Night work. Nobody says what is in them.
+    "Unmarked Envelope": (1, 1.0, 0.5),
+    "Unmarked Package": (1, 12.0, 6.0),
+    "Unmarked Crate": (1, 60.0, 25.0),
 }
+UNMARKED_TITLES = ("Unmarked Envelope", "Unmarked Package", "Unmarked Crate")
 BIG_CARGO: dict[str, list[str]] = {
     "garage": ["Set of Four Slicks", "Crated Gearbox"],
     "delivery": ["Team Dinner for Forty", "Folding Pit Lounge"],
@@ -296,6 +301,8 @@ class CargoEngine:
         return str(self.garage.owned[0]["catalog_id"]) if self.garage.owned else ""
 
     def plan(self, job: dict[str, Any]) -> list[dict[str, Any]] | None:
+        if job.get("car_delivery"):
+            return []  # the car is the cargo
         space = car_space(self.car_id())
         kind = job.get("job_type")
         if kind in ("passenger", "taxi"):
@@ -305,6 +312,8 @@ class CargoEngine:
     # --- Weight on board ---
     @staticmethod
     def job_kg(job: dict[str, Any]) -> float:
+        if job.get("car_delivery"):
+            return 0.0
         kind = job.get("job_type")
         if kind == "passenger":
             return RIDER_KG + RIDER_BAG[1]
@@ -329,6 +338,10 @@ class CargoEngine:
         pool = [*base, *BIG_CARGO.get(dest_category, BIG_CARGO["custom"])]
         return [t for t in pool if self.plan({"cargo": t}) is not None] or base
 
+    def unmarked_titles(self) -> list[str]:
+        """Unmarked parcels for the current car. The envelope goes in every car."""
+        return [t for t in UNMARKED_TITLES if not self.space_on or self.plan({"cargo": t}) is not None]
+
     def mark(self) -> dict[str, Any]:
         """Added to a job when it is accepted: this one has to fit the car until it is done."""
         return {"cargo_load": True} if self.space_on else {}
@@ -349,7 +362,7 @@ class CargoEngine:
     def view(self, job: dict[str, Any]) -> dict[str, Any]:
         """The job as the phone sees it, with its load plan for the current car."""
         out = {k: v for k, v in job.items() if k != "cargo_load"}
-        if not self.space_on:
+        if not self.space_on or job.get("car_delivery"):
             return out
         person = job.get("job_type") in ("passenger", "taxi")
         pieces, liters, _ = CARGO_SPECS.get(str(job.get("cargo")), DEFAULT_PARCEL)
@@ -384,7 +397,11 @@ class CargoEngine:
         offers, swapped = self.jobs.offers, False
         for i, offer in enumerate(offers):
             stale = self.plan(offer) is None if self.space_on else offer["cargo"] in _BIG_TITLES
-            if not stale:
+            if not stale or offer.get("car_delivery"):
+                continue
+            if offer.get("unmarked"):
+                offers[i] = {**offer, "cargo": self.jobs._rng.choice(self.unmarked_titles())}
+                swapped = True
                 continue
             dest = str((offer.get("dropoff") or {}).get("category") or "custom")
             base = list(CARGO_BY_DEST_CATEGORY.get(dest, CARGO_BY_DEST_CATEGORY["custom"]))
@@ -397,7 +414,8 @@ class CargoEngine:
     # --- Extra gas ---
     def owed_liters(self, car_model: str) -> float:
         """Extra liters to bill at the next pump stop in this car."""
-        owed = round(self.fuel.get(str(car_model or ""), 0.0), 3) if self.fuel_on else 0.0
+        on = self.fuel_on and not self.garage.is_borrowed()  # a customer's car doesn't pay an old tab
+        owed = round(self.fuel.get(str(car_model or ""), 0.0), 3) if on else 0.0
         return owed if owed >= MIN_BILL_LITERS else 0.0
 
     def settle(self, car_model: str) -> None:

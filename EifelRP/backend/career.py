@@ -81,7 +81,8 @@ SELLERS = (
 FAULT_WEAR_MULT = 2.5
 
 DEFAULT_CONFIG = {"license": True, "servicing": True, "market": True, "parts_billing": True,
-                  "cargo_space": True, "load_fuel": True, "car_pictures": True, "car_view": True}
+                  "cargo_space": True, "load_fuel": True, "car_pictures": True, "car_view": True,
+                  "running_costs": True, "loans": True, "car_delivery": True, "night_work": True}
 SAVE_EVERY_KM = 0.25
 
 
@@ -104,6 +105,7 @@ class CareerEngine:
         self.market: dict[str, Any] = db.get_meta_json("career_market") or {"listings": [], "left_sec": 0.0}
         self.workshop: Any = None  # set by the app; None when only the engine runs (tests)
         self.at_garage: str | None = None
+        self.step_km = 0.0  # driven live since the last frame
         self._last_xyz: tuple[float, float] | None = None
         self._last_ts: float | None = None
         self._unsaved_km = 0.0
@@ -509,10 +511,13 @@ class CareerEngine:
         return car, event
 
     # --- Money ---
-    def charge(self, amount: float, kind: str, title: str, detail: str, telemetry: dict[str, Any] | None) -> None:
+    def check_funds(self, amount: float) -> None:
         short = amount - float(self.db.get_wallet()["balance"])
         if short > 0.0:
             raise ValueError(f"Need €{short:,.0f} more.")
+
+    def charge(self, amount: float, kind: str, title: str, detail: str, telemetry: dict[str, Any] | None) -> None:
+        self.check_funds(amount)
         telemetry = telemetry or {}
         self.db.record_transaction(
             kind=kind,
@@ -527,6 +532,7 @@ class CareerEngine:
     def update(self, telemetry: dict[str, Any], pois: list[dict[str, Any]], now: float) -> tuple[list[dict[str, Any]], bool]:
         """Returns (events to notify, whether the phone should redraw)."""
         changed = False
+        self.step_km = 0.0
         if not self.market["listings"] and self.market["left_sec"] <= 0.0 and self.config["market"] and self.garage.owned:
             self.rotate_market()
             changed = True
@@ -549,7 +555,7 @@ class CareerEngine:
             step = math.hypot(x - self._last_xyz[0], z - self._last_xyz[1])
             if step >= 0.5:
                 self._last_xyz = (x, z)
-                km = step / 1000.0 if step <= 80.0 else 0.0
+                km = self.step_km = step / 1000.0 if step <= 80.0 else 0.0
 
         here = None
         if float(car.get("speed_kmh") or 0.0) < PARKED_KMH:
@@ -581,7 +587,7 @@ class CareerEngine:
             event = self._drive_license(km)
             if event:
                 events.append(event)
-        car_id = self.garage.latest_current.get("owned_car_id")
+        car_id = None if self.garage.is_borrowed() else self.garage.latest_current.get("owned_car_id")
         if self.config["servicing"] and car_id is not None and (km > 0.0 or sec > 0.0):
             owned = next((c for c in self.garage.owned if c["id"] == car_id), None)
             if owned is not None:

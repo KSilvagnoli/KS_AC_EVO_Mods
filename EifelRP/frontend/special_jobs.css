@@ -1,0 +1,34 @@
+/* Car deliveries and night work: extra cards and lines on the Courier and Rides screens */
+.sj-mono, .sj-night, .sj-limit, .sj-strip, .sj-state {
+  font-family: var(--mono);
+  font-size: calc(9.6px * var(--text-scale, 1));
+  line-height: 1.35;
+}
+.sj-mono { color: var(--muted); }
+.sj-night { color: #a5b4fc; }
+.sj-limit { color: #fdba74; }
+.sj-strip {
+  flex-shrink: 0;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: rgba(79, 70, 229, 0.2);
+  border: 1px solid rgba(129, 140, 248, 0.4);
+  color: #c7d2fe;
+}
+.job-card.sj-card { cursor: default; border-color: rgba(45, 212, 191, 0.34); }
+.job-card.sj-card:hover { background: var(--glass); border-color: rgba(45, 212, 191, 0.5); }
+.jc-tier.sj-tag { background: rgba(45, 212, 191, 0.2); color: #99f6e4; }
+.jc-tier.unmarked { background: rgba(129, 140, 248, 0.26); color: #c7d2fe; }
+.sj-car, .sj-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.sj-car strong {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: calc(11.8px * var(--text-scale, 1));
+}
+.sj-row { flex-shrink: 0; font-size: calc(10px * var(--text-scale, 1)); color: var(--muted); }
+.sj-btns { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 5px; margin-top: 2px; }
+.sj-active { display: flex; flex-direction: column; gap: 5px; }
+.sj-state.ok { color: #86efac; }
+.sj-state.wait { color: #fde68a; }

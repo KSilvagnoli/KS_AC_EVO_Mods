@@ -137,6 +137,7 @@ class EifelCompanionApp(CareerApi, PhoneLinkApi):
         self._last_nord_live: dict[str, Any] = dict(self.lap_tracker.latest_live)
         self.contracts = ContractEngine(self.db, self.router)
         self.cargo.attach(self.contracts)
+        self.special.attach(self.contracts)
         if not self.contracts.taxi_offers and not (
             self.contracts.active and self.contracts.active.get("job_type") == "taxi"
         ):
@@ -386,6 +387,7 @@ class EifelCompanionApp(CareerApi, PhoneLinkApi):
 
     # --- Phase 2: Economy REST endpoints ---
     async def _emit_economy_event(self, ev: dict[str, Any]) -> None:
+        self.money.hold(time.monotonic())
         snapshot = self.db.get_economy_snapshot()
         await self.server.broadcast_json(
             {"type": "economy_event", "event": ev, "economy": snapshot}
@@ -410,6 +412,8 @@ class EifelCompanionApp(CareerApi, PhoneLinkApi):
                 await self._career_ticket(ev["ticket"])
         else:
             play_cash_sound(enabled=self.enable_beep)
+            if ev.get("kind") == "repair":
+                self.special.note_repair(float(ev.get("points") or 0.0))
             if ev.get("kind") == "repair" and ev.get("method") == "Car Reset":
                 if self.contracts.reset_clean_streak():
                     await self.server.broadcast_json(
@@ -461,7 +465,9 @@ class EifelCompanionApp(CareerApi, PhoneLinkApi):
         self.garage.reset_all(self.latest_telemetry)
         self.career.reset_all()
         self.cargo.reset_all()
+        self.special.reset_all()
         self.workshop.reset_bills()
+        self.money.reset_all()
         cur_tier = str(self.garage.get_current(self.latest_telemetry).get("tier") or "starter")
         self.messages.reset_all(
             game_clock=str((self.latest_telemetry.get("clock") or {}).get("formatted") or ""),
@@ -656,7 +662,8 @@ class EifelCompanionApp(CareerApi, PhoneLinkApi):
                 extract_car_damage(car_obj), extract_max_zone_damage(car_obj)
             ):
                 raise ValueError("Car is heavily damaged — repair it before starting a NurbTaxi lap.")
-        if not g_cur["allowed_for_jobs"]:
+        customer_car = (offer or {}).get("car_delivery")  # needs that model, not an owned car
+        if not g_cur["allowed_for_jobs"] and (not customer_car or g_cur["needs_starter"]):
             raise ValueError(g_cur["reason"] or "Switch to an owned vehicle in ACE first.")
         if offer and offer.get("job_type") == "passenger" and g_cur.get("has_passenger_seat") is False and g_cur.get("enforce_garage", True):
             raise ValueError("No passenger seat in this single-seater — switch to a 2+ seat car in ACE.")
@@ -665,8 +672,8 @@ class EifelCompanionApp(CareerApi, PhoneLinkApi):
             raise ValueError(blocked)
         active = self.contracts.accept_offer(
             offer_id,
-            payout_mult=float(g_cur.get("payout_mult") or 1.0),
-            car_tier_label=str(g_cur.get("tier_label") or ""),
+            payout_mult=1.0 if customer_car else float(g_cur.get("payout_mult") or 1.0),
+            car_tier_label=str((customer_car or g_cur).get("tier_label") or ""),
         )
         play_prompt_sound(enabled=self.enable_beep)
         snap = self.contracts.get_snapshot()
@@ -687,6 +694,7 @@ class EifelCompanionApp(CareerApi, PhoneLinkApi):
                 )
             ),
             "icon": "🏁" if is_taxi else ("🧑" if is_ride else "📦"),
+            **self.special.accept_text(active),
             "contract": {k: v for k, v in active.items() if k != "_offer_backup"},
         }
         await self.server.broadcast_json(
@@ -759,6 +767,7 @@ class EifelCompanionApp(CareerApi, PhoneLinkApi):
         body = req.json()
         car, ev = self.garage.sell_car(int(body["car_id"]), telemetry=self.latest_telemetry)
         self.career.forget_car(car["id"])
+        self.money.car_sold(car, ev, self.latest_telemetry)
         await self._career_broadcast()
         play_cash_sound(enabled=self.enable_beep)
         g_snap = self.garage.get_snapshot(include_catalog=False)
@@ -831,6 +840,7 @@ class EifelCompanionApp(CareerApi, PhoneLinkApi):
         print(f"[Messages] {contact_name}: {msg_body[:90]}", flush=True)
 
     async def _emit_quest_event(self, qev: dict[str, Any]) -> None:
+        self.money.hold(time.monotonic())
         tier = str(self.garage.get_current(self.latest_telemetry).get("tier") or "starter")
         snap = self.messages.get_snapshot(current_car_tier=tier)
         qtype = str(qev.get("type") or "")
@@ -1438,6 +1448,7 @@ class EifelCompanionApp(CareerApi, PhoneLinkApi):
             elif active_type == "taxi" and g_cur.get("has_passenger_seat") is False:
                 veh_ok = False
             load_lock = self.cargo.lock_reason() if veh_ok else ""
+            veh_ok, load_lock = self.special.vehicle_rule(g_cur, frame, t0) or (veh_ok, load_lock)
             active_stage = str(self.contracts.active.get("stage") or "") if self.contracts.active else ""
             has_guest_onboard = (active_type == "passenger" and active_stage == "to_dropoff") or active_is_taxi_lap
             rw_dist = (
@@ -1479,6 +1490,7 @@ class EifelCompanionApp(CareerApi, PhoneLinkApi):
                             "default",
                         )
                     continue
+                self.money.hold(t0)
                 c_snap = self.contracts.get_snapshot()
                 payload: dict[str, Any] = {
                     "type": "contract_event",

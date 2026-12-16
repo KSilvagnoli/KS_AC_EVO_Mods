@@ -76,6 +76,7 @@ class GarageEngine:
         self._last_xyz: tuple[float, float] | None = None
         self._pending_m: float = 0.0
         self.latest_current: dict[str, Any] = self.resolve_model("")
+        self.borrowed_id: str | None = None  # a customer's car on delivery, see car_delivery.py
 
     def _enrich(self, row: dict[str, Any]) -> dict[str, Any]:
         car = _enrich_owned(row, self._pi_overrides)
@@ -94,6 +95,10 @@ class GarageEngine:
         """Let the career engine price a trade-in by wear, faults and mileage."""
         self._resale_hook = hook
         self._reload_owned()
+
+    def is_borrowed(self) -> bool:
+        """Driving a customer's car. It may be the same model as one the player owns."""
+        return self.borrowed_id is not None and self.latest_current.get("catalog_id") == self.borrowed_id
 
     def refresh_owned(self) -> None:
         self._reload_owned()
@@ -202,8 +207,9 @@ class GarageEngine:
         return dict(cur)
 
     def buy_catalog_car(
-        self, catalog_id: str, telemetry: dict[str, Any] | None = None
+        self, catalog_id: str, telemetry: dict[str, Any] | None = None, *, loan_eur: float = 0.0
     ) -> tuple[dict[str, Any], dict[str, Any]]:
+        """`loan_eur` is the part of the price a bank loan pays."""
         cid = str(catalog_id or "").strip()
         entry = CAR_BY_ID.get(cid)
         if entry is None:
@@ -213,9 +219,10 @@ class GarageEngine:
 
         is_free_starter = len(self._owned) == 0 and entry["tier"] == "starter"
         price = 0.0 if is_free_starter else float(entry["price_eur"])
+        paid = price - loan_eur
         wallet = self.db.get_wallet()
-        if price > 0.0 and wallet["balance"] < price:
-            short = price - wallet["balance"]
+        if paid > 0.0 and wallet["balance"] < paid:
+            short = paid - wallet["balance"]
             raise ValueError(f"Need €{short:,.0f} more to buy {entry['name']}.")
 
         raw_live = _extract_model(telemetry)
@@ -236,9 +243,10 @@ class GarageEngine:
         )
         tx = self.db.record_transaction(
             kind="purchase",
-            amount=-price,
+            amount=-paid,
             title=f"{'Starter' if is_free_starter else 'Dealer'} · {entry['name']}",
-            detail="Free starter car" if is_free_starter else f"{entry['tier_code']} {entry['tier_label']} · {entry['payout_mult']:.2g}× pay",
+            detail="Free starter car" if is_free_starter else f"{entry['tier_code']} {entry['tier_label']} · {entry['payout_mult']:.2g}× pay"
+            + (f" · €{loan_eur:,.0f} on a loan" if loan_eur > 0.0 else ""),
             car_model=raw_live or entry["name"],
             game_clock=_extract_clock(telemetry),
         )
@@ -246,7 +254,7 @@ class GarageEngine:
         self.latest_current = self.resolve_model(raw_live)
         ev = {
             "kind": "garage_acquired",
-            "title": "Starter Claimed!" if is_free_starter else f"Purchased · -€{price:,.0f}",
+            "title": "Starter Claimed!" if is_free_starter else f"Purchased · -€{paid:,.0f}",
             "message": f"{entry['name']} — select it in ACE to drive",
             "icon": "🔑",
             "car": car,
@@ -405,7 +413,7 @@ class GarageEngine:
     def record_job_completed(self, raw_model: str) -> bool:
         cur = self.resolve_model(raw_model)
         cid = cur.get("owned_car_id")
-        if cid is None:
+        if cid is None or self.is_borrowed():
             return False
         self.db.add_garage_car_stats(int(cid), delta_jobs=1)
         self._reload_owned()
@@ -435,7 +443,8 @@ class GarageEngine:
             self._last_xyz = None
             self._pending_m = 0.0
 
-        if is_eifel_free_roam(telemetry) and int(telemetry.get("status_code", 0)) == 2 and cur["owned_car_id"] is not None:
+        own_car = cur["owned_car_id"] is not None and not self.is_borrowed()
+        if is_eifel_free_roam(telemetry) and int(telemetry.get("status_code", 0)) == 2 and own_car:
             car = telemetry.get("car") or {}
             x, z = float(car.get("x", 0.0)), float(car.get("z", 0.0))
             if self._last_xyz is not None:

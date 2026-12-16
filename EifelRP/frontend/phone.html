@@ -17,6 +17,8 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="theme-color" content="#0f2419" />
+  <link rel="stylesheet" href="/money.css" />
+  <link rel="stylesheet" href="/special_jobs.css" />
 </head>
 <body>
   <div class="phone-stage">
@@ -478,6 +480,7 @@
           <div class="bank-tabs" role="tablist">
             <button class="btab nav-item active" id="btab-activity" data-bank-tab="activity">Activity</button>
             <button class="btab nav-item" id="btab-summary" data-bank-tab="summary">Summary</button>
+            <button class="btab nav-item hidden" id="btab-bills" data-bank-tab="bills">Bills</button>
           </div>
 
           <div class="bank-feed" id="bank-feed">
@@ -547,6 +550,7 @@
               </div>
             </div>
             <div class="cg-load hidden" id="ja-load"></div>
+            <div class="sj-active hidden" id="ja-special"></div>
             <div class="ja-chips">
               <span class="ja-chip" id="ja-dist-chip">0.0 mi</span>
               <span class="ja-chip ok" id="ja-clean-chip">Clean +€0</span>
@@ -636,6 +640,7 @@
               <div class="veh-bar"><div class="veh-bar-fill ride-sat" id="ra-sat-bar"></div></div>
             </div>
             <div class="cg-load hidden" id="ra-load"></div>
+            <div class="sj-active hidden" id="ra-special"></div>
             <div class="ja-chips">
               <span class="ja-chip" id="ra-dist-chip">0.0 mi</span>
               <span class="ja-chip ok" id="ra-tip-chip">Tip +€0</span>

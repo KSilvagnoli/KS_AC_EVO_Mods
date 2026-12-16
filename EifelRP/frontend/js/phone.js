@@ -12,6 +12,8 @@ import { createCareer } from "./career.js";
 import { loadLine, renderLoad, spaceLine } from "./cargo.js";
 import { createCarPictures } from "./car_pictures.js";
 import { createRealPhone, isRealPhone } from "./mobile.js";
+import { billKind, createMoney } from "./money.js";
+import { createSpecialJobs } from "./special_jobs.js";
 import {
   setUnits,
   isImperial,
@@ -479,7 +481,7 @@ function renderEconomyContext() {
   renderServiceModal();
 }
 
-const TX_ICON_MAP = { blitzer: "!", fuel: "⛽", repair: "🔧", exam: "🏁", income: "+", purchase: "🔑", sale: "€", service: "🔧", parts: "🔧", course: "✓" };
+const TX_ICON_MAP = { blitzer: "!", fuel: "⛽", repair: "🔧", exam: "🏁", income: "+", purchase: "🔑", sale: "€", service: "🔧", parts: "🔧", course: "✓", insurance: "☂", rent: "⌂", loan: "€" };
 const RE_FUEL_DETAIL = new RegExp("\\+([\\d.]+)\\s*L(?:\\s*\\((\\d+×)\\))?(?:\\s*@\\s*€([\\d.]+)/L)?", "i");
 const RE_LOAD_DETAIL = /Load \+([\d.]+) L \(€([\d.]+)\)/;
 const RE_REPAIR_DETAIL = new RegExp("-?([\\d.]+)\\s*dmg(?:\\s*\\(([^)]+)\\))?", "i");
@@ -549,6 +551,9 @@ function summarizeTransaction(tx) {
     label = "Vehicle Sale";
     place = subj || tx.car_model || "";
     kicker = "VEHICLE SALE";
+  } else if (billKind(kind)) {
+    [label, kicker] = billKind(kind);
+    place = subj;
   }
   const subParts = [];
   if (place) subParts.push(place);
@@ -676,6 +681,8 @@ function renderBankDetail() {
     if (rm) {
       addRow("Damage Fixed", `${rm[1]} pts`);
       if (rm[2]) addRow("Service Type", rm[2]);
+      const im = detail.match(/Insurance paid €(\d+)/);
+      if (im) addRow("Insurance Paid", formatEur(Number(im[1]), 0), "pos");
     } else if (detail) {
       addRow("Details", detail);
     }
@@ -917,6 +924,7 @@ function renderEconomy() {
 
   const feed = document.getElementById("bank-feed");
   if (!feed) return;
+  if (money.renderBills(feed)) return;
   feed.innerHTML = "";
 
   if (state.bankTab === "summary") {
@@ -1351,7 +1359,8 @@ function renderCarDetail() {
       const armed = state.garageArmedKey === armKey;
       const sBtn = document.createElement("button");
       sBtn.className = `gar-act-btn ${armed ? "armed" : "sell"}`;
-      sBtn.textContent = armed ? "Confirm?" : resale > 0 ? `Sell · +${formatEur(resale, 0)}` : "Remove Starter";
+      const net = money.sellNet(ownedEntry);
+      sBtn.textContent = armed ? "Confirm?" : resale > 0 ? `Sell · ${net >= 0 ? "+" : ""}${formatEur(net, 0)}` : "Remove Starter";
       sBtn.addEventListener("click", async () => {
         if (armGarageAction(armKey)) {
           await sellGarageCar(ownedEntry.id);
@@ -1381,6 +1390,7 @@ function renderCarDetail() {
     });
     actEl.appendChild(bBtn);
   }
+  money.decorateDetail({ entry: catEntry, ownedEntry, isFree });
 
   sheet.classList.remove("hidden");
 }
@@ -1427,7 +1437,7 @@ function buildCatalogCard(entry, { isOwned, needsStarter, balance, starterMode }
     ? "Free starter vehicle"
     : canAfford
     ? `${entry.category || entry.make} · Resale ${formatEur(entry.resale_eur || 0, 0)}`
-    : `Need ${formatEur(price - balance, 0)} more`;
+    : money.cardHint(price) || `Need ${formatEur(price - balance, 0)} more`;
 
   const btns = document.createElement("div");
   btns.className = "gar-btns";
@@ -1596,7 +1606,7 @@ function renderGarage() {
       const stat = document.createElement("span");
       stat.className = "gar-stat";
       const jobs = Number(car.jobs_completed || 0);
-      stat.textContent = `${fmtKm(car.km_driven)} · ${jobs} ${jobs === 1 ? "job" : "jobs"}`;
+      stat.textContent = `${fmtKm(car.km_driven)} · ${jobs} ${jobs === 1 ? "job" : "jobs"}${money.loanOn(car) ? " · On a loan" : ""}`;
 
       const btns = document.createElement("div");
       btns.className = "gar-btns";
@@ -1617,7 +1627,7 @@ function renderGarage() {
         const refund = Number(car.resale_eur || 0);
         const sBtn = document.createElement("button");
         sBtn.className = `gar-act-btn nav-item ${armed ? "armed" : "sell"}`;
-        sBtn.textContent = armed ? "Confirm?" : refund > 0 ? `Sell ${formatEur(refund, 0)}` : "Remove";
+        sBtn.textContent = armed ? "Confirm?" : refund > 0 ? `Sell ${formatEur(money.sellNet(car), 0)}` : "Remove";
         sBtn.addEventListener("click", (ev) => {
           ev.stopPropagation();
           if (armGarageAction(armKey)) sellGarageCar(car.id);
@@ -1669,6 +1679,32 @@ const career = createCareer({
   fmtMass,
   unitText,
   rerenderGarage: () => renderGarage(),
+  rerenderBank: () => {
+    const tab = state.bankTab;
+    money.renderBills(document.getElementById("bank-feed"));
+    if (tab !== state.bankTab) renderEconomy();
+  },
+});
+const money = createMoney({
+  state,
+  apiReq,
+  formatEur,
+  fmtKm,
+  unitText,
+  rerenderGarage: () => renderGarage(),
+  tools: career.tools,
+});
+
+// --- Car deliveries & night work ---
+const specialJobs = createSpecialJobs({
+  state,
+  apiReq,
+  showNotif,
+  formatEur,
+  fmtKm,
+  formatClock: formatClockSec,
+  accept: (id, jobType) => acceptContractOffer(id, jobType),
+  rerender: () => renderContracts(),
 });
 
 // --- Compact Embedded EVO Vector Map ---
@@ -2011,9 +2047,10 @@ function updateTripDock(distM, car) {
   const cl = state.contractLive;
 
   if (isJobWp && cl?.vehicle_locked) {
-    etaEl.textContent = "Car Locked";
+    const wrongCar = specialJobs.mapLock(cl);
+    etaEl.textContent = wrongCar ? wrongCar.title : "Car Locked";
     etaEl.classList.add("danger");
-    metaEl.textContent = cl.lock_reason ? "Load needs a bigger car" : isRideWp || isTaxiWp ? "Switch to owned 2+ seat car" : "Switch to an owned car";
+    metaEl.textContent = wrongCar ? wrongCar.text : cl.lock_reason ? "Load needs a bigger car" : isRideWp || isTaxiWp ? "Switch to owned 2+ seat car" : "Switch to an owned car";
     return;
   }
   if (isJobWp && cl?.in_zone) {
@@ -2503,10 +2540,12 @@ function renderJobLockBanner() {
   const msgEl = document.getElementById("job-lock-msg");
   if (banner && msgEl) {
     const lockedMid = Boolean(activeIsCourier && state.contractLive?.vehicle_locked);
-    const show = lockedMid || cur.allowed_for_jobs === false;
+    const ownCarRule = !active?.car_delivery; // a delivery needs the customer's car instead
+    const show = lockedMid || (ownCarRule && cur.allowed_for_jobs === false);
     banner.classList.toggle("hidden", !show);
+    banner.querySelector(".jlb-btn")?.classList.toggle("hidden", !ownCarRule);
     if (show) {
-      msgEl.textContent = cur.reason || loadLock || "Switch to an owned car in ACE to accept or complete jobs.";
+      msgEl.textContent = (ownCarRule && cur.reason) || loadLock || "Switch to an owned car in ACE to accept or complete jobs.";
     }
   }
   setOtherBanner(
@@ -2858,6 +2897,12 @@ function renderTaxi() {
 }
 
 function renderContractLive() {
+  renderContractLiveCard();
+  const job = state.contracts?.active || null;
+  specialJobs.renderActive(job?.job_type === "passenger" ? "ra-special" : "ja-special", job, state.contractLive);
+}
+
+function renderContractLiveCard() {
   const active = state.contracts?.active;
   const cl = state.contractLive;
   renderJobLockBanner();
@@ -3209,7 +3254,12 @@ function renderContracts() {
   const pMult = Math.max(1, Number(gCur.payout_mult || 1));
   const roomEl = spaceLine(data.car_space);
   if (roomEl) feed.appendChild(roomEl);
+  specialJobs.boardTop(feed);
   for (const o of offers) {
+    if (o.car_delivery) {
+      feed.appendChild(specialJobs.deliveryCard(o));
+      continue;
+    }
     const btn = document.createElement("button");
     btn.className = `job-card nav-item${o.tier === "express" ? " express" : ""}${!jobAllowed ? " locked" : ""}`;
 
@@ -3220,7 +3270,7 @@ function renderContracts() {
     tier.textContent =
       o.tier === "express" && o.target_sec
         ? `Express · ${formatClockSec(o.target_sec)}`
-        : tierLabels[o.tier] || "Courier";
+        : specialJobs.tagText(o) || tierLabels[o.tier] || "Courier";
     const payWrap = document.createElement("div");
     payWrap.className = "jc-pay-wrap";
     if (pMult > 1) {
@@ -3275,10 +3325,11 @@ function renderContracts() {
     cta.textContent = jobAllowed ? "Accept ›" : "Locked";
     foot.append(meta, cta);
 
-    btn.append(top, cargo, loadLine(o) || "", stops, foot);
+    btn.append(top, cargo, loadLine(o) || "", stops, ...specialJobs.offerLines(o, pMult), foot);
     btn.addEventListener("click", () => acceptContractOffer(o.id, "courier"));
     feed.appendChild(btn);
   }
+  specialJobs.boardEnd(feed);
   renderRides();
   renderTaxi();
   renderContractLive();
@@ -3779,7 +3830,7 @@ function renderRides() {
     cta.textContent = hasOther ? "Busy" : lockReason ? "Locked" : "Accept ›";
     foot.append(meta, cta);
 
-    btn.append(top, rider, quote, loadLine(o) || "", stops, foot);
+    btn.append(top, rider, quote, loadLine(o) || "", stops, ...specialJobs.offerLines(o, pMult), foot);
     btn.addEventListener("click", () => acceptContractOffer(o.id, "passenger"));
     feed.appendChild(btn);
   }
@@ -3800,7 +3851,7 @@ async function acceptContractOffer(offerId, jobType = "courier") {
       showNotif("Cannot Accept Ride", rLock, "🔒", 3400, "warn");
       return;
     }
-  } else {
+  } else if (jobType !== "delivery") {
     const gCur = state.garage?.current || {};
     if (gCur.allowed_for_jobs === false) {
       showNotif("Vehicle Locked", gCur.reason || "Switch to an owned car in Garage first.", "🔒", 3400, "warn");

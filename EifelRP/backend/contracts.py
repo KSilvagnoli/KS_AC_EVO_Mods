@@ -427,6 +427,7 @@ class ContractEngine:
         self.active: dict[str, Any] | None = self._sanitize_loaded_active(db.get_active_contract())
         self.latest_live: dict[str, Any] | None = None
         self.cargo: Any = None  # CargoEngine, set by the app; None when only this engine runs
+        self.special: Any = None  # SpecialJobs (car delivery, night work), set by the app
 
         self._dwell_since: float | None = None
         self._last_live_ts: float | None = None
@@ -726,7 +727,7 @@ class ContractEngine:
 
         tier_order = {"short": 0, "mid": 1, "long": 2, "express": 3}
         offers.sort(key=lambda o: (tier_order.get(o["tier"], 9), o["distance_m"]))
-        self.offers = offers
+        self.offers = self.special.roll(offers, pois, telemetry) if self.special is not None else offers
         return list(self.offers)
 
     def ensure_offers(self, pois: list[dict[str, Any]], telemetry: dict[str, Any] | None = None) -> list[dict[str, Any]]:
@@ -1128,6 +1129,7 @@ class ContractEngine:
             "elapsed_sec": 0.0,
             "accepted_at": time.time(),
             **(self.cargo.mark() if self.cargo is not None else {}),
+            **(self.special.mark(offer, job_type, base_eur) if self.special is not None else {}),
         }
         self.active = active
         self._dwell_since = None
@@ -1240,8 +1242,11 @@ class ContractEngine:
             offers, rides, taxis = ([self.cargo.view(o) for o in pool] for pool in (offers, rides, taxis))
             active_out = self.cargo.view(active_out) if active_out else None
             space = self.cargo.space_view()
+        if self.special is not None:
+            offers, rides = ([self.special.view(o) for o in pool] for pool in (offers, rides))
         return {
             "car_space": space,
+            "special": self.special.snapshot() if self.special is not None else None,
             "offers": offers,
             "ride_offers": rides,
             "ride_refresh_remaining_sec": self.ride_refresh_remaining_sec,
@@ -1312,6 +1317,8 @@ class ContractEngine:
             }
             if lock_reason:
                 locked_live["lock_reason"] = lock_reason
+            if self.special is not None:
+                locked_live.update(self.special.live(active))
             if active.get("job_type") in ("passenger", "taxi"):
                 sat = float(active.get("satisfaction", 100.0))
                 locked_live["satisfaction"] = int(round(sat))
@@ -1587,6 +1594,10 @@ class ContractEngine:
                         active["stars"] = satisfaction_to_stars(sat)
                         _emit_rider_cue("Whoa — watch the barrier!", "😟", force=True)
             self._last_haul_damage = damage
+            failure = self.special.failed(active, x, z) if self.special is not None else None
+            if failure is not None:
+                self.cancel_active()
+                return [failure], None
 
             if is_ride and dt > 0.0 and float(active.get("elapsed_sec", 0.0)) >= RIDE_LAUNCH_GRACE_SEC:
                 style_key = str(active.get("ride_style") or "chill")
@@ -1696,6 +1707,7 @@ class ContractEngine:
                         self._reset_nav_cue_state()
                         self._thrill_cheered = False
                         self._last_feedback_ts = ts - max(0.0, RIDE_FEEDBACK_COOLDOWN_SEC - 2.0)
+                    pickup_text = self.special.picked_up(active) if self.special is not None else {}
                     self._last_haul_damage = damage
                     self._last_persist_ts = ts
                     self.db.set_active_contract(active)
@@ -1721,6 +1733,7 @@ class ContractEngine:
                                 "title": f"{p_name} Onboard",
                                 "message": f"Head to {dropoff_name}",
                                 "icon": "🧑",
+                                **pickup_text,
                                 "contract": {k: v for k, v in active.items() if k != "_offer_backup"},
                             }
                         )
@@ -1732,6 +1745,7 @@ class ContractEngine:
                                 "title": "Cargo Loaded",
                                 "message": f"{active['cargo']} → {dropoff_name}",
                                 "icon": "📦",
+                                **pickup_text,
                                 "contract": {k: v for k, v in active.items() if k != "_offer_backup"},
                             }
                         )
@@ -1785,6 +1799,9 @@ class ContractEngine:
                     pickup_name = str(active["pickup"]["name"])
                     dropoff_name = str(active["dropoff"]["name"])
                     dist_km = float(active["distance_km"])
+
+                    def add_special(total: float) -> tuple[float, list[str], str]:
+                        return self.special.settle(active, total) if self.special is not None else (total, [], "")
 
                     if is_taxi:
                         btg = round(float(active.get("btg_sec") or elapsed), 1)
@@ -1845,9 +1862,10 @@ class ContractEngine:
                         streak_bonus = _round10(base_eur * (streak_pct / 100.0)) if streak_pct > 0 else 0.0
                         new_streak = self.db.set_clean_streak(min(CLEAN_STREAK_MAX, prev_streak + 1) if clean else 0)
                         total_eur = round(base_eur + clean_bonus + time_bonus + streak_bonus, 2)
+                        total_eur, special_tags, special_note = add_special(total_eur)
                         p_name = str(active.get("passenger_name") or "Passenger")
                         style_key = str(active.get("ride_style") or "chill")
-                        tags = [f"{stars:.1f}★", f"{dist_km:.1f} km"]
+                        tags = [f"{stars:.1f}★", f"{dist_km:.1f} km", *special_tags]
                         if float(active.get("payout_mult") or 1.0) > 1.0:
                             tags.append(f"{float(active['payout_mult']):.2g}×")
                         if clean_bonus > 0:
@@ -1881,7 +1899,7 @@ class ContractEngine:
                             game_clock=game_clock,
                         )
                         done_title = f"Ride Paid · +€{total_eur:,.0f}"
-                        done_msg = f"{p_name} rated {stars:.1f}★ · {dropoff_name}"
+                        done_msg = f"{p_name} rated {stars:.1f}★ · {dropoff_name}{special_note}"
                         if streak_bonus > 0:
                             done_msg += f" · Streak +{streak_pct}%"
                     else:
@@ -1892,7 +1910,8 @@ class ContractEngine:
                         streak_bonus = _round10(base_eur * (streak_pct / 100.0)) if streak_pct > 0 else 0.0
                         new_streak = self.db.set_clean_streak(min(CLEAN_STREAK_MAX, prev_streak + 1) if clean else 0)
                         total_eur = round(base_eur + clean_bonus + time_bonus + streak_bonus, 2)
-                        tags = [f"{dist_km:.1f} km"]
+                        total_eur, special_tags, special_note = add_special(total_eur)
+                        tags = [f"{dist_km:.1f} km", *special_tags]
                         if float(active.get("payout_mult") or 1.0) > 1.0:
                             tags.append(f"{float(active['payout_mult']):.2g}×")
                         if clean_bonus > 0:
@@ -1926,7 +1945,7 @@ class ContractEngine:
                             game_clock=game_clock,
                         )
                         done_title = f"Delivery Paid · +€{total_eur:,.0f}"
-                        done_msg = f"{active['cargo']} → {dropoff_name}"
+                        done_msg = f"{active['cargo']} → {dropoff_name}{special_note}"
                         if streak_bonus > 0:
                             done_msg += f" · Streak +{streak_pct}%"
 
@@ -1985,5 +2004,7 @@ class ContractEngine:
                 live["max_off_tracks"] = active["max_off_tracks"] if "max_off_tracks" in active else tcfg_live.get("max_off_tracks")
                 if active.get("btg_sec") is not None:
                     live["btg_sec"] = float(active["btg_sec"])
+        if self.special is not None:
+            live.update(self.special.live(active))
         self.latest_live = live
         return events, dict(live)

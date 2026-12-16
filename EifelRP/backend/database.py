@@ -977,6 +977,7 @@ class EifelDatabase:
         purchase_cnt = 0
         other_out_amt = 0.0
         other_out_cnt = 0
+        bills = {"insurance": [0.0, 0], "rent": [0.0, 0], "loan": [0.0, 0]}
 
         for r in tx_rows:
             kind = str(r["kind"] or "")
@@ -1024,6 +1025,9 @@ class EifelDatabase:
                 elif kind == "purchase":
                     purchase_amt += mag
                     purchase_cnt += 1
+                elif kind in bills:
+                    bills[kind][0] += mag
+                    bills[kind][1] += 1
                 else:
                     other_out_amt += mag
                     other_out_cnt += 1
@@ -1088,11 +1092,14 @@ class EifelDatabase:
             expenses.append({"key": "exam", "label": "NurbTaxi Exam Fees", "amount": round(exam_amt, 2), "count": exam_cnt})
         if purchase_amt > 0.0:
             expenses.append({"key": "purchases", "label": "Vehicle Purchases", "amount": round(purchase_amt, 2), "count": purchase_cnt})
+        for key, label in (("insurance", "Insurance"), ("rent", "Garage Rent"), ("loan", "Loan Payments")):
+            if bills[key][1] > 0:
+                expenses.append({"key": key, "label": label, "amount": round(bills[key][0], 2), "count": bills[key][1]})
         if other_out_amt > 0.0:
             expenses.append({"key": "other", "label": "Other Expenses", "amount": round(other_out_amt, 2), "count": other_out_cnt})
 
         income_total = round(courier_amt + ride_amt + taxi_amt + quest_amt + sale_amt + other_in_amt, 2)
-        expense_total = round(fine_amt + fuel_amt + repair_amt + service_amt + parts_amt + exam_amt + purchase_amt + other_out_amt, 2)
+        expense_total = round(fine_amt + fuel_amt + repair_amt + service_amt + parts_amt + exam_amt + purchase_amt + other_out_amt + sum(b[0] for b in bills.values()), 2)
         return {
             "starting_balance": round(float(w.get("starting_balance") or 0.0), 2),
             "income_total": income_total,
@@ -1104,6 +1111,13 @@ class EifelDatabase:
             "expenses": expenses,
             "tickets_by_car": tickets_by_car,
         }
+
+    def get_job_income(self) -> float:
+        """Everything jobs, rides, taxi laps and quests have paid. Car sales don't count."""
+        row = self._conn.execute(
+            "SELECT COALESCE(SUM(amount), 0.0) AS total FROM transactions WHERE kind = 'income' AND amount > 0"
+        ).fetchone()
+        return float(row["total"])
 
     def get_economy_snapshot(self) -> dict[str, Any]:
         wallet = self.get_wallet()

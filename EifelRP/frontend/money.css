@@ -1,0 +1,16 @@
+/* Running costs and car loans: the Bills tab and the loan form on a dealer car */
+.tx-badge.insurance { background: rgba(45, 212, 191, 0.22); color: #99f6e4; }
+.tx-badge.rent { background: rgba(148, 163, 184, 0.24); color: #e2e8f0; }
+.tx-badge.loan { background: rgba(129, 140, 248, 0.26); color: #c7d2fe; }
+.mo-card { gap: 6px; }
+.mo-card .veh-bar { flex: none; }
+.mo-card p { margin: 0; }
+.mo-fill { background: linear-gradient(90deg, #2dd4bf, #38bdf8); }
+.mo-fill.loan { background: linear-gradient(90deg, #818cf8, #a78bfa); }
+.mo-form { gap: 6px; border-color: rgba(56, 189, 248, 0.4); }
+.mo-form p { margin: 0; }
+.mo-form .gd-actions { margin-top: 2px; }
+.mo-pick { display: flex; flex-direction: column; gap: 4px; }
+.mo-chips { display: flex; gap: 5px; }
+.mo-chips .gt-pill { flex: 1; padding: 5px 4px; }
+.bank-tabs:has(#btab-bills:not(.hidden)) { grid-template-columns: repeat(3, 1fr); }
