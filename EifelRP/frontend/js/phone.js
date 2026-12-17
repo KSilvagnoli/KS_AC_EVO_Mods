@@ -16,6 +16,7 @@ import { billKind, createMoney } from "./money.js";
 import { extraSum } from "./job_extras.js";
 import { createJobFilters } from "./job_filters.js";
 import { createSpecialJobs } from "./special_jobs.js";
+import { createTimeTrials } from "./time_trials.js";
 import { createTips, tip } from "./tips.js";
 import {
   setUnits,
@@ -556,6 +557,9 @@ function summarizeTransaction(tx) {
     } else if (rawTitle.startsWith("Quest ·")) {
       label = "Special Quest";
       kicker = "QUEST PAYOUT";
+    } else if (rawTitle.startsWith("Trial ·")) {
+      label = "Time Trial Medal";
+      kicker = "MEDAL PAYOUT";
     } else {
       label = "Deposit";
       kicker = "DEPOSIT";
@@ -1753,6 +1757,20 @@ const specialJobs = createSpecialJobs({
   rerender: () => renderContracts(),
 });
 
+// --- Time trials ---
+const timeTrials = createTimeTrials({
+  state,
+  apiReq,
+  showNotif,
+  formatEur,
+  fmtKm,
+  unitText,
+  formatClock: formatClockSec,
+  formatLapTime,
+  openScreen,
+  showRoute: showJobRoute,
+});
+
 // --- Compact Embedded EVO Vector Map ---
 const mapStage = document.getElementById("pm-map-stage");
 const mapCanvas = document.getElementById("phone-map-canvas");
@@ -2082,6 +2100,11 @@ function updateTripDock(distM, car) {
 
   setTripDockAction("exit");
   etaEl.classList.remove("warn", "danger", "cruise");
+  const trial = timeTrials.mapLines();
+  if (trial) {
+    [etaEl.textContent, metaEl.textContent] = trial;
+    return;
+  }
   const isJobWp = Boolean(wp.jobKey);
   const isRideWp = wp.jobType === "passenger";
   const isTaxiWp = wp.jobType === "taxi";
@@ -2240,6 +2263,8 @@ function updateMapBottomCard() {
     titleEl.textContent = isJobWp
       ? isQuestWp
         ? `★ Quest: ${state.waypoint.name}`
+        : state.waypoint.jobType === "trial"
+        ? `⏱ ${state.waypoint.jobStage === "to_dropoff" ? "Finish" : "Start"}: ${state.waypoint.name}`
         : isTaxiWp
         ? `🏁 ${state.waypoint.jobStage === "to_dropoff" ? "Drop off" : "Pick up"}: ${state.waypoint.name}`
         : isRideWp
@@ -7334,6 +7359,7 @@ function connectWS() {
         if (msg.messages) state.messages = msg.messages;
         if (msg.carplay) applyCarPlaySnapshot(msg.carplay);
         if (msg.career) career.update(msg.career);
+        timeTrials.render();
         renderNearestPoiList();
         renderEconomy();
         renderGarage();
@@ -7504,8 +7530,13 @@ function connectWS() {
           );
         }
         break;
+      case "trial_live":
+        timeTrials.setLive(msg.live);
+        updateMapBottomCard();
+        break;
       case "career_updated":
         if (msg.career) career.update(msg.career);
+        timeTrials.render();
         renderRides();
         renderTaxi();
         if (msg.event) {

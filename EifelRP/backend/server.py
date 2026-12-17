@@ -468,6 +468,7 @@ class EifelCompanionApp(CareerApi, PhoneLinkApi):
         self.career.reset_all()
         self.cargo.reset_all()
         self.special.reset_all()
+        self.trials.reset_all()
         self.workshop.reset_bills()
         self.money.reset_all()
         cur_tier = str(self.garage.get_current(self.latest_telemetry).get("tier") or "starter")
@@ -1132,7 +1133,7 @@ class EifelCompanionApp(CareerApi, PhoneLinkApi):
                 speed_kmh = max(0.0, float(req.query["spd"][0]))
             except ValueError:
                 speed_kmh = 0.0
-        result = await asyncio.to_thread(
+        result = self.trials.nav(sx, sz, tx, tz) or await asyncio.to_thread(
             self.router.route, sx, sz, tx, tz, heading=heading, speed_kmh=speed_kmh
         )
         return 200, result

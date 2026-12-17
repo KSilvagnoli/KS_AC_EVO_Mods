@@ -20,6 +20,7 @@
   <link rel="stylesheet" href="/money.css" />
   <link rel="stylesheet" href="/special_jobs.css" />
   <link rel="stylesheet" href="/job_filters.css" />
+  <link rel="stylesheet" href="/time_trials.css" />
   <link rel="stylesheet" href="/tips.css" />
 </head>
 <body>
@@ -222,6 +223,16 @@
                 </svg>
               </div>
               <span>Messages</span>
+            </button>
+
+            <button class="app-tile nav-item hidden" id="app-trials" data-tip="app.trials" data-open="trials" data-idx="9">
+              <div class="app-icon ic-trials">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="12" cy="14" r="7"/>
+                  <path d="M12 14V10M10 3h4M12 3v4"/>
+                </svg>
+              </div>
+              <span>Trials</span>
             </button>
           </div>
 
@@ -788,6 +799,16 @@
               <div class="mini-empty">Loading NurbTaxi contracts…</div>
             </div>
           </div>
+        </section>
+
+        <!-- SCREEN: TIME TRIALS -->
+        <section class="screen" id="screen-trials">
+          <div class="app-header">
+            <button class="back-btn" data-open="home" data-tip="nav.home" aria-label="Home">‹</button>
+            <h1>Time Trials</h1>
+            <span class="hdr-pill" id="trials-class" data-tip="trial.class"></span>
+          </div>
+          <div class="jobs-feed" id="trials-feed"></div>
         </section>
 
         <!-- SCREEN: GARAGE & DEALERSHIP (PHASE 4A) -->

@@ -960,6 +960,8 @@ class EifelDatabase:
         taxi_cnt = 0
         quest_amt = 0.0
         quest_cnt = 0
+        trial_amt = 0.0
+        trial_cnt = 0
         sale_amt = 0.0
         sale_cnt = 0
         other_in_amt = 0.0
@@ -1000,6 +1002,9 @@ class EifelDatabase:
                 elif kind == "income" and title.startswith("Quest ·"):
                     quest_amt += amt
                     quest_cnt += 1
+                elif kind == "income" and title.startswith("Trial ·"):
+                    trial_amt += amt
+                    trial_cnt += 1
                 elif kind == "sale":
                     sale_amt += amt
                     sale_cnt += 1
@@ -1043,6 +1048,8 @@ class EifelDatabase:
         ]
         if quest_cnt > 0:
             income_sources.append({"key": "quests", "label": "Special Quests", "amount": round(quest_amt, 2), "count": quest_cnt})
+        if trial_cnt > 0:
+            income_sources.append({"key": "trials", "label": "Time Trials", "amount": round(trial_amt, 2), "count": trial_cnt})
         if sale_cnt > 0:
             income_sources.append({"key": "sale", "label": "Vehicle Sales", "amount": round(sale_amt, 2), "count": sale_cnt})
         if other_in_cnt > 0:

@@ -1,7 +1,7 @@
 """
 EifelRP — link with the KS Workshop app inside ACE's paint shop.
 
-To the game: the named builds, in one small file inside the app's folder (see `ingame_nav` for
+To the game: the named builds and what each saved car is called, in one small file inside the app's folder (see `ingame_nav` for
 why writing is timed). From the game: ACE's own log, where the app lists the parts each car can
 take, and where ACE itself prints the power and weight of every car it loads.
 """
@@ -73,11 +73,11 @@ class GameLog:
         return lists, power
 
 
-def send_builds(builds: list[dict[str, Any]], app_dir: Path = APP_DIR) -> bool:
+def send_builds(builds: list[dict[str, Any]], cars: list[dict[str, Any]], app_dir: Path = APP_DIR) -> bool:
     """Newest builds first; the oldest are left out if they ever stop fitting in the file."""
     if not app_dir.is_dir():
         return False
-    keep = list(builds)
-    while len(json.dumps({"v": 1, "builds": keep})) > 60000:
-        keep.pop()
-    return write_for_game(app_dir / "builds.json", {"v": 1, "builds": keep})
+    message = {"v": 1, "builds": list(builds), "cars": cars}
+    while message["builds"] and len(json.dumps(message)) > 60000:
+        message["builds"].pop()
+    return write_for_game(app_dir / "builds.json", message)

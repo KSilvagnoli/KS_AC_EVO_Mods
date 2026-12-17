@@ -24,10 +24,10 @@ Working folder: `EifelRP_MyChanges`. The live `EifelRP` folder only changes when
 | 9 | **License points that matter.** 8 points suspends rides and NurbTaxi. Clean miles or a course clear them. | Built, try it |
 | 10 | **Wear and servicing.** Oil, tires and brakes wear per car. | Built, try it |
 | 11 | **Used car market** with hidden faults, inspections and haggling. | Built, try it |
-| 12 | **Build names in EVO's own garage list.** | Planned |
+| 12 | **Build names in EVO's own garage list.** | Built, **not tried in the game yet**. KS Workshop 0.3.0 has to be installed again for it. Behind the car's name stands the build that is on it now, or else the name you gave the car. Two copies of a car are told apart by the game's own ID. When that isn't certain no name is shown; driving that copy once and leaving the session settles it (`research/free_roam_customizing.md`) |
 | 13 | **Car delivery.** Drive a customer's car. Damage comes out of the pay. | Built, try it |
 | 14 | **Night work.** Late jobs pay more. Some are unmarked packages with a strict time limit. | Built, try it |
-| 15 | **Street time trials** with bronze, silver and gold times. | Planned |
+| 15 | **Street time trials** with bronze, silver and gold times. | Built, **not driven in the game yet**. 12 routes in a Trials app on the phone. Medal times are computed, and only driving can tell whether they are fair. How it works: below |
 | 16 | **Rivals who text** when they beat your time. Needs 15. | Planned |
 | 17 | **Running costs.** One bill per 25 miles driven: insurance that rises with tickets and crashes and pays most of a big repair, and rent from the third car on. | Built, try it |
 | 18 | **Car loans.** Finance a dealer car: 30% or more down, 8, 16 or 24 instalments, early payoff. | Built, try it |
@@ -48,6 +48,17 @@ Working folder: `EifelRP_MyChanges`. The live `EifelRP` folder only changes when
 - Courier jobs always stay open, so no rule can end a career.
 - Old saves open without changes, and the original EifelRP can still open a save made here.
 - Only one copy of EifelRP runs at a time. The live folder and this one each have their own career save.
+
+## How time trials work (15)
+
+- **Routes.** 12 fixed routes, 2.4 to 7.3 miles, between places on the map and on the roads the courier jobs use. Your own pins don't move them.
+- **A run.** Stop at the start place and drive off. The clock starts at a line 120 m into the route, so everyone gets the same run-up, and stops at a line 120 m before the end. In between there is a checkpoint every 100 m, 30 m to each side, to be passed in order. A shortcut therefore never counts.
+- **What ends it.** More than 120 m off the route, a teleport, a reset or repaired car, another car, leaving free roam, or taking a job. A pause stops the clock, except online, where the car rolls on. Speed cameras fine you as always.
+- **Medal times.** For each class a simulated reference car accelerates, corners and brakes along the road map and slows down for the cameras. Gold is 15% slower than that, silver 28%, bronze 45%. The numbers are at the top of `backend/time_trials.py`, and `python tools/time_trials.py` prints every time.
+- **Money.** Gold pays 30% of a courier job over the same road, silver 20%, bronze 10%, times the class's pay multiplier. It pays once per route and class, and a better medal pays the difference.
+- **For rivals (16).** `time_trials` in the `meta` table holds under `best` the fastest time per route and car, with class, medal and date.
+- **Checked outside the game.** 180 simulated runs (12 routes, 5 classes, 3 medals) gave the right medal, time and pay; the best paid minute is 90% of courier work. On the two routes between Barweiler and Meuspath, Kevin's own recorded driving crosses every checkpoint. 20 stretches he drove without racing would have been 4 silver, 7 bronze and no gold by the starter times.
+- **Not known.** Whether the roads from Breidscheid and Adenau to Meuspath exist in the game as on the map, because he hasn't driven them yet. EvoNav's in-game map finds its own way to the finish, so follow the phone.
 
 ## Limits found so far
 

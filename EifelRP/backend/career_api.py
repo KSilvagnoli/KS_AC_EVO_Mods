@@ -20,6 +20,7 @@ from backend.hotkeys import play_cash_sound, play_payout_sound, play_prompt_soun
 from backend.money import MoneyEngine
 from backend.real_weight import RealWeight
 from backend.special_jobs import SpecialJobs, SpecialJobsApi
+from backend.time_trials import TimeTrials, TimeTrialsApi
 from backend.visible_cargo import VisibleCargo
 from backend.workshop import Workshop
 from backend.ws_server import HttpRequest
@@ -28,7 +29,7 @@ if TYPE_CHECKING:
     from backend.server import EifelCompanionApp
 
 
-class CareerApi(SpecialJobsApi):
+class CareerApi(SpecialJobsApi, TimeTrialsApi):
     career: CareerEngine
     workshop: Workshop
     cargo: CargoEngine
@@ -42,8 +43,9 @@ class CareerApi(SpecialJobsApi):
 
     def _career_setup(self: EifelCompanionApp) -> None:
         self.workshop = Workshop(self.db)
-        self.workshop.poll(0.0, force=True)
         self.career = CareerEngine(self.db, self.garage)
+        self.workshop.names_in_game = lambda: self.career.config["build_names"]
+        self.workshop.poll(0.0, force=True)
         self.career.workshop = self.workshop
         self.cargo = CargoEngine(self.db, self.garage, self.career)
         self.economy.load_fuel = self.cargo
@@ -59,6 +61,7 @@ class CareerApi(SpecialJobsApi):
         self.extras = JobExtras(self.cargo, self.economy)
         self.special = SpecialJobs(self.garage, self.career, self.economy, self.cargo)
         self.filters = JobFilters(self.db, self.cargo, self.extras, self.special)
+        self.trials = TimeTrials(self.db, self.garage, self.career.config, self.router)
         self._last_career_market_min = -1
 
     def _career_routes(self: EifelCompanionApp) -> None:
@@ -85,6 +88,7 @@ class CareerApi(SpecialJobsApi):
         add("POST", "/api/workshop/build", self._api_workshop_build)
         add("POST", "/api/workshop/build/delete", self._api_workshop_build_delete)
         self._special_routes()
+        self._trials_routes()
 
     # --- Shared ---
     def _career_snapshot(self: EifelCompanionApp) -> dict[str, Any]:
@@ -94,6 +98,7 @@ class CareerApi(SpecialJobsApi):
             "money": self.money.get_snapshot(),
             "cargo_alert": self.visible_cargo.alert(),
             "car_sounds": self.car_sounds.available,
+            "trials": self.trials.get_snapshot(),
             "workshop": self.workshop.get_snapshot(
                 owned, self.career.config["parts_billing"], self.career.at_garage
             ),
@@ -128,6 +133,7 @@ class CareerApi(SpecialJobsApi):
     async def _career_tick(self: EifelCompanionApp, frame: dict[str, Any], now: float) -> None:
         workshop_changed = self.workshop.poll(now)
         await self._special_tick(frame)
+        await self._trials_tick(frame, now)
         events, changed = self.career.update(frame, self._cached_pois, now)
         for event in events:
             await self._career_announce(event)

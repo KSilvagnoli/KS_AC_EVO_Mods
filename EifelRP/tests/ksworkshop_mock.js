@@ -7,6 +7,9 @@
  * a request is a switch, the lists come back with the answer, only the first part of a kit is
  * listed, and a request sent while the car is redrawn is dropped without an answer. Time is
  * simulated, so a run takes no real time. Prints the log lines and what is fitted at the end.
+ *
+ * With "list" in the scenario it stands in for the car list of the garage instead, and prints the
+ * titles of the cars.
  */
 "use strict";
 
@@ -78,7 +81,7 @@ const logs = [];
 
 const game = { busyUntil: 0, dropped: 0, requests: [] };
 
-const all = scenario.parts.map(function (part) {
+const all = (scenario.parts || []).map(function (part) {
     return Object.assign({
         kits: [], attachment_bone: "", attachment_type: ADDITIVE, not_allowed_part_paths: [], is_forced: false, is_installed: false,
         part_type: "CarPartType_Exterior_RearSpoiler", original_part_path: part.path
@@ -173,10 +176,18 @@ shop.refreshMaterials = function () { return Promise.resolve(); };
 
 let attached = null;
 
+const buttons = (scenario.list || []).map(function (car) {
+    const title = new Node();
+
+    title.textContent = car.display_name;
+
+    return { message: car, title: title, querySelector: function () { return title; } };
+});
+
 const context = {
     console: { log: function () { logs.push(Array.prototype.join.call(arguments, " ")); } },
     JSON: JSON, Promise: Promise, Date: { now: function () { return now; } },
-    document: { body: body, createElement: function () { return new Node(); }, querySelector: function (tag) { return tag === "ks-page-paintshop" ? page : null; } },
+    document: { body: body, createElement: function () { return new Node(); }, querySelector: function (tag) { return tag === "ks-page-paintshop" ? page : null; }, querySelectorAll: function () { return buttons; } },
     ACEUIAppLoader: {
         app: function () {
             return { base: "mock/", log: function (text) { logs.push("[KS Workshop] " + text); }, mount: function (attach) { attached = attach; } };
@@ -189,7 +200,7 @@ const context = {
 
             if (now % 250 >= 40) { logs.push("READ OUTSIDE THE SAFE WINDOW at " + now % 250); }
 
-            later(function () { request.responseText = JSON.stringify({ v: 1, builds: [scenario.build] }); request.onload(); }, 5);
+            later(function () { request.responseText = JSON.stringify({ v: 1, builds: scenario.build ? [scenario.build] : [], cars: scenario.cars }); request.onload(); }, 5);
         };
     }
 };
@@ -200,12 +211,18 @@ context.clearTimeout = function (id) { timers.delete(id); };
 context.setInterval = function (fn, ms) { return later(fn, ms, ms); };
 context.clearInterval = context.clearTimeout;
 context.CUSTOMIZATION = shop;
-context.CurrentCar = { model: { name: scenario.build.car } };
+context.CurrentCar = { model: { name: scenario.build ? scenario.build.car : "" } };
 
 (async function () {
     vm.runInNewContext(fs.readFileSync(process.argv[2], "utf8"), context);
     attached();
     await runUntil(now + 5000);
+
+    if (scenario.list) {
+        process.stdout.write(JSON.stringify({ logs: logs, titles: buttons.map(function (button) { return button.title.textContent; }) }));
+
+        return;
+    }
 
     const press = function (text) {
         const box = body.children[0].children.find(function (node) { return node.textContent.indexOf(text) >= 0; });

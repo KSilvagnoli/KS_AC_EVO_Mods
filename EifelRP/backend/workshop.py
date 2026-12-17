@@ -18,7 +18,7 @@ from datetime import datetime, timezone
 from pathlib import Path, PureWindowsPath
 import re
 import struct
-from typing import Any
+from typing import Any, Callable
 import uuid
 
 from backend.car_catalog import base_car, match_catalog_car
@@ -205,7 +205,7 @@ def read_saved_car(data: bytes) -> dict[str, Any]:
         )
     order = list(GROUP_LABEL)
     parts.sort(key=lambda p: (order.index(p["group"]), p["slot"]))
-    return {"folder": folder, "parts": parts}
+    return {"folder": folder, "parts": parts, "page_id": _text(visual, 100)}  # what the game's pages call this car
 
 
 class Workshop:
@@ -217,7 +217,7 @@ class Workshop:
         self.lists: dict[str, list[list[Any]]] = {f: self._for_sale(rows) for f, rows in (db.get_meta_json("workshop_lists") or {}).items()}
         self.power: dict[str, dict[str, float]] = db.get_meta_json("workshop_power") or {}
         self._sent: Any = None
-        self._unsent = False
+        self.names_in_game: Callable[[], bool] = lambda: True
         self.paid: dict[str, list[str]] = db.get_meta_json("workshop_paid") or {}
         self.names: dict[str, str] = db.get_meta_json("workshop_names") or {}
         self.builds: list[dict[str, Any]] = db.get_meta_json("workshop_builds") or []
@@ -302,8 +302,7 @@ class Workshop:
             changed = True
         if changed:
             self._clear_fitted_orders()
-        if changed or self._unsent:  # the in-game app may be installed only after EifelRP started
-            self._send()
+        self._send()  # every time: the app may be installed, or the names switched off, at any moment
         return changed
 
     def _share_paid(self) -> None:
@@ -347,9 +346,11 @@ class Workshop:
                 {"name": build["name"], "car": build["folder"], "rim": wheels.get("key", ""), "design": wheels.get("design", ""),
                  "parts": [p["key"] for p in build["parts"] if p["group"] not in ("wheels", "paint")]}
             )
-        if out != self._sent and send_builds(out):
-            self._sent = out
-        self._unsent = out != self._sent
+        cars = [
+            {"car": car["folder"], "id": car["page_id"], "name": self.shown_name(car)} for car in self.cars.values()
+        ] if self.names_in_game() else []
+        if (out, cars) != self._sent and send_builds(out, cars):
+            self._sent = (out, cars)
 
     # --- Bills ---
     @staticmethod
@@ -453,6 +454,12 @@ class Workshop:
             self.names.pop(guid, None)
         self.db.set_meta_json("workshop_names", self.names)
         self._send()
+
+    def shown_name(self, car: dict[str, Any]) -> str:
+        """For the game's car lists: the newest build that is on the car now, or the car's own name."""
+        now = {p["key"] for p in car["parts"]}
+        fitted = (b["name"] for b in self.builds if b["guid"] == car["guid"] and {p["key"] for p in b["parts"]} == now)
+        return next(fitted, self.names.get(car["guid"], ""))
 
     def save_build(self, guid: str, name: str) -> dict[str, Any]:
         """Keep the car as it is now under a name. The same name on the same car is replaced."""

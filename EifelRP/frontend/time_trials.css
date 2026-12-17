@@ -1,0 +1,38 @@
+/* Time trials */
+.ic-trials { background: linear-gradient(145deg, #d97706, #713f12); border: 1px solid rgba(253, 230, 138, 0.5); color: #fef3c7; }
+.tt-card { cursor: default; }
+.tt-card:hover { background: var(--glass); border-color: var(--glass-border); }
+.tt-card .jc-top strong { min-width: 0; font-size: calc(12.4px * var(--text-scale, 1)); }
+.tt-km { flex-shrink: 0; }
+.tt-km, .tt-way, .tt-goal, .tt-last span { font-size: calc(10px * var(--text-scale, 1)); color: var(--muted); }
+.tt-card .jc-foot { align-items: center; gap: 8px; }
+.tt-card .jc-foot > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tt-card .jc-foot button { flex-shrink: 0; }
+.tt-medals { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; }
+.tt-medal {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 5px 2px;
+  border-radius: 9px;
+  border: 1px solid var(--tt);
+  font-size: calc(10px * var(--text-scale, 1));
+  color: var(--tt);
+}
+.tt-medal strong { font-family: var(--mono); font-size: calc(12.4px * var(--text-scale, 1)); color: var(--text); }
+.gold { --tt: #fcd34d; }
+.silver { --tt: #cbd5e1; }
+.bronze { --tt: #fdba74; }
+.tt-medal.won { background: color-mix(in srgb, var(--tt) 22%, transparent); }
+.tt-last {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 10px;
+  border-radius: 11px;
+  background: var(--glass);
+  border-left: 3px solid var(--tt, var(--muted));
+  font-size: calc(11.4px * var(--text-scale, 1));
+}
+.tt-run .ja-pay { font-family: var(--mono); }

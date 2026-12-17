@@ -64,7 +64,7 @@ class PhoneLinkApi:
     async def _route_tick(self: EifelCompanionApp, frame: dict[str, Any]) -> None:
         job = job_waypoint(
             self.contracts.active, self.messages.active_quest, self.lap_tracker.latest_live, self.contracts.latest_live
-        )
+        ) or self.trials.waypoint()
         if self.shared_route.follow(job, frame.get("car") if frame.get("connected") else None):
             await self._route_changed()
 

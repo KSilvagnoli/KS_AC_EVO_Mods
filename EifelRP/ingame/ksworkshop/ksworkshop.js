@@ -1,5 +1,6 @@
 /*
- * KS Workshop -- fits builds named on the EifelRP phone, inside the game's own paint shop.
+ * KS Workshop -- fits builds named on the EifelRP phone, inside the game's own paint shop, and
+ * shows those names in the game's car lists.
  *
  * Uses the same calls the paint shop's buttons make. Nothing is saved here: the player looks at
  * the result and presses the game's Apply, or leaves without saving.
@@ -127,6 +128,8 @@
                     const data = JSON.parse(request.responseText);
 
                     if (data && Array.isArray(data.builds)) { state.builds = data.builds; }
+
+                    if (data && Array.isArray(data.cars)) { state.cars = data.cars; }
                 } catch (ignore) { /* nothing written yet */ }
             };
 
@@ -135,6 +138,62 @@
         };
 
         waitForSlot();
+    };
+
+    // ---- names in the car lists ----
+
+    const OWNED = "CarSelectionOwnerShipState_OWNED";
+
+    /**
+     * Which of EifelRP's cars a button is, or null when that isn't sure. A saved file can hold an
+     * older ID than the page: the game gives a changed car a new one and writes it down only when
+     * it saves the car. So the last copy left on both sides is taken to be the same one.
+     */
+    const knownCar = function (state, all, model) {
+        const mine = state.cars.filter(function (car) { return car.car === model.name; });
+        const same = all.filter(function (one) { return one.name === model.name; });
+        const match = function (car, one) { return car.id === one.car_guid; };
+        const sure = find(mine, function (car) { return match(car, model); });
+
+        if (sure) { return sure; }
+
+        const left = mine.filter(function (car) { return !same.some(function (one) { return match(car, one); }); });
+        const open = same.filter(function (one) { return !mine.some(function (car) { return match(car, one); }); });
+
+        return left.length === 1 && open.length === 1 ? left[0] : null;
+    };
+
+    const nameCars = function (state) {
+        const buttons = [];
+
+        each(document.querySelectorAll("ks-page-vehicleselection ks-btnpanel"), function (button) {
+            if (button.message && button.message.car_guid && button.message.ownership_state === OWNED) { buttons.push(button); }
+        });
+
+        if (!buttons.length) { return; }
+
+        readBuilds(state);
+
+        if (!state.cars) { return; }
+
+        const all = buttons.map(function (button) { return button.message; });
+        const shown = [];
+
+        buttons.forEach(function (button) {
+            const model = button.message;
+            const car = knownCar(state, all, model);
+            const name = car ? car.name : "";
+            const title = button.querySelector(".model_name"); // filled in only once the button is in view
+            const text = model.display_name + (name ? " - " + name : "");
+
+            if (name || !car) { shown.push(model.name + (name ? " = " + name + (car.id === model.car_guid ? "" : " (the only copy left)") : ": which copy is unknown")); }
+
+            if (title && title.textContent && title.textContent !== text) { title.textContent = text; }
+        });
+
+        const line = "car names: " + (shown.join(", ") || "none");
+
+        if (state.cars.length && line !== state.named) { state.named = line; me.log(line); }
     };
 
     // ---- fitting ----
@@ -483,6 +542,8 @@
     const look = function (state) {
         const parts = shop();
 
+        nameCars(state);
+
         if (!parts || state.busy) { return; }
 
         const folder = currentFolder(parts);
@@ -502,7 +563,7 @@
 
     const attach = function () {
         const state = {
-            builds: [], open: false, busy: false, closed: false, reading: false, readAt: 0,
+            builds: [], cars: null, named: "", open: false, busy: false, closed: false, reading: false, readAt: 0,
             message: "", drawn: "", folder: "", folderAt: 0, reported: "", timer: 0
         };
 

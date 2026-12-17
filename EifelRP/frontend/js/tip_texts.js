@@ -54,7 +54,20 @@ export const TIPS = {
   "app.rides": "Drive passengers where they want to go. A happier passenger tips more.",
   "app.taxi": "Drive guests around the Nordschleife for money. You have to pass a driving exam first.",
   "app.messages": "Messages from people in the Eifel. Some have special jobs for you.",
+  "app.trials": "Drive fixed routes against the clock and win bronze, silver and gold.",
   "app.unread": "How many messages you have not read yet.",
+
+  // --- Time trials ---
+  "trial.class": "The class of your car. Every class has its own medal times and medals.",
+  "trial.length": "How long the route is by road.",
+  "trial.medal": "The time to beat and what is left to earn. A medal pays only once per route and class.",
+  "trial.best": "Your fastest time here and the car you drove. Each car keeps its own best time.",
+  "trial.start": "Sets a route to the start. Stop there, then the clock starts as you drive off.",
+  "trial.stage": "Every checkpoint on the route has to be passed in order, so shortcuts end the run.",
+  "trial.clock": "Your time so far. It stands still while the game is paused.",
+  "trial.goal": "The next medal you can win here and its time.",
+  "trial.stop": "Ends this run without a time. It costs nothing.",
+  "trial.last": "Your newest finished run.",
 
   // --- Maps ---
   "map.canvas": "Drag to look around, tap a pin for details. Right-click, or hold your finger, to set a route.",
@@ -492,6 +505,8 @@ export const TIPS = {
   "setting.car_sounds": "Tells KS Car Sounds about your load, passenger, wear and damage, so its sounds fit.",
   "setting.visible_cargo": "Shows the load of your job in your car in the game, at the press of LOAD CARGO. Single player only.",
   "setting.cargo_key": "EifelRP presses the keys that pick the right load, only at a stop. OFF: the phone says what to press.",
+  "setting.time_trials": "Adds timed routes between places on the map. Each medal pays once per route and class.",
+  "setting.build_names": "Shows your build's name behind each car in the game's garage, so you can tell copies apart.",
   "setting.car_pictures": "Shows pictures of the cars, taken from your own game.",
   "setting.car_view": "Shows a car in the shop that you can turn around and try parts on.",
   "setting.running_costs": "You pay for insurance and garage rent, and insurance pays part of big repairs.",

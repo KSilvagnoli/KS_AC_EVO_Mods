@@ -122,6 +122,44 @@ class PaintShopAppTests(unittest.TestCase):
 
 
 @unittest.skipUnless(NODE, "needs Node")
+class CarListTests(unittest.TestCase):
+    NSX = "ks_honda_nsx_r"
+
+    def titles(self, on_page, cars):
+        owned = "CarSelectionOwnerShipState_OWNED"
+        scenario = {
+            "list": [{"name": self.NSX, "display_name": "Honda NSX-R", "car_guid": i, "ownership_state": state or owned} for i, state in on_page],
+            "cars": [{"car": self.NSX, "id": i, "name": name} for i, name in cars],
+        }
+        run = subprocess.run(
+            [NODE, str(ROOT / "tests" / "ksworkshop_mock.js"), str(ROOT / "ingame" / "ksworkshop" / "ksworkshop.js")],
+            input=json.dumps(scenario), capture_output=True, text=True, encoding="utf-8", timeout=60,
+        )
+        self.assertEqual(run.returncode, 0, run.stderr)
+        out = json.loads(run.stdout)
+        self.assertFalse([line for line in out["logs"] if "SAFE WINDOW" in line])
+        self.assertLessEqual(len(out["logs"]), 1)  # once, not every half second
+        return out["titles"], "".join(out["logs"])
+
+    def test_each_copy_shows_its_own_name(self):
+        titles, log = self.titles([("a1", ""), ("b1", ""), ("c1", "CarSelectionOwnerShipState_ALL")], [("b1", "Touge"), ("a1", "")])
+        self.assertEqual(titles, ["Honda NSX-R", "Honda NSX-R - Touge", "Honda NSX-R"])
+        self.assertIn("car names: ks_honda_nsx_r = Touge", log)
+
+    def test_an_old_id_is_matched_only_when_one_copy_is_left(self):
+        # Seen on 2026-12-16: the page called the second NSX-R 4a7571b7, its file still said 47818d62.
+        titles, log = self.titles([("40243a8f", ""), ("4a7571b7", "")], [("40243a8f", "Daily"), ("47818d62", "Touge")])
+        self.assertEqual(titles, ["Honda NSX-R - Daily", "Honda NSX-R - Touge"])
+        self.assertIn("Touge (the only copy left)", log)
+        titles, log = self.titles([("new1", ""), ("new2", "")], [("old1", "Daily"), ("old2", "Touge")])
+        self.assertEqual(titles, ["Honda NSX-R"] * 2)  # rather no name than the wrong one
+        self.assertIn("which copy is unknown", log)
+
+    def test_switched_off_takes_no_name(self):
+        self.assertEqual(self.titles([("a1", "")], []), (["Honda NSX-R"], ""))
+
+
+@unittest.skipUnless(NODE, "needs Node")
 class GarageProbeTests(unittest.TestCase):
     def probe(self, **scenario):
         run = subprocess.run(
@@ -171,6 +209,15 @@ class SendingTests(unittest.TestCase):
         app.mkdir()
         shop.poll(100.0)
         self.assertEqual(json.loads((app / "builds.json").read_text())["builds"][0]["name"], "Touge")
+
+        car = {"guid": "g", "folder": CAR, "page_id": "p", "catalog_id": None, "parts": []}
+        shop.cars = {"g": car, "h": {**car, "guid": "h", "page_id": "q", "parts": [{"key": "lip"}]}}
+        shop.names = {"g": "Blue one", "h": "Daily"}
+        shop._send()  # the build only counts on the car that wears it; the other shows its own name
+        self.assertEqual([(c["id"], c["name"]) for c in json.loads((app / "builds.json").read_text())["cars"]], [("p", "Touge"), ("q", "Daily")])
+        shop.names_in_game = lambda: False
+        shop._send()
+        self.assertEqual(json.loads((app / "builds.json").read_text())["cars"], [])
 
 
 if __name__ == "__main__":

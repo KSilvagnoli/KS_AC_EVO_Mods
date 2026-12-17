@@ -1,6 +1,6 @@
 {
-  "version": "0.2.1",
+  "version": "0.3.0",
   "title": "KS Workshop",
-  "pages": ["paintshop.html"],
+  "pages": ["paintshop.html", "vehicles.html", "singleplayer.html", "multiplayer.html", "ingame.html"],
   "scripts": ["ksworkshop.js"]
 }

@@ -106,7 +106,7 @@ class CareerTests(unittest.TestCase):
         shop = Workshop(self.db, self.dir / "none", ingame_workshop.GameLog(logs))
         shop.cars["guid"] = {
             "guid": "guid", "folder": "ks_mazda_mx5_na", "model": "Mazda MX-5 NA", "catalog_id": "mazda_mx5_na",
-            "tier": "starter", "year": 1990, "saved_at": 0.0, "parts": [], "data": b"",
+            "tier": "starter", "year": 1990, "saved_at": 0.0, "parts": [], "data": b"", "page_id": "p",
         }
         key = PARTS + "physics\\miata_18engine.compatiblepart"
         line = json.dumps({"car": "ks_mazda_mx5_na", "i": 0, "n": 1, "rows": [[key, "x", "part", "", 0, 0]]})
