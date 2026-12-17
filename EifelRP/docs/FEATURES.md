@@ -1,6 +1,6 @@
 # What this version adds
 
-Everything here comes on top of the original [EifelRP 0.2.0 by stralec](https://github.com/stralec/EifelRP). The numbers were read in the code of version 0.15.0.
+Everything here comes on top of the original [EifelRP 0.2.0 by stralec](https://github.com/stralec/EifelRP). The numbers were read in the code of version 0.15.1.
 
 **How to read it**
 
@@ -368,7 +368,7 @@ Tells the mod KS Car Sounds what is on board, who the passenger is, and how worn
 - **How:** it happens by itself. EifelRP writes one small file, `on_board.json`, in the mod's folder.
 - **Switch:** Car Sounds. It only shows when the mod is installed.
 - **Needs:** [KS Car Sounds](../../KS_Car_Sounds/README.md).
-- **State:** not tried in the game yet. The mod can use the cargo part. It has no sounds yet for the passenger and the car's condition.
+- **State:** not tried in the game yet. KS Car Sounds 1.8.0 has sounds for all of it: cargo, the passenger, and more noise the more worn and damaged the car is.
 
 ---
 

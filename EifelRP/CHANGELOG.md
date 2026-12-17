@@ -10,6 +10,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 Versions 0.3.0 and up are Kevin's extended version. They start from the original EifelRP 0.2.0 by stralec. All of them were built on one day, so the dates are the same; the order is what counts. "Not tried in the game yet" is the state when 0.15 was made.
 
+## [0.15.1] - 2026-12-16
+
+### Changed
+- Made for KS Car Sounds 1.8.0, which now has sounds for passengers, wear and damage too. The doors and the seat belt wait until the car is below 2 mph, so they are heard even if you roll slowly to the pickup.
+- The app shows its own version number.
+
 ## [0.15.0] - 2026-12-16
 
 ### Added

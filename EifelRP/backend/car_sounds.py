@@ -34,6 +34,7 @@ REPEAT_SEC = 5.0
 MIN_GAP_SEC = 0.5  # the mod looks once a second
 NOTICEABLE = 0.03  # a smaller change waits for the next repeat
 DOOR_SEC = 6.0  # getting in or out
+DOOR_MAX_KMH = 3.0  # the mod starts the doors and the belt below this
 EMPTY: dict[str, Any] = {"items": [], "passenger": None, "car": None}
 
 # One voice for each made-up rider, by name, so jobs in older saves have theirs too.
@@ -157,6 +158,8 @@ class CarSounds:
                 self._door_until = now + DOOR_SEC if self._driving else now  # else they were in there already
             if not stopped:
                 self._door_until = now
+            elif now < self._door_until and kmh >= DOOR_MAX_KMH:  # still rolling to a stop, the doors have to wait
+                self._door_until = now + DOOR_SEC
             if now < self._door_until:
                 guest["stage"] = "getting_in"
             return guest

@@ -195,6 +195,18 @@ class Passenger(NoteRig):
         self.wait(1, 60.0)
         self.assertIsNone(self.note()["passenger"])
 
+    def test_the_doors_wait_until_the_car_has_stopped(self):
+        self.load("Hannah M. · Comfort", kind="passenger", style="chill", name="Hannah M.")
+        self.pick_up()
+        self.wait(20, 8.0)
+        self.assertEqual(self.stage(), "getting_in")
+        self.wait(5, 0.0)
+        self.assertEqual(self.stage(), "getting_in")
+        self.wait(2, 0.0)
+        self.assertEqual(self.stage(), "on_board")
+        self.wait(5, 8.0)  # once in, rolling slowly doesn't open the door again
+        self.assertEqual(self.stage(), "on_board")
+
     def test_nurbtaxi_has_no_bag_and_enjoys_it(self):
         self.load("Viktor L. · VIP Pro Lap", kind="taxi", style="pro", name="Viktor L.")
         self.wait(1)
