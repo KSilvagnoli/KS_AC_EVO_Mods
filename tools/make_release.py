@@ -22,17 +22,14 @@ MODS = ("KS_Car_Sounds", "KS_Dash_Lights", "KS_Trip_Computer", "KS_Look_Around",
         "KS_Popup_Headlights", "KS_Imperial_Units", "KS_Hide_Map")
 PARTS = ("mods", "Video", "ks_car_sounds", "ks_look_around", "ks_parking_brake")
 SKIP = {"__pycache__", "log.txt", "settings.json"}
-FIRST = f"""KS Mods for Assetto Corsa EVO
-
-1. Close the game.
-2. Install the ACE UI App Loader first: https://github.com/dreasgrech/ACEUIAppLoader/releases/latest
-3. Unzip everything into Saved Games\\ACE in your user folder. Say yes when Windows asks to merge folders.
-4. Car Sounds, Parking Brake and Look Around also need Python: https://www.python.org/downloads/
-   Then run Install.bat in ks_car_sounds, and the one in ks_look_around.
-5. Start the game. Move the mouse to the right edge of the screen to open the side menu.
-
-More about each mod: the folder "{GUIDES}".
-"""
+FIRST = "READ ME FIRST.txt"
+GAME = "0.10.2"  # the newest version of the game the mods were tested with
+SITE = "https://github.com/KSilvagnoli/KS_AC_EVO_Mods"
+LOADER = "https://github.com/dreasgrech/ACEUIAppLoader/releases/latest"
+PYTHON = "https://www.python.org/downloads/"
+NEEDS_PYTHON = ("KS_Car_Sounds", "KS_Look_Around", "KS_Parking_Brake")
+NO_LOADER = ("KS_Parking_Brake",)
+INSTALLERS = {"KS_Car_Sounds": "ks_car_sounds", "KS_Look_Around": "ks_look_around"}
 
 
 def read(path: Path) -> str:
@@ -59,25 +56,61 @@ def files_of(mod: str) -> list[tuple[Path, str]]:
     return found
 
 
+def read_me(mods: tuple[str, ...]) -> str:
+    """What's in the zip, what it needs and how to install it, for exactly the mods in it."""
+    names = {mod: title_and_version(mod) for mod in mods}
+    python = [names[mod][0] for mod in mods if mod in NEEDS_PYTHON]
+    loader = any(mod not in NO_LOADER for mod in mods)
+    several = len(mods) > 1
+    lines = ["KS MODS FOR ASSETTO CORSA EVO" if several else names[mods[0]][0].upper(), "", "What's inside"]
+    lines += [f"  {title} {version}" for title, version in names.values()]
+    lines += ["", "What you need", f"  Windows 10 or 11, and Assetto Corsa EVO (tested with {GAME})"]
+    if loader:
+        lines += ["  ACE UI App Loader 0.28 or newer" + (", for every mod except KS Parking Brake" if several else ""), f"    {LOADER}"]
+    if python:
+        lines += ["  Python 3.10 or newer" + (f", only for {', '.join(python[:-1])} and {python[-1]}" if several else ""), f"    {PYTHON}"]
+    steps = ["Close the game."]
+    if loader:
+        steps.append("Install the ACE UI App Loader, if you don't have it. Its page explains how.")
+    if python:
+        steps.append("Install Python, if you don't have it." + (" Skip this if you don't want those three mods." if several else ""))
+    steps.append("Press Win + R, paste %USERPROFILE%\\Saved Games\\ACE and press Enter.\n     Unzip everything into that folder. Say yes when Windows asks to merge folders.")
+    for mod in mods:
+        if mod in INSTALLERS:
+            steps.append(f"Run Install.bat in the folder {INSTALLERS[mod]}." + (
+                " It copies a line and opens the game's properties\n     in Steam. Paste the line into Launch Options." if mod == "KS_Car_Sounds" or not several else ""))
+    if mods == ("KS_Parking_Brake",):
+        steps.append('Run "Start parking brake.bat" in the folder ks_parking_brake whenever you play.\n     With KS Car Sounds installed you don\'t need to: it starts this for you.')
+    steps.append("Start the game." + (" While driving, move the mouse to the right edge of the screen\n     to open the side menu with the mods and their settings." if loader else ""))
+    lines += ["", "How to install"] + [f"  {number}. {step}" for number, step in enumerate(steps, 1)]
+    if several:
+        lines += ["", "Don't want all of them? Switch a mod off in the side menu, or download only the ones you like."]
+    lines += ["", "Updating? Do the same over the old files. Your settings stay.", "", f"More about each mod: the folder \"{GUIDES}\"", f"Pictures, help and new versions: {SITE}", ""]
+    return "\n".join(lines)
+
+
 def pack(name: str, mods: tuple[str, ...]) -> None:
     with zipfile.ZipFile(DIST / f"{name}.zip", "w", zipfile.ZIP_DEFLATED, compresslevel=9) as out:
+        out.writestr(FIRST, read_me(mods).replace("\n", "\r\n"))
         for mod in mods:
             for file, inside in files_of(mod):
                 out.write(file, inside)
             out.write(ROOT / mod / "README.md", f"{GUIDES}/{title_and_version(mod)[0]}.md")
         out.write(ROOT / "LICENSE.md", f"{GUIDES}/LICENSE.md")
-        if len(mods) > 1:
-            out.writestr("KS Mods - read me first.txt", FIRST.replace("\n", "\r\n"))
 
 
 def notes() -> str:
-    lines = ["**New here?** Get `KS_Mods_All.zip` for everything, or only the mods you want. How to install them is on the "
-             "[front page](https://github.com/KSilvagnoli/KS_AC_EVO_Mods#install).", "",
-             "**Updating?** Close the game and unzip over the old files. Your settings stay.", "", "| Mod | Version | Download |", "|---|---|---|"]
+    here = f"{SITE}/releases/latest/download"
+    lines = [f"## [Download all the mods]({here}/KS_Mods_All.zip)", "", "Or only the ones you want:", "",
+             "| Mod | Version | App Loader | Python | |", "|---|---|:---:|:---:|---|"]
     for mod in MODS:
         title, version = title_and_version(mod)
-        lines.append(f"| {title} | {version} | `{mod}.zip` |")
-    lines += ["", "## Newest changes", ""]
+        lines.append(f"| {title} | {version} | {'' if mod in NO_LOADER else 'Yes'} | {'Yes' if mod in NEEDS_PYTHON else ''} | [Download]({here}/{mod}.zip) |")
+    lines += ["", "## What you need", "", f"- Windows 10 or 11, and Assetto Corsa EVO (tested with {GAME})",
+              f"- [ACE UI App Loader]({LOADER}) 0.28 or newer, for the mods marked above",
+              f"- [Python]({PYTHON}) 3.10 or newer, for the mods marked above", "",
+              f"Each zip has a `{FIRST}` with the steps. They're also on the [front page]({SITE}#install).", "",
+              "**Updating?** Close the game and unzip over the old files. Your settings stay.", "", "## Newest changes", ""]
     for mod in MODS:
         title, version = title_and_version(mod)
         lines += [f"**{title} {version}**", "", newest_changes(mod), ""]

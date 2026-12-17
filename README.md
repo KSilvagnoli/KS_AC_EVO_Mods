@@ -4,7 +4,7 @@
 
 Nine small mods that add the things I missed while driving around: the click of the turn signal, a check engine light, a parking brake that stays on, miles instead of kilometers. They're all free, and you can install only the ones you like.
 
-**[Download the latest version](https://github.com/KSilvagnoli/KS_AC_EVO_Mods/releases/latest)** · [How to install](#install) · [Something doesn't work](#if-something-doesnt-work)
+**[Download the latest version](https://github.com/KSilvagnoli/KS_AC_EVO_Mods/releases/latest)** · [What you need](#what-you-need) · [How to install](#install) · [Something doesn't work](#if-something-doesnt-work)
 
 Tested on game version 0.10.2. The pictures show the mods' own windows. Shots from inside the game are coming.
 
@@ -190,9 +190,17 @@ Hides the free roam mini map, the racing track map or both. Useful when you use 
 
 ---
 
-## Install
+## What you need
 
-You need the [ACE UI App Loader](https://github.com/dreasgrech/ACEUIAppLoader/releases/latest) by dreasgrech. It puts apps like these into the game. Install it first and check that its side menu shows up.
+| | For which mods |
+|---|---|
+| Windows 10 or 11, and Assetto Corsa EVO | All of them |
+| [ACE UI App Loader](https://github.com/dreasgrech/ACEUIAppLoader/releases/latest) 0.28 or newer, by dreasgrech | All except Parking Brake |
+| [Python](https://www.python.org/downloads/) 3.10 or newer | Car Sounds, Look Around and Parking Brake |
+
+The app loader puts apps like these into the game. Install it first and check that its side menu shows up.
+
+## Install
 
 1. **Close the game.**
 2. Download `KS_Mods_All.zip`, or only the mods you want, from the [latest release](https://github.com/KSilvagnoli/KS_AC_EVO_Mods/releases/latest).
@@ -202,7 +210,7 @@ You need the [ACE UI App Loader](https://github.com/dreasgrech/ACEUIAppLoader/re
 
 **Car Sounds and Look Around need two more steps**
 
-1. Install [Python](https://www.python.org/downloads/) 3.10 or newer.
+1. Install Python.
 2. Run `Install.bat` in the `ks_car_sounds` folder. It copies a line and opens the game's properties in Steam. Paste the line into **Launch Options**. Then run `Install.bat` in `ks_look_around`, if you use that one.
 
 That one line starts Car Sounds, Look Around and Parking Brake with the game and closes them with it. Nothing runs when you don't play. For Parking Brake alone, you need Python and `Start parking brake.bat`.
