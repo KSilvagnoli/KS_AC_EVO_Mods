@@ -1,7 +1,8 @@
 """
 KS Car Sounds: sounds Assetto Corsa EVO leaves out. The click of the turn signal lever springing back,
 the parking brake going on and off, a hot engine ticking after you switch it off, the motors of
-pop-up headlights, the gear lever or shift paddles, and things you carry.
+pop-up headlights, the gear lever or shift paddles, things you carry, switches, pedals, warning tones,
+the fuel pump, the radiator fan, rattles, brake squeal, reverse gear and passengers.
 
 A mod inside the game cannot play its own sounds, so this runs beside it. It only reads the live
 data the game publishes for dashboards (steering, lights, revs, car name) and plays sound files.
@@ -17,6 +18,8 @@ sounds at once as needed.
 For the turn signal your own recordings win: put a WAV in the folder my_sounds, named like the car
 ("Mazda MX-5 NA.wav"), or "all.wav" for every car whose lever springs back.
 
+Each of the other sounds has its own file; those in FOLLOWERS share what is in sound.py.
+
   --parent PID     close when that program closes
   --test [CAR]     play a car's sounds, for example: --test "Mazda MX-5 NA"
   --check          look through sounds.zip, handbrakes.zip, sets and my_sounds for missing or unsuitable
@@ -30,6 +33,8 @@ settings.json (the side menu wins while its page is installed):
   popup_volume          pop-up headlights, 0 to 1 (0 switches them off)
   shifter_volume        gear lever and paddles, 0 to 1 (0 switches them off)
   cargo_volume          things you carry, 0 to 1 (0 switches them off)
+  ..._volume            the same for every other sound, see VOLUMES
+  speed_chime_in_others true rings the 65 mph chime in six more Japanese cars, not only in the AE86
   cargo                 the kinds of cargo you carry, like ["tools", "tires"]; see cargo.py
   cargo_place           "seat" or "trunk", where you put them
   parking_brake_take    "vary", or 1, 2 or 3 for the same performance every time
@@ -54,14 +59,25 @@ import wave
 import zipfile
 
 import board_note
+import brake_squeal
 import cargo
+import chimes
 import engine_ticking
+import fuel_pump
+import live as live_data
 from mixer import Clip, Mixer
+import passengers
+import pedals
 import popup_headlights
+import radiator_fan
+import rattles
+import reverse
 import shifter
 import soundset
+import speed_chime
+import switches
 
-VERSION = "1.7.0"
+VERSION = "1.8.0"
 HERE = Path(__file__).resolve().parent
 MAP_NAME = "Local\\acevo_pmf_graphics"
 MAP_SIZE = 3200
@@ -81,13 +97,30 @@ VOLUMES = {  # name in the side menu's report: name in settings.json, and what i
     "popups": ("popup_volume", 0.6),
     "shifter": ("shifter_volume", 0.6),
     "cargo": ("cargo_volume", 0.6),
+    "switches": ("switches_volume", 0.6),
+    "pedals": ("pedals_volume", 0.6),
+    "chimes": ("chimes_volume", 0.6),
+    "kinkon": ("speed_chime_volume", 0.6),
+    "pump": ("fuel_pump_volume", 0.6),
+    "fan": ("radiator_fan_volume", 0.6),
+    "rattles": ("rattles_volume", 0.6),
+    "squeal": ("brake_squeal_volume", 0.6),
+    "reverse": ("reverse_volume", 0.6),
+    "riders": ("passengers_volume", 0.6),
 }
+FOLLOWERS = {  # the same names, for the sounds that share `Sound`
+    "switches": switches.Switches, "pedals": pedals.Pedals, "chimes": chimes.Chimes, "kinkon": speed_chime.SpeedChime,
+    "pump": fuel_pump.FuelPump, "fan": radiator_fan.RadiatorFan, "rattles": rattles.Rattles,
+    "squeal": brake_squeal.BrakeSqueal, "reverse": reverse.Reverse, "riders": passengers.Passengers,
+}
+SETTLED, PAUSED = 1.0, 0.5  # seconds in a car, or after a pause, before a change counts; seconds that make a pause
 DEFAULT_SETTINGS = {
     "on": True,
     **dict(VOLUMES.values()),
     "parking_brake_take": "vary",
     "cargo": [],
     "cargo_place": "seat",
+    "speed_chime_in_others": False,
 }
 BOARD_NAME, BOARD_SIZE = "Local\\KS_Parking_Brake_Board", 4  # written by KS Parking Brake
 CUT_FADE = 0.01  # seconds; a lever that turns around cuts its own sound off without a click
@@ -258,6 +291,7 @@ class SideMenu:
                     **{name: part(float(said[key]) / 100) for key, (name, _) in VOLUMES.items() if key in said},
                     **({"cargo": [str(name) for name in said["load"]]} if "load" in said else {}),
                     **({"cargo_place": str(said["where"])} if "where" in said else {}),
+                    **({"speed_chime_in_others": bool(said["others"])} if "others" in said else {}),
                 },
                 "tried": "" if fresh else str(said.get("tried") or ""),
             }
@@ -416,6 +450,8 @@ def follow(game, player: Player, cars: Cars, board, menu, still_wanted, physics=
     lever_sounds = shifter.Shifter(mixer, log)
     things, next_look = cargo.Cargo(mixer, log), 0.0
     note = board_note.BoardNote(log)
+    more = {key: kind(mixer, note, log) for key, kind in FOLLOWERS.items()}
+    seated, seen = 0.0, float("-inf")  # since when in this car without a pause; the last reading
     while True:
         now = time.monotonic()
         mixer.tick()
@@ -434,8 +470,13 @@ def follow(game, player: Player, cars: Cars, board, menu, still_wanted, physics=
             lever_sounds.volume = player.settings["shifter_volume"] if player.on else 0.0
             things.volume = player.settings["cargo_volume"] if player.on else 0.0
             things.picked, things.place = list(player.settings["cargo"]), str(player.settings["cargo_place"])
+            for key, one in more.items():
+                one.volume = player.settings[VOLUMES[key][0]] if player.on else 0.0
+            more["kinkon"].others = bool(player.settings["speed_chime_in_others"])
             ready = player.prepare(sound, car)
-            if said and said["tried"] == "signal" and ready:
+            if said and said["tried"] in more:
+                more[said["tried"]].sample()
+            elif said and said["tried"] == "signal" and ready:
                 mixer.play(ready[0], player.settings["volume"])
             elif said and said["tried"] == "brake":
                 brake.play(True)
@@ -450,6 +491,8 @@ def follow(game, player: Player, cars: Cars, board, menu, still_wanted, physics=
         moved = board.news()
         raw = game.read()
         if raw is None:
+            for one in more.values():
+                one.quiet()
             time.sleep(0.02 if mixer.voices else 0.5)
             continue
         live, left, right, hazard, steer, name = decode(raw)
@@ -461,10 +504,14 @@ def follow(game, player: Player, cars: Cars, board, menu, still_wanted, physics=
             engine.load(cars.find_engine(name))
             popups.load(cars.find_own(name))
             lever_sounds.load(cars.find_own(name), plain(name))
+            for one in more.values():
+                one.load(cars.find_own(name))
+            seated = now
             log(f"{name}: {sound or 'no sound'} ({why}), parking brake: {brake.sound or 'no sound'}, "
                 f"engine: {engine.sounds.car if engine.sounds.clips else 'no sound'}"
                 + (", pop-up headlights" if popups.sounds.clips else "")
-                + (", " + ("paddles" if lever_sounds.paddles else "gear lever") if lever_sounds.sounds.clips else ""))
+                + (", " + ("paddles" if lever_sounds.paddles else "gear lever") if lever_sounds.sounds.clips else "")
+                + f", {sum(bool(one.sounds.clips) for one in more.values())} of {len(more)} other sounds")
         popups.step(now, live and player.on, raw[popup_headlights.OFF_RAISED] == 1)
         if live and now >= next_look:
             next_look = now + 1
@@ -472,6 +519,19 @@ def follow(game, player: Player, cars: Cars, board, menu, still_wanted, physics=
             things.look(now, note.items)
             engine.trouble, lever_sounds.worn = note.sounds["engine"], note.sounds["gearbox"]
         data = physics.read() if physics and live else None
+        state = live_data.decode(raw, data) if data else None
+        if state is None:  # paused, or in a menu
+            data = None
+            for one in more.values():
+                one.quiet()
+        else:
+            if now - seen > PAUSED:
+                seated = now
+            seen = now
+            state.settled = now - seated > SETTLED
+            state.heat, state.combustion, state.paddles = engine.heat.value, bool(engine.sounds.clips), lever_sounds.paddles
+            for one in more.values():
+                one.step(now, state)
         if data and now >= next_engine:
             next_engine = now + ENGINE_EVERY
             gas = struct.unpack_from("<f", data, engine_ticking.OFF_GAS)[0]
@@ -542,7 +602,8 @@ def check(cars: Cars, player: Player) -> int:
     except (OSError, KeyError, ValueError, zipfile.BadZipFile) as exc:
         problems.append(f"handbrakes.zip: {exc}")
     for path in sorted(soundset.SETS.glob("*.zip")):
-        count, files, wrong = soundset.problems(path, {e["sound"] for e in cars.cars}, lambda n, d: look(n, d, longest=15000, latest=150))
+        # Long ones and late starts are fine here: creaks and doors begin softly.
+        count, files, wrong = soundset.problems(path, {e["sound"] for e in cars.cars}, lambda n, d: look(n, d, 15000, 600))
         problems += wrong
         print(f"{count} {'kinds' if path.stem == 'cargo' else 'cars'}, {files} files in {path.name}")
     for path in sorted((HERE / "my_sounds").glob("*.wav")):
@@ -619,6 +680,14 @@ def test(cars: Cars, player: Player, name: str) -> int:
         print("Paddles" if lever.paddles else "Gear lever")
         for event in ("paddle_up", "paddle_down") if lever.paddles else ("in", "out", "in", "out", "in_hard", "out", "reverse"):
             one(lever.sounds.pick(event), player.settings["shifter_volume"] * shifter.LOUDEST * (shifter.PADDLES if lever.paddles else 1.0))
+    for key, kind in FOLLOWERS.items():
+        one = kind(player.mixer, board_note.BoardNote())
+        one.volume = player.settings[VOLUMES[key][0]]
+        if one.sounds.load(cars.find_own(name)):
+            print(one.SET.replace("_", " ").capitalize())
+            one.try_out()
+            player.mixer.wait()
+            time.sleep(0.4)
     things = cargo.Cargo(player.mixer)
     things.volume, things.picked = player.settings["cargo_volume"], list(player.settings["cargo"])
     if things.picked:

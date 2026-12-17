@@ -44,6 +44,8 @@ class BoardNote:
         self.items: list[dict] = []
         self.passenger: dict | None = None
         self.sounds = dict.fromkeys(KINDS, 0.0)
+        self.damage: float | None = None  # 0 to 1; None when nothing is known
+        self.zones: dict[str, float] = {}
         self.logged: dict[str, float] = {}
 
     def look(self, car: str | None) -> None:
@@ -65,6 +67,9 @@ class BoardNote:
         state = state if isinstance(state, dict) and car and letters(state.get("model")) == letters(car) else {}
         numbers = state.get("sounds") if isinstance(state.get("sounds"), dict) else {}
         self.sounds = {kind: share(numbers.get(kind)) for kind in KINDS}
+        self.damage = share(state["damage"]) if "damage" in state else None
+        zones = state.get("zones") if isinstance(state.get("zones"), dict) else {}
+        self.zones = {zone: share(value) for zone, value in zones.items()}
         self.tell(state)
 
     @staticmethod

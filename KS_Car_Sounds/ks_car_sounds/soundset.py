@@ -1,7 +1,7 @@
 """
 A set of sounds for one purpose, as a zip in the folder "sets": <name>.json, the WAVs it lists, and
 Sources.md with the credits. The json has one entry per car ("sound" is the car's key in cars.json),
-or per kind of cargo in the set "cargo".
+or per kind of cargo in the set "cargo". The set "passengers" also has a list of "people".
 """
 from __future__ import annotations
 
@@ -17,8 +17,8 @@ BROKEN = (OSError, KeyError, TypeError, ValueError, zipfile.BadZipFile)
 
 
 class SoundSet:
-    def __init__(self, name: str, log=print) -> None:
-        self.name, self.log, self.path = name, log, SETS / f"{name}.zip"
+    def __init__(self, name: str, log=print, part: str = "cars") -> None:
+        self.name, self.log, self.part, self.path = name, log, part, SETS / f"{name}.zip"
         self.car: str | None = None
         self.clips: dict[str, list[Clip]] = {}
         self.settings: dict = {}
@@ -32,7 +32,7 @@ class SoundSet:
                 try:
                     with zipfile.ZipFile(self.path) as pack:
                         data = json.loads(pack.read(f"{self.name}.json"))
-                        cars = data.get("cars") or data["cargo"]
+                        cars = data.get(self.part) or data["cargo"]
                         entry = next((c for c in cars if c["sound"] == car), None)
                         if entry:
                             self.clips = {e: [Clip(pack.read(f)) for f in files] for e, files in entry["events"].items()}
@@ -65,7 +65,7 @@ def problems(path: Path, keys: set[str], look) -> tuple[int, int, list[str]]:
             listed = [c["sound"] for c in entries] + [c["sound"] for c in data.get("not_fitted", [])]
             wrong += [f"{path.name}: {key} is missing" for key in sorted(keys - set(listed))]
             wrong += [f"{path.name}: {key} is not a car of this mod" for key in sorted(set(listed) - keys)]
-            files = {f for c in entries for takes in c["events"].values() for f in takes}
+            files = {f for c in entries + data.get("people", []) for takes in c["events"].values() for f in takes}
             for file in sorted(files):
                 if file in pack.namelist():
                     look(f"{path.name}: {file}", pack.read(file))

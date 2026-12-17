@@ -1,6 +1,6 @@
 # KS Car Sounds
 
-**Version 1.7.0** for Assetto Corsa EVO 0.10. Adds car sounds the game leaves out:
+**Version 1.8.0** for Assetto Corsa EVO 0.10. Adds car sounds the game leaves out:
 
 - **Turn signal lever** clicking back after a turn. 47 cars have their own sound.
 - **Parking brake** going on and off. 47 cars, levers and electric switches.
@@ -8,6 +8,16 @@
 - **Pop-up headlights** going up and down. All six cars that have them.
 - **Cargo** that slides in corners, knocks against the side and rattles over bumps. 19 kinds, on the seat or in the trunk.
 - **Gear lever and shift paddles.** The lever sounds as it leaves a gear and as it goes into the next, and quick shifts sound harder. 45 cars.
+- **Light switch, wiper stalk, high beam and hazard button.** 47 cars, each with its own kind of switch.
+- **Clutch and brake pedal,** with a squeak now and then in old cars.
+- **Warning tones:** low fuel, the seat belt reminder and the buckle, and headlights left on. Only in cars that have them.
+- **Ignition click and fuel pump** when you switch the ignition on. Wait a moment before you start the engine to hear the pump.
+- **Radiator fan** that keeps running after you switch off a hot engine. 23 cars.
+- **Brake squeal** over the last few feet of a stop. Often with cold brakes, rarely with warm ones.
+- **Rattles and creaks** over bumps and in corners. Nearly none in a new car, more in an old or damaged one.
+- **Reverse gear whine** that follows your speed, and a tone in modern cars.
+- **65 mph chime** in the AE86, as Japanese cars once had. Six more can have it too, see Use.
+- **Passengers** who get in, buckle up, gasp and laugh. Only with EifelRP, because the game has no passengers.
 
 ## You need
 
@@ -33,11 +43,17 @@ The sounds now start and close with the game. Nothing runs when you don't play, 
 
 ## Use
 
-**Volume:** open the side menu in the game and click KS Car Sounds. You hear each volume as you set it. At 0 that sound is off. Switching the app off there mutes everything.
+Open the side menu in the game and click KS Car Sounds. Point at an option and the line at the bottom explains it.
 
-**Cargo:** pick what you carry in the same window, under On board, and whether it's on the seat or in the trunk. You can carry up to six things. It moves when you corner or brake hard enough for its weight and grip.
+**On and off:** choose which sounds you want. Switching the whole app off in the side menu mutes everything.
 
-**With EifelRP:** the mod works without it. An EifelRP version that supports it also tells the mod what's on board and how worn the car is. Then a worn gearbox goes into gear harder, and a worn or damaged engine ticks faster and longer. `board_note.py` explains the note for other programs.
+**Volume:** how loud each one is. You hear it as you set it.
+
+**65 mph chime:** on the first page, switch on "Chime in more cars" for the 240Z, MX-5 NA, RX-7, NSX-R, S2000 and Supra.
+
+**Cargo:** pick what you carry on the Cargo page, and whether it's on the seat or in the trunk. You can carry up to six things. It moves when you corner or brake hard enough for its weight and grip.
+
+**With EifelRP:** the mod works without it. An EifelRP version that supports it also tells the mod what's on board, who is riding with you and how worn the car is. Then a worn gearbox goes into gear harder, worn brakes squeal more often, a damaged car rattles until you pay for the repair, and a worn engine ticks and runs its fan for longer. `board_note.py` explains the note for other programs.
 
 **Your own click:** put a WAV in `my_sounds`, named like the car (`Mazda MX-5 NA.wav`), or `all.wav` for every car.
 

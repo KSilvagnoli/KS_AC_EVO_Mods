@@ -1,5 +1,12 @@
 # KS Car Sounds changelog
 
+## 1.8.0, 2026-12-16
+- New: light switch, wipers, high beam and hazard button. Pedals. Warning tones. Ignition click and fuel pump. Radiator fan. Brake squeal. Rattles and creaks. Reverse gear. 65 mph chime. Passengers. Each has its own volume.
+- With EifelRP, the passenger and the car's wear and damage now change what you hear. Without it, rattles follow the damage the game shows.
+- Switch each sound on or off by itself. It keeps its volume for when you want it back.
+- The settings window has three pages: On and off, Volume, and Cargo. Point at an option and the line at the bottom explains it, with an example.
+- Fixed: opening a menu could start the engine ticking as if you had switched off the engine.
+
 ## 1.7.0, 2026-12-16
 - EifelRP can now also say how worn and damaged the car is, and who the passenger is.
 - A worn gearbox goes into gear harder now and then. A worn or damaged engine ticks faster and longer after a hard drive.
