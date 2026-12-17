@@ -1,0 +1,23 @@
+# Makes a release with a zip for every mod. Run it by hand: Actions > Make a release > Run workflow.
+name: Make a release
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the zips
+        run: python3 tools/make_release.py
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="v$(date -u +%Y.%m.%d)"
+          if gh release view "$tag" >/dev/null 2>&1; then tag="$tag-$GITHUB_RUN_NUMBER"; fi
+          gh release create "$tag" dist/*.zip --target "$GITHUB_SHA" --title "KS Mods, $(date -u '+%B %-d, %Y')" --notes-file dist/notes.md

@@ -4,6 +4,8 @@
 
 It works from outside the game: when you let go of the key, it presses the same key for you. Think about that before using it on a server with its own rules.
 
+**[Download](https://github.com/KSilvagnoli/ACEVO_KS_Mods/releases/latest/download/KS_Parking_Brake.zip)** · [All KS mods](https://github.com/KSilvagnoli/ACEVO_KS_Mods)
+
 ## You need
 
 - Windows 10 or 11

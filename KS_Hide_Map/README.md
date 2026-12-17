@@ -2,6 +2,10 @@
 
 **Version 1.1.1** for Assetto Corsa EVO 0.10. Hides the game's own map on the HUD, to make room for another one.
 
+**[Download](https://github.com/KSilvagnoli/ACEVO_KS_Mods/releases/latest/download/KS_Hide_Map.zip)** · [All KS mods](https://github.com/KSilvagnoli/ACEVO_KS_Mods)
+
+![The mod in the game's menu](https://raw.githubusercontent.com/KSilvagnoli/ACEVO_KS_Mods/main/images/hide_map_settings.png)
+
 ## You need
 
 - [ACE UI App Loader](https://github.com/dreasgrech/ACEUIAppLoader) 0.28 or newer

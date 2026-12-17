@@ -21,6 +21,8 @@ They behave like the real ones:
 
 The mod works on its own. Display only: it never changes the car or your save.
 
+**[Download](https://github.com/KSilvagnoli/ACEVO_KS_Mods/releases/latest/download/KS_Dash_Lights.zip)** · [All KS mods](https://github.com/KSilvagnoli/ACEVO_KS_Mods)
+
 ## You need
 
 - [ACE UI App Loader](https://github.com/dreasgrech/ACEUIAppLoader) 0.28 or newer

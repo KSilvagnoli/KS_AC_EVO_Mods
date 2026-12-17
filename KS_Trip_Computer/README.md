@@ -10,6 +10,10 @@
 
 In US or metric units. Electric cars show the charge of the battery instead. Display only: it never changes the car or your save.
 
+**[Download](https://github.com/KSilvagnoli/ACEVO_KS_Mods/releases/latest/download/KS_Trip_Computer.zip)** · [All KS mods](https://github.com/KSilvagnoli/ACEVO_KS_Mods)
+
+![The mod in the game's menu](https://raw.githubusercontent.com/KSilvagnoli/ACEVO_KS_Mods/main/images/trip_list.png)
+
 ## You need
 
 - [ACE UI App Loader](https://github.com/dreasgrech/ACEUIAppLoader) 0.28 or newer

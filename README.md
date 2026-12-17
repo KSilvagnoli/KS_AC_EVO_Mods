@@ -1,34 +1,234 @@
-# KS mods for Assetto Corsa EVO
+# KS Mods for Assetto Corsa EVO
 
-Small mods that make the cars and the game feel more real. Made for Assetto Corsa EVO 0.10.
+![KS Mods: car sounds, dash lights, a trip computer and more](images/hero.png)
 
-| Mod | What it does | Version | History |
-|---|---|---|---|
-| [KS Car Sounds](KS_Car_Sounds/README.md) | 47 cars sound like themselves: switches, gear lever, pedals, rattles, brakes, a hot engine ticking, cargo and more | 1.8.2 | [Changes](KS_Car_Sounds/CHANGELOG.md) |
-| [KS Parking Brake](KS_Parking_Brake/README.md) | The handbrake key stays on until you tap it again | 1.1.0 | [Changes](KS_Parking_Brake/CHANGELOG.md) |
-| [KS Auto Cancel Signals](KS_Auto_Cancel_Signals/README.md) | Turn signals switch off after the turn, like in a real car | 1.1.1 | [Changes](KS_Auto_Cancel_Signals/CHANGELOG.md) |
-| [KS Pop-up Headlights](KS_Popup_Headlights/README.md) | Pop-up headlights close when you switch the lights off | 1.0.0 | [Changes](KS_Popup_Headlights/CHANGELOG.md) |
-| [KS Imperial Units](KS_Imperial_Units/README.md) | mph, miles and feet, gallons, °F and hp instead of metric | 1.2.0 | [Changes](KS_Imperial_Units/CHANGELOG.md) |
-| [KS Hide Map](KS_Hide_Map/README.md) | Hides the game's own map, to make room for another one | 1.1.1 | [Changes](KS_Hide_Map/CHANGELOG.md) |
-| [KS Look Around](KS_Look_Around/README.md) | Hold the right mouse button to turn your head while you drive | 1.0.0 | [Changes](KS_Look_Around/CHANGELOG.md) |
-| [KS Trip Computer](KS_Trip_Computer/README.md) | Miles per gallon, miles left in the tank, and the distance and time of your trip | 1.0.0 | [Changes](KS_Trip_Computer/CHANGELOG.md) |
-| [KS Dash Lights](KS_Dash_Lights/README.md) | The small lights of a real dashboard: signals, fuel, check engine, parking brake and more | 1.0.0 | [Changes](KS_Dash_Lights/CHANGELOG.md) |
-| [EifelRP](EifelRP/README.md) | A career next to the game: a phone with jobs, money, cars and maps for Eifel free roam. Extended version of [EifelRP by stralec](https://github.com/stralec/EifelRP) | 0.15.3 | [Changes](EifelRP/CHANGELOG.md) |
+Nine small mods that add the things I missed while driving around: the click of the turn signal, a check engine light, a parking brake that stays on, miles instead of kilometers. They're all free, and you can install only the ones you like.
 
-## Install a mod
+**[Download the latest version](https://github.com/KSilvagnoli/ACEVO_KS_Mods/releases/latest)** · [How to install](#install) · [Something doesn't work](#if-something-doesnt-work)
 
-1. Download this repository: green **Code** button, then **Download ZIP**.
-2. Open the mod's folder and follow its README. Each mod works on its own.
+Tested on game version 0.10.2. The pictures show the mods' own windows. Shots from inside the game are coming.
 
-Most of them need the [ACE UI App Loader](https://github.com/dreasgrech/ACEUIAppLoader) 0.28 or newer.
+| Mod | What it does | Needs Python |
+|---|---|:---:|
+| [Car Sounds](#car-sounds) | Turn signal clicks, gear lever, rattles, a hot engine ticking and more | Yes |
+| [Dash Lights](#dash-lights) | The small lights of a real dashboard, anywhere on your screen | |
+| [Trip Computer](#trip-computer) | Fuel economy, range, distance and time | |
+| [Look Around](#look-around) | Hold the right mouse button to turn your head | Yes |
+| [Parking Brake](#parking-brake) | Tap the handbrake key and it stays on | Yes |
+| [Auto Cancel Signals](#auto-cancel-signals) | Turn signals switch off after the turn | |
+| [Pop-up Headlights](#pop-up-headlights) | Pop-ups go down when you switch the lights off | |
+| [Imperial Units](#imperial-units) | mph, miles, gallons and °F | |
+| [Hide Map](#hide-map) | Hides the game's own map | |
 
-**An older version:** open the [list of versions](https://github.com/KSilvagnoli/ACEVO_KS_Mods/commits/main), find for example "KS Car Sounds 1.6.1", and click **Browse files** (`<>`) next to it. The **Code** button there downloads that version.
+There's also [EifelRP](#eifelrp-extended), my extended version of somebody else's great mod.
 
-## For anyone working in this repository
+---
 
-- One folder per mod, with a `README.md` (what it does, how to install) and a `CHANGELOG.md`. The folder always holds the newest version.
-- One commit per new version, named like `KS Car Sounds 1.8.0`, with the changes below it. New features raise the second number, fixes the third.
-- The version in the mod, its README, its changelog, the table above and the commit must match.
-- Don't commit settings, logs, saves or paths with a user name.
-- Every recording, picture or piece of code from someone else is credited, and its license allows sharing.
-- Several people and tools push here: fetch first, and only touch your own mod's folder and its row above.
+## Car Sounds
+
+The sounds EVO leaves out, with different recordings for 47 cars.
+
+![Switching single sounds on and off](images/car_sounds_switches.png)
+
+- **Controls:** the turn signal lever clicking back, light switch, wipers, gear lever and paddles, pedals, parking brake.
+- **The car:** hot metal ticking after a hard drive, the fuel pump when you turn the key, the radiator fan, brake squeal, rattles over bumps, reverse gear, pop-up headlight motors.
+- **Cargo:** pick from 19 things to carry, like a toolbox or a set of tires, and hear them slide around in corners.
+
+**Settings worth trying**
+
+- Every sound has its own switch and its own volume. You hear it while you set it.
+- **Cargo:** choose what you carry, and whether it's on the seat or in the trunk.
+- **Chime in more cars** gives the old Japanese 65 mph chime to more than just the AE86.
+- Got a better recording of your car? Put it in the `my_sounds` folder.
+
+<details><summary>Show the volume and cargo pages</summary>
+
+![Volume of each sound](images/car_sounds_volume.png)
+![Picking cargo](images/car_sounds_cargo.png)
+
+</details>
+
+[Download](https://github.com/KSilvagnoli/ACEVO_KS_Mods/releases/latest/download/KS_Car_Sounds.zip) · [Full guide](KS_Car_Sounds/README.md) · [Changes](KS_Car_Sounds/CHANGELOG.md)
+
+---
+
+## Dash Lights
+
+A row of dashboard lights you can drag anywhere. You barely see them until one comes on.
+
+![The row while driving: lights on, cold engine, low fuel, turning right](images/dash_driving.png)
+
+- 28 lights: turn signals, high beam, parking brake, check engine, oil, battery, low fuel, ABS, seat belt and more.
+- Switch the ignition on and they all light up for a moment, like in a real car.
+- The temperature light is blue while the engine is cold. The headlight light blinks when you leave your lights on.
+
+**Settings worth trying**
+
+- Switch each light on or off. **Light them up** shows them all while you place the row.
+- **Shape:** one line, two lines, an arc or a column.
+- **Colors:** real ones, or everything amber or white for a calmer look.
+- **Unlit icons:** set it to 0 and a light is invisible until it comes on.
+
+<details><summary>Show the shapes and the settings</summary>
+
+![Arc](images/dash_arc.png)
+![Two lines](images/dash_two.png)
+![Choosing the lights](images/dash_settings_lights.png)
+![Shape, size and colors](images/dash_settings_look.png)
+
+</details>
+
+[Download](https://github.com/KSilvagnoli/ACEVO_KS_Mods/releases/latest/download/KS_Dash_Lights.zip) · [Full guide](KS_Dash_Lights/README.md) · [Changes](KS_Dash_Lights/CHANGELOG.md)
+
+---
+
+## Trip Computer
+
+<img src="images/trip_list.png" alt="The trip computer" width="305">
+
+Fuel economy right now and on average, how far the tank will still take you, and the distance and time of your trip. The range learns from how you drive, so it drops when you push.
+
+**Settings worth trying**
+
+- Choose which numbers you see. Average speed, fuel left and fuel used are off at first.
+- **US or metric.**
+- **One line** instead of a list, if you want it under the mirror or above the dash.
+- Start a new trip with each car, or only when you press Reset.
+
+<details><summary>Show the one-line version and the settings</summary>
+
+![One line](images/trip_strip.png)
+![Settings](images/trip_settings.png)
+
+</details>
+
+[Download](https://github.com/KSilvagnoli/ACEVO_KS_Mods/releases/latest/download/KS_Trip_Computer.zip) · [Full guide](KS_Trip_Computer/README.md) · [Changes](KS_Trip_Computer/CHANGELOG.md)
+
+---
+
+## Look Around
+
+Hold the right mouse button and move the mouse to turn your head while you drive. Let go and the view stays there. Double-click to look straight ahead again.
+
+![Look Around settings](images/look_around_settings.png)
+
+It uses the game's own TrackIR support, and it works next to OpenTrack.
+
+**Settings worth trying**
+
+- **Look ahead when I let go** brings your eyes back to the road by itself. Good for a quick look over the shoulder.
+- **Mouse button:** the wheel or a thumb button, if you need the right button for something else.
+- **Speed and smoothness.** A low smoothness follows your hand exactly, a high one looks better on video.
+
+[Download](https://github.com/KSilvagnoli/ACEVO_KS_Mods/releases/latest/download/KS_Look_Around.zip) · [Full guide](KS_Look_Around/README.md) · [Changes](KS_Look_Around/CHANGELOG.md)
+
+---
+
+## Parking Brake
+
+Tap the handbrake key while standing still and the brake stays on. Tap it again to let go. While you drive, the key works as always, so handbrake turns are fine.
+
+There's nothing to set. With Car Sounds installed you also hear the lever.
+
+[Download](https://github.com/KSilvagnoli/ACEVO_KS_Mods/releases/latest/download/KS_Parking_Brake.zip) · [Full guide](KS_Parking_Brake/README.md) · [Changes](KS_Parking_Brake/CHANGELOG.md)
+
+---
+
+## Auto Cancel Signals
+
+Turn signals switch off after the turn, like in a real car. A lane change leaves them on, also like in a real car.
+
+![Auto Cancel Signals settings](images/signals_settings.png)
+
+**Settings worth trying:** how far you have to turn the wheel before it cancels, and how straight the wheel has to be again. Lower both if you drive with a small steering range.
+
+[Download](https://github.com/KSilvagnoli/ACEVO_KS_Mods/releases/latest/download/KS_Auto_Cancel_Signals.zip) · [Full guide](KS_Auto_Cancel_Signals/README.md) · [Changes](KS_Auto_Cancel_Signals/CHANGELOG.md)
+
+---
+
+## Pop-up Headlights
+
+The game leaves pop-up headlights up when you switch the lights off. This closes them. If you raise them by hand, they stay up until you lower them.
+
+Nothing to set, it just works in every car with pop-ups.
+
+[Download](https://github.com/KSilvagnoli/ACEVO_KS_Mods/releases/latest/download/KS_Popup_Headlights.zip) · [Full guide](KS_Popup_Headlights/README.md) · [Changes](KS_Popup_Headlights/CHANGELOG.md)
+
+---
+
+## Imperial Units
+
+Speed in mph, distances in miles and feet, fuel in gallons, temperature in °F, and horsepower, pounds and lb-ft when you choose a car.
+
+![Imperial Units settings](images/imperial_settings.png)
+
+**Settings worth trying:** each unit has its own switch, so you can have miles but keep liters.
+
+[Download](https://github.com/KSilvagnoli/ACEVO_KS_Mods/releases/latest/download/KS_Imperial_Units.zip) · [Full guide](KS_Imperial_Units/README.md) · [Changes](KS_Imperial_Units/CHANGELOG.md)
+
+---
+
+## Hide Map
+
+Hides the free roam mini map, the racing track map or both. Useful when you use another map, or none.
+
+![Hide Map settings](images/hide_map_settings.png)
+
+**Settings worth trying:** set a key that brings the map back when you're lost.
+
+[Download](https://github.com/KSilvagnoli/ACEVO_KS_Mods/releases/latest/download/KS_Hide_Map.zip) · [Full guide](KS_Hide_Map/README.md) · [Changes](KS_Hide_Map/CHANGELOG.md)
+
+---
+
+## Install
+
+You need the [ACE UI App Loader](https://github.com/dreasgrech/ACEUIAppLoader/releases/latest) by dreasgrech. It puts apps like these into the game. Install it first and check that its side menu shows up.
+
+1. **Close the game.**
+2. Download `KS_Mods_All.zip`, or only the mods you want, from the [latest release](https://github.com/KSilvagnoli/ACEVO_KS_Mods/releases/latest).
+3. Press `Win` + `R`, paste `%USERPROFILE%\Saved Games\ACE` and press Enter.
+4. Unzip the download into that folder. Say yes when Windows asks to merge folders.
+5. Start the game.
+
+**Car Sounds and Look Around need two more steps**
+
+1. Install [Python](https://www.python.org/downloads/) 3.10 or newer.
+2. Run `Install.bat` in the `ks_car_sounds` folder. It copies a line and opens the game's properties in Steam. Paste the line into **Launch Options**. Then run `Install.bat` in `ks_look_around`, if you use that one.
+
+That one line starts Car Sounds, Look Around and Parking Brake with the game and closes them with it. Nothing runs when you don't play. For Parking Brake alone, you need Python and `Start parking brake.bat`.
+
+**To update,** close the game and unzip the new version over the old one. Your settings stay. To remove a mod, see its full guide.
+
+## Changing the settings
+
+<img src="images/side_menu.png" alt="The side menu with all the mods" width="370">
+
+While driving, move the mouse to the right edge of the screen. The side menu slides in, with a switch for each mod and **OPTIONS** for its settings. Right-clicking the trip computer or the dash lights opens theirs directly.
+
+Point at any option, and the line at the bottom of the window tells you what it does.
+
+## If something doesn't work
+
+- **No side menu:** that's the app loader. Its page explains what to do.
+- **No sounds, or the view doesn't turn:** look at `log.txt` in `ks_car_sounds` or `ks_look_around`. No new lines there means the line in Steam's Launch Options is missing.
+- **A mod stopped working after a game update:** check for a new release here, then for a new version of the app loader.
+- **Online:** I made these for free roam and test them there. Parking Brake, Auto Cancel Signals and Pop-up Headlights work your own controls for you, so follow the rules of the server you're on.
+
+Still stuck? [Open an issue](https://github.com/KSilvagnoli/ACEVO_KS_Mods/issues), and add your `log.txt` if there is one.
+
+## EifelRP, extended
+
+A phone next to the game, with jobs, money, cars and maps for Eifel free roam. The idea and the original are by stralec: **[get the original EifelRP here](https://github.com/stralec/EifelRP)**. My version adds more on top of it and has its own installation, so it isn't part of the releases on this page.
+
+[About my version](EifelRP/README.md) · [Changes](EifelRP/CHANGELOG.md)
+
+## License and credits
+
+The KS mods are under the [PolyForm Noncommercial License](LICENSE.md): use them, change them and share them, but don't sell them.
+
+- **Recordings** in Car Sounds are CC0 or CC BY 4.0. They're all listed in the `Sources.md` files in its folder and in each sound pack, and they keep their own licenses.
+- **ACE UI App Loader** is by [dreasgrech](https://github.com/dreasgrech/ACEUIAppLoader). Most of these mods wouldn't exist without it.
+- **Look Around**'s plug-in follows the one from [OpenTrack](https://github.com/opentrack/opentrack).
+- **EifelRP** is by [stralec](https://github.com/stralec/EifelRP) and stays under its own [MIT license](EifelRP/LICENSE).
+
+This is fan work. It has nothing to do with KUNOS Simulazioni or 505 Games.

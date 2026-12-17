@@ -2,6 +2,10 @@
 
 **Version 1.2.0** for Assetto Corsa EVO 0.10. Shows speed, distances, fuel, air temperature, car mileage and car specifications in US units. Display only: it never changes the car or your save.
 
+**[Download](https://github.com/KSilvagnoli/ACEVO_KS_Mods/releases/latest/download/KS_Imperial_Units.zip)** · [All KS mods](https://github.com/KSilvagnoli/ACEVO_KS_Mods)
+
+![The mod in the game's menu](https://raw.githubusercontent.com/KSilvagnoli/ACEVO_KS_Mods/main/images/imperial_settings.png)
+
 ## You need
 
 - [ACE UI App Loader](https://github.com/dreasgrech/ACEUIAppLoader) 0.28 or newer

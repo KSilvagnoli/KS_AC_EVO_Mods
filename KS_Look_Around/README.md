@@ -8,6 +8,10 @@
 
 Works in the views from inside the car. Head tracking with OpenTrack keeps working next to it: the two add up.
 
+**[Download](https://github.com/KSilvagnoli/ACEVO_KS_Mods/releases/latest/download/KS_Look_Around.zip)** · [All KS mods](https://github.com/KSilvagnoli/ACEVO_KS_Mods)
+
+![The mod in the game's menu](https://raw.githubusercontent.com/KSilvagnoli/ACEVO_KS_Mods/main/images/look_around_settings.png)
+
 ## You need
 
 - Windows 10 or 11
