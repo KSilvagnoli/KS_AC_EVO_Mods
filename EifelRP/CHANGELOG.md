@@ -10,6 +10,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 Versions 0.3.0 and up are Kevin's extended version. They start from the original EifelRP 0.2.0 by stralec. All of them were built on one day, so the dates are the same; the order is what counts. "Not tried in the game yet" is the state when 0.15 was made.
 
+## [0.15.3] - 2026-12-16
+
+### Fixed
+- EifelRP no longer starts the old turn signal sounds and the parking brake program. The old sound program kept KS Car Sounds from running, so there was no sound at all, and the parking brake stopped working as soon as EifelRP was closed. KS Car Sounds starts with the game and takes care of both.
+
 ## [0.15.2] - 2026-12-16
 
 ### Fixed

@@ -1,6 +1,6 @@
 # What this version adds
 
-Everything here comes on top of the original [EifelRP 0.2.0 by stralec](https://github.com/stralec/EifelRP). The numbers were read in the code of version 0.15.2.
+Everything here comes on top of the original [EifelRP 0.2.0 by stralec](https://github.com/stralec/EifelRP). The numbers were read in the code of version 0.15.3.
 
 **How to read it**
 
@@ -376,7 +376,7 @@ Tells the mod KS Car Sounds what is on board, who the passenger is, and how worn
 
 - Demo mode never writes to files the game reads.
 - A console that can't show an arrow no longer stops EifelRP.
-- At the start EifelRP makes one copy of an existing career in `_backups`. It also starts the KS helpers for turn signal sounds and the parking brake, if they are in `Saved Games\ACE`.
+- At the start EifelRP makes one copy of an existing career in `_backups`.
 
 ## Not possible, or not there yet
 

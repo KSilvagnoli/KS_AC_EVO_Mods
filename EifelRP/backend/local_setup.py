@@ -1,17 +1,12 @@
 """
 One-time steps after the 0.2.0 files were copied in: save a copy of the career database before
 this version opens it, and unpack the GPS voice clips. Does nothing once both are in place.
-Also starts the KS helpers that are installed (signal sounds, parking brake), for as long as
-EifelRP runs.
 """
 
 from __future__ import annotations
 
-import os
 from pathlib import Path
 import sqlite3
-import subprocess
-import sys
 import zipfile
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -19,12 +14,6 @@ PACKAGE = ROOT / "eifelrp_0.2.0_imperial.zip"
 SAVE = ROOT / "data" / "eifel_rpg.db"
 SAVE_COPY = ROOT / "_backups" / "eifel_rpg_before_0.2.0.db"
 LAST_CLIPS = ("frontend/audio/gps/female/d_500ft.ogg", "frontend/audio/gps/male/d_500ft.ogg")
-
-GAME_FOLDER = Path.home() / "Saved Games" / "ACE"
-HELPERS = {
-    "Turn signal sounds": GAME_FOLDER / "ks_signal_sounds" / "ks_signal_sounds.py",
-    "Parking brake": GAME_FOLDER / "ks_parking_brake" / "ks_parking_brake.py",
-}
 
 
 def _back_up_save() -> None:
@@ -53,28 +42,9 @@ def _unpack_voices() -> None:
     print(f"[Setup] Unpacked {len(clips)} GPS voice clips", flush=True)
 
 
-def _start_helper(name: str, script: Path) -> None:
-    if sys.platform != "win32" or not script.is_file():
-        return
-    subprocess.Popen(
-        [sys.executable, str(script), "--parent", str(os.getpid())],
-        cwd=script.parent,
-        stdin=subprocess.DEVNULL,
-        stdout=subprocess.DEVNULL,
-        stderr=subprocess.DEVNULL,
-        creationflags=subprocess.CREATE_NO_WINDOW,
-    )
-    print(f"[Setup] {name} started", flush=True)
-
-
 def run() -> None:
     _back_up_save()
     try:
         _unpack_voices()
     except (OSError, zipfile.BadZipFile) as exc:
         print(f"[Setup] GPS voice clips not unpacked: {exc}", flush=True)
-    for name, script in HELPERS.items():
-        try:
-            _start_helper(name, script)
-        except OSError as exc:
-            print(f"[Setup] {name} not started: {exc}", flush=True)
