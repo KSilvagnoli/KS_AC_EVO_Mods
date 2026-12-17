@@ -360,6 +360,16 @@ for _cid, _make, _name, _tier, _price, _tokens in _RAW_CATALOG:
 _MATCH_INDEX.sort(key=lambda pair: len(pair[0]), reverse=True)
 
 
+CARGO_CAR_NAME = " (EifelRP Cargo)"  # after the name of the car it is a copy of, see cargo_layout.py
+CARGO_CAR_FOLDER = "eifelrp_"  # instead of Kunos's "ks_"
+
+
+def base_car(name: str) -> str:
+    """Our cargo car is the same car as the one it was copied from: its name or game folder, for any name or folder."""
+    name = str(name or "").removesuffix(CARGO_CAR_NAME)
+    return f"ks_{name[len(CARGO_CAR_FOLDER):]}" if name.startswith(CARGO_CAR_FOLDER) else name
+
+
 def match_catalog_car(raw_model: str) -> dict[str, Any] | None:
     """Match a live ACE `driver.car_model` string against the curated catalog."""
     norm = normalize_car_name(raw_model)

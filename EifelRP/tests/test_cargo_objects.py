@@ -12,7 +12,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "tools"))
 import cargo_objects as objects  # noqa: E402
 import cargo_shapes as shapes  # noqa: E402
 import make_cargo as cargo  # noqa: E402
-from backend.cargo import plan_cargo  # noqa: E402
+from backend.cargo import LONGEST, plan_cargo  # noqa: E402
 from backend.visible_cargo import is_cargo_part, objects_in  # noqa: E402
 from make_cargo import blob, number  # noqa: E402
 
@@ -43,6 +43,10 @@ class Shapes(unittest.TestCase):
                 self.assertTrue(low <= objects.size_match(thing, item) <= high, f"{objects.size_match(thing, item):.2f} of its liters")
                 looks.setdefault(tuple(sorted((s.color, len(s.faces)) for s in thing.solids)), []).append(key)
         self.assertEqual([keys for keys in looks.values() if len(keys) > 1], [])
+
+    def test_the_app_plans_with_the_lengths_of_the_models(self):
+        sides = {key: round(max(high - low for piece in objects.shape(key).pieces for low, high in shapes.bounds(piece)), 2) for key in cargo.VARIANTS}
+        self.assertEqual(LONGEST, {key: side for key, side in sides.items() if side >= 0.5})
 
     def test_nothing_flickers(self):
         """Two colors on the same plane fight for the same pixels. Undersides are never seen."""
@@ -196,7 +200,7 @@ class Package(unittest.TestCase):
 
     def test_the_phone_reads_the_same_names_from_the_package(self):
         held = objects_in(self.write(self.files, 4))
-        self.assertEqual(held, {"ks_mazda_mx5_na": {item.key: cargo.menu_name(item) for item in cargo.items(MX5)}})
+        self.assertEqual(held, {MX5.folder: {item.key: cargo.menu_name(item) for item in cargo.items(MX5)}})
 
     def test_the_package_follows_the_load_plan(self):
         made = {item.key: item.place for item in cargo.items(MX5)}

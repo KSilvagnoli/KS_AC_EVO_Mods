@@ -1,7 +1,7 @@
 """
 EifelRP — puts the weight of the load on the car in the game. Single player free roam only.
 
-How much is on board comes from `CargoEngine.weight_on_board_kg`. The KS Weight app in the game
+How much is in the car comes from `CargoEngine.weight_in_game_kg`. The KS Weight app in the game
 (`ingame/ksweight`) reads the wanted kilos from one small file in its folder and asks the game
 for them; see `ingame_nav` for why writing is timed. On a server the same request would be an
 admin command, so two sides have to agree that this is single player: ACE's own log here, and
@@ -13,6 +13,7 @@ get old and takes the weight off.
 
 from __future__ import annotations
 
+from collections.abc import Callable
 import json
 from pathlib import Path
 import re
@@ -47,6 +48,8 @@ class SessionLog(GameLog):
 
     single: bool | None = None
     joining = False  # the game's last page was the multiplayer one
+    on_lines: Callable[[str, bytes, bool], None] | None = None  # cargo_show.py reads the same lines; True: from before this start
+    _first = True
 
     def look(self) -> bool | None:
         before = self._path
@@ -58,6 +61,9 @@ class SessionLog(GameLog):
             self.joining = pages[-1] == b"multiplayer"
         if servers:
             self.single = servers[-1] == (b"", b"0")
+        if self.on_lines and self._path and (lines or self._path != before):
+            self.on_lines(self._path.name, lines, self._first)
+        self._first = False
         return self.single
 
 
@@ -157,7 +163,7 @@ class RealWeight:
             self.state = "borrowed"  # a customer's car is handed over as it came
         else:
             self.state = "on"
-        self.kg = min(MAX_KG, round(self.cargo.weight_on_board_kg)) if self.state == "on" else 0
+        self.kg = min(MAX_KG, round(self.cargo.weight_in_game_kg)) if self.state == "on" else 0
         line = self.scale.update(frame, self.kg, now) if self.state == "on" else ""
         if line:
             print(f"[Weight] {line}", flush=True)

@@ -10,8 +10,10 @@ from __future__ import annotations
 import asyncio
 from typing import TYPE_CHECKING, Any
 
+from backend.car_sounds import FOLDER as CAR_SOUNDS, CarSounds
 from backend.career import CareerEngine
 from backend.cargo import CargoEngine
+from backend.cargo_show import CargoShow
 from backend.job_extras import JobExtras
 from backend.job_filters import JobFilters
 from backend.hotkeys import play_cash_sound, play_payout_sound, play_prompt_sound, play_radar_warn_sound
@@ -34,6 +36,8 @@ class CareerApi(SpecialJobsApi):
     filters: JobFilters
     real_weight: RealWeight
     visible_cargo: VisibleCargo
+    car_sounds: CarSounds
+    cargo_show: CargoShow
     money: MoneyEngine
 
     def _career_setup(self: EifelCompanionApp) -> None:
@@ -45,6 +49,10 @@ class CareerApi(SpecialJobsApi):
         self.economy.load_fuel = self.cargo
         self.real_weight = self.cargo.real = RealWeight(self.cargo)
         self.visible_cargo = self.cargo.visible = VisibleCargo(self.cargo, self.real_weight.log)
+        # Demo mode plays with a folder next to its own save, and never reaches the real mod.
+        self.car_sounds = CarSounds(self.cargo, self.economy, self.db.db_path.parent / "ks_car_sounds" if self.demo_mode else CAR_SOUNDS)
+        self.cargo_show = self.cargo.show = self.visible_cargo.show = CargoShow(
+            self.cargo, self.real_weight.log, self.visible_cargo, self.workshop)
         self.money = MoneyEngine(self.db, self.garage, self.career)
         self.money.on_job = lambda: bool(self.contracts.active or self.messages.active_quest)
         self.economy.insurance = self.money
@@ -60,6 +68,8 @@ class CareerApi(SpecialJobsApi):
         add("POST", "/api/career/course", self._api_career_course)
         add("POST", "/api/career/service", self._api_career_service)
         add("POST", "/api/cargo/move", self._api_cargo_move)
+        add("GET", "/api/cargo/objects", self._api_cargo_objects)
+        add("POST", "/api/cargo/object", self._api_cargo_object)
         add("POST", "/api/market/inspect", self._api_market_inspect)
         add("POST", "/api/market/offer", self._api_market_offer)
         add("POST", "/api/market/buy", self._api_market_buy)
@@ -83,6 +93,7 @@ class CareerApi(SpecialJobsApi):
             **self.career.get_snapshot(),
             "money": self.money.get_snapshot(),
             "cargo_alert": self.visible_cargo.alert(),
+            "car_sounds": self.car_sounds.available,
             "workshop": self.workshop.get_snapshot(
                 owned, self.career.config["parts_billing"], self.career.at_garage
             ),
@@ -131,16 +142,22 @@ class CareerApi(SpecialJobsApi):
         if (changed or workshop_changed) and not events and not bill:
             await self._career_broadcast()
         cargo_changed = self.cargo.update(frame)
+        self.car_sounds.update(frame, now)
         weight_changed = self.real_weight.update(frame, now)
         objects_changed, warning = self.visible_cargo.update(frame, now)
+        show_changed = self.cargo_show.update(frame, now)
         if warning:
             await self._career_announce(warning)
         elif objects_changed:
             await self._career_broadcast()
-        if weight_changed or objects_changed or cargo_changed:
+        if weight_changed or objects_changed or cargo_changed or show_changed:
             await self._cargo_broadcast()
         if self.real_weight.due(now):
             asyncio.create_task(asyncio.to_thread(self.real_weight.send))
+        if self.cargo_show.send_due(now):
+            asyncio.create_task(asyncio.to_thread(self.cargo_show.send, now))
+        if self.cargo_show.pick_due():
+            asyncio.create_task(asyncio.to_thread(self.cargo_show.pick))
 
     async def _cargo_broadcast(self: EifelCompanionApp) -> None:
         await self.server.broadcast_json(
@@ -188,6 +205,16 @@ class CareerApi(SpecialJobsApi):
         # New courier jobs are free at any time, so they are looked for right away. Rides and NurbTaxi wait for theirs.
         if self.filters.choose(section, body) and section == "courier":
             await asyncio.to_thread(self.contracts.generate_offers, list(self._cached_pois), dict(self.latest_telemetry))
+        await self._cargo_broadcast()
+        return 200, {"contracts": self.contracts.get_snapshot()}
+
+    async def _api_cargo_objects(self: EifelCompanionApp, _req: HttpRequest, _params: dict[str, str]) -> tuple[int, Any]:
+        return 200, {"objects": self.cargo_show.objects()}
+
+    async def _api_cargo_object(self: EifelCompanionApp, req: HttpRequest, _params: dict[str, str]) -> tuple[int, Any]:
+        """What the player says about the object in the game: {"what", "at"}."""
+        body = req.json()
+        self.cargo_show.tell(str(body.get("what") or ""), body.get("at"))
         await self._cargo_broadcast()
         return 200, {"contracts": self.contracts.get_snapshot()}
 

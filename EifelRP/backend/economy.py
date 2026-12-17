@@ -208,6 +208,11 @@ class EconomyEngine:
         self._pending_blitzer_last_ts = None
         self.latest_status["pending_blitzer"] = None
 
+    @property
+    def counted_damage(self) -> float | None:
+        """Damage points still on the car as far as the bills go: they stay until a repair is paid. None: not known yet."""
+        return self._ref_damage
+
     def has_pending_prompt(self) -> bool:
         return False
 
@@ -394,7 +399,8 @@ class EconomyEngine:
             return [], dict(self.latest_status)
 
         events: list[dict[str, Any]] = []
-        key = (car_model, track)
+        # The cargo car is another car in the game, so changing to it starts fresh and is no repair
+        key = (str(driver.get("car_name") or car_model), track)
         if self._session_key != key:
             had_offer = self.has_pending_prompt()
             self._begin_session(key, x, z, ts)

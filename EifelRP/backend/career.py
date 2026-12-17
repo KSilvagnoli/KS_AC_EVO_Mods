@@ -83,7 +83,8 @@ FAULT_WEAR_MULT = 2.5
 DEFAULT_CONFIG = {"license": True, "servicing": True, "market": True, "parts_billing": True,
                   "cargo_space": True, "load_fuel": True, "car_pictures": True, "car_view": True,
                   "running_costs": True, "loans": True, "car_delivery": True, "night_work": True,
-                  "real_weight": True, "visible_cargo": True, "job_extras": True}
+                  "real_weight": True, "visible_cargo": True, "cargo_key": True, "job_extras": True,
+                  "car_sounds": True}
 SAVE_EVERY_KM = 0.25
 
 

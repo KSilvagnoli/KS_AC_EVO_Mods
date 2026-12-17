@@ -12,13 +12,15 @@ sys.path[:0] = [str(ROOT), str(ROOT / "tools")]
 
 from backend import ingame_workshop
 from backend.cargo import CargoEngine
+from backend.car_catalog import CAR_BY_ID, base_car, match_catalog_car
+from backend.cargo_layout import FOLDERS, MENU_NAMES
 from backend.career import CareerEngine
 from backend.contracts import ContractEngine
 from backend.database import EifelDatabase
 from backend.garage import GarageEngine
 from backend.real_weight import SessionLog
 from backend.router import EifelRoadRouter
-from backend.visible_cargo import PACKAGE, VisibleCargo
+from backend.visible_cargo import CARS, PACKAGE, VisibleCargo
 from backend.workshop import SUFFIX, Workshop
 from make_cargo import blob, number, package
 
@@ -32,13 +34,13 @@ PAGE = "[gameface] [info] Storing origin /{}\n"
 STOP = {"name": "A", "x": 0.0, "z": 0.0, "radius_m": 30.0, "category": "garage"}
 
 
-def saved_car(*parts):
+def saved_car(*parts, folder="ks_mazda_mx5_na", rim=""):
     """The fields of ACE's file that EifelRP reads."""
-    car = blob(1, CAR + "x.actor") + blob(10, blob(1, "x")) + b"".join(blob(30, blob(1, p) + number(102, 20)) for p in parts)
+    car = blob(1, f"content\\cars\\{folder}\\x.actor") + blob(10, blob(1, "x")) + (blob(20, blob(1, rim)) if rim else b"") + b"".join(blob(30, blob(1, p) + number(102, 20)) for p in parts)
     return blob(2, car)
 
 
-def our_package(*objects, folder="ks_mazda_mx5_na"):
+def our_package(*objects, folder=CARS["mazda_mx5_na"]):
     """A package with these (key, description) parts, in the game's own format."""
     files = {}
     for key, text in objects:
@@ -73,8 +75,8 @@ class Shop(Base):
     def open(self):
         return Workshop(self.db, self.dir, ingame_workshop.GameLog(self.logs))
 
-    def save(self, letter, *parts):
-        (self.cars / f"ks_mazda_mx5_na_{letter * 36}{SUFFIX}").write_bytes(saved_car(*parts))
+    def save(self, letter, *parts, folder="ks_mazda_mx5_na"):
+        (self.cars / f"{folder}_{letter * 36}{SUFFIX}").write_bytes(saved_car(*parts, folder=folder))
 
     def poll(self):
         self.now += 10.0
@@ -142,6 +144,33 @@ class Shop(Base):
         self.save("b", WING)
         self.poll()
         self.assertEqual([p["key"] for p in self.shop.unpaid(self.shop.get_car("b" * 36))], [WING])
+
+    def test_the_cargo_car_is_the_same_car(self):
+        """What is paid on the MX-5 is paid on its cargo car, and the other way around."""
+        own = FOLDERS["mazda_mx5_na"]
+        self.save("a", WING)
+        self.poll()
+        rim = saved_car(WING, folder=own, rim=CAR + "skins\\factory.compatiblerim")
+        (self.cars / f"{own}_{'b' * 36}{SUFFIX}").write_bytes(rim)
+        self.poll()
+        self.assertEqual(self.shop.unpaid_for("mazda_mx5_na"), 0.0)  # factory wheels come with it
+        snap = self.shop.get_snapshot({"mazda_mx5_na"}, True, None)["cars"]
+        self.assertEqual({(c["model"], c["folder"], c["owned"]) for c in snap}, {("Mazda MX-5 NA", "ks_mazda_mx5_na", True)})
+        self.save("b", WING, LIP, folder=own)
+        self.poll()
+        self.assertEqual([p["key"] for p in self.shop.unpaid(self.shop.get_car("b" * 36))], [LIP])  # but a new part is a new part
+        self.shop.mark_paid("b" * 36)
+        self.save("a", WING, LIP)
+        self.poll()
+        self.assertEqual(self.shop.unpaid_for("mazda_mx5_na"), 0.0)
+
+    def test_names_of_the_cargo_car(self):
+        for car, folder in FOLDERS.items():
+            name = CAR_BY_ID[car]["name"]
+            self.assertEqual((base_car(MENU_NAMES[car]), base_car(name)), (name, name))
+            self.assertEqual(match_catalog_car(base_car(folder).removeprefix("ks_").replace("_", " "))["id"], car)
+            self.assertLess(len(MENU_NAMES[car]), 33)  # what the game's shared memory holds
+        self.assertEqual(base_car("ks_mazda_mx5_na"), "ks_mazda_mx5_na")
 
     def test_first_start_takes_every_car_as_it_is(self):
         self.save("a", WING)

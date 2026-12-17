@@ -21,7 +21,7 @@ import struct
 from typing import Any
 import uuid
 
-from backend.car_catalog import match_catalog_car
+from backend.car_catalog import base_car, match_catalog_car
 from backend.database import EifelDatabase
 from backend.ingame_workshop import GameLog, send_builds
 from backend.visible_cargo import is_cargo_part
@@ -228,6 +228,11 @@ class Workshop:
         self._next_poll = 0.0
 
     @staticmethod
+    def _of_car(found: dict[str, Any], car: dict[str, Any]) -> Any:
+        """What the in-game app read for this car, or for the car it is a copy of."""
+        return found.get(car["folder"]) or found.get(base_car(car["folder"]))
+
+    @staticmethod
     def _for_sale(rows: list[list[Any]]) -> list[list[Any]]:
         return [row for row in rows if not is_cargo_part(row[0])]
 
@@ -252,7 +257,7 @@ class Workshop:
             except (OSError, ValueError):
                 continue  # ACE may be writing it; the next poll looks again
             self._stamps[guid] = stamp
-            entry = match_catalog_car(car["folder"].removeprefix("ks_").replace("_", " "))
+            entry = match_catalog_car(base_car(car["folder"]).removeprefix("ks_").replace("_", " "))
             car.update(
                 guid=guid,
                 catalog_id=entry["id"] if entry else None,
@@ -270,11 +275,15 @@ class Workshop:
             del self.cars[guid]
             self._stamps.pop(guid, None)
             changed = True
-        known = {car["folder"] for guid, car in self.cars.items() if guid in before}
+        known = {base_car(car["folder"]) for guid, car in self.cars.items() if guid in before}
         for guid, car in self.cars.items():
             if guid not in before:
                 # another copy of a car EifelRP already knows: new parts on it are not a gift
-                self.paid[guid] = [] if car["folder"] in known else [p["key"] for p in car["parts"]]
+                first = base_car(car["folder"]) not in known
+                # our cargo car comes with factory wheels and paint, also for someone who changed theirs
+                cargo_car = car["folder"] != base_car(car["folder"]) and not any(
+                    other["folder"] == car["folder"] for g, other in self.cars.items() if g in before)
+                self.paid[guid] = [p["key"] for p in car["parts"] if first or (cargo_car and p["group"] in ("wheels", "paint"))]
                 changed = True
         if set(self.paid) != before:
             self.db.set_meta_json("workshop_paid", self.paid)
@@ -301,11 +310,11 @@ class Workshop:
         """Every saved copy of a car gets what was paid for on any of them."""
         by_car: dict[str, set[str]] = {}
         for guid, car in self.cars.items():
-            by_car.setdefault(car["folder"], set()).update(self.paid.get(guid, ()))
+            by_car.setdefault(base_car(car["folder"]), set()).update(self.paid.get(guid, ()))
         changed = False
         for guid, car in self.cars.items():
-            if by_car[car["folder"]] - set(self.paid.get(guid, ())):
-                self.paid[guid] = sorted(by_car[car["folder"]])
+            if by_car[base_car(car["folder"])] - set(self.paid.get(guid, ())):
+                self.paid[guid] = sorted(by_car[base_car(car["folder"])])
                 changed = True
         if changed:
             self.db.set_meta_json("workshop_paid", self.paid)
@@ -371,7 +380,7 @@ class Workshop:
         waiting = set(self.orders.get(car["guid"], ()))
         own = _own_words(car["folder"])
         shelf = []
-        for key, description, kind, _type, _oem, _on in self.lists.get(car["folder"], ()):
+        for key, description, kind, _type, _oem, _on in self._of_car(self.lists, car) or ():
             group = "wheels" if kind == "rim" else part_group(key)[0]
             part = {"key": key, "slot": 0, "group": group}
             label = _rim_label(key) if kind == "rim" else _words(PureWindowsPath(key).stem, own) or description or "Part"
@@ -506,7 +515,7 @@ class Workshop:
                     "guid": car["guid"],
                     "name": self.names.get(car["guid"], ""),
                     "model": car["model"],
-                    "folder": car["folder"],
+                    "folder": base_car(car["folder"]),  # for its picture
                     "catalog_id": car["catalog_id"],
                     "owned": mine,
                     "bill": self.bill(car) if unpaid else 0.0,
@@ -520,7 +529,7 @@ class Workshop:
                         }
                         for p in car["parts"]
                     ],
-                    "power": self.power.get(car["folder"]),
+                    "power": self._of_car(self.power, car),
                     "shelf": self._shelf(car, garage) if mine else [],
                     "builds": [self._build_view(b, car) for b in self.builds if b["guid"] == car["guid"]],
                 }

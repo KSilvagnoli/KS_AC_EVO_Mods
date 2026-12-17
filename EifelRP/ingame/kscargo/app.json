@@ -1,0 +1,6 @@
+{
+  "version": "1.0.0",
+  "title": "KS Cargo",
+  "pages": ["hud.html"],
+  "scripts": ["kscargo.js"]
+}

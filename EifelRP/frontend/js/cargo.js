@@ -106,29 +106,120 @@ function realLine(job) {
   return el;
 }
 
+const IN_GAME = {
+  idle: "You can see this load in single player free roam.",
+  no_app: "To see this load, the KS Cargo app has to be in the game.",
+  old: "The cargo objects in the game are from another version of EifelRP.",
+  before: "At the pickup, press LOAD CARGO (EIFELRP) in the game to see this load.",
+  load: "Press LOAD CARGO (EIFELRP) in the game.",
+  without: "Not loaded in the game. The job counts anyway.",
+  busy: "Loading in the game. It goes on while the car stands still and the game is in front.",
+  shown: "The load is in your car.",
+};
+
+const andList = (items) => (items.length > 1 ? `${items.slice(0, -1).join(", ")} and ${items.at(-1)}` : String(items[0]));
+
+/** What to change in the game's controls, once. */
+function keyText({ missing, bad, free }) {
+  const out = [];
+  if (missing.length) out.push(`To see this load, set a key for Optional Animation ${andList(missing)} in the game's controls.`);
+  for (const [number, why] of bad) out.push(`Optional Animation ${number} needs another key: this one ${why}.`);
+  if (free) out.push(`Take the key off Optional Animation ${free} in the game's controls.`);
+  return out.join(" ");
+}
+
+let seenList = []; // everything that can be in the car, for "What do you see?"
+let sayProblem = "";
+
+/** The load in the game: what to do to see it, or whether it is there. */
+function objectBox(object, game, redraw) {
+  const { state, name, car } = object;
+  const say = async (what, at) => {
+    sayProblem = "";
+    try {
+      await game.say(what, at);
+    } catch (err) {
+      sayProblem = err.message;
+      redraw();
+    }
+  };
+  const choice = (text, press) => {
+    const el = make("button", "cg-pick", text);
+    el.type = "button";
+    el.addEventListener("click", press);
+    return el;
+  };
+  const line = (text, cls = "cg-real on") => tip(make("p", cls, text), "load.object");
+  const row = make("div", "cg-move");
+  const out = [];
+  if (state === "fit") out.push(line(`To see this load, fit "${name}" on the car "${car}" once, in the game's customization screen.`));
+  else if (state === "other_car") out.push(line(`To see this load, take the car "${car}" in the game. It counts as the same car.`));
+  else if (state === "bind") out.push(line(keyText(object), "cg-why"));
+  else if (state === "press") {
+    const keys = andList(object.keys.map((k) => `${k.key} ${k.times === 1 ? "once" : `${k.times} times`}`));
+    const why = object.blocked ? "Windows doesn't let EifelRP press keys in the game. " : "";
+    out.push(line(object.hide ? "Stop the car to move the load in the game." : `${why}Press ${keys} in the game, with the car standing still.`));
+  } else if (state === "ask") {
+    out.push(line("EifelRP was opened after the game loaded this car. Was an Optional Animation key pressed before that?"));
+    row.append(tip(choice("No", () => say("fresh")), "load.object_fresh"));
+    row.append(tip(choice("Yes, or not sure", () => say("lost")), "load.object_lost"));
+  } else if (state === "lost" && !object.shown) {
+    out.push(line("EifelRP lost count of the objects. Press LOAD CARGO (EIFELRP) in the game, then tell it here what you see."));
+  } else if (state === "lost") {
+    out.push(line("What do you see in your car?"));
+    const pick = tip(make("select", "cg-select"), "load.object_seen");
+    const fill = () => {
+      pick.replaceChildren(new Option("Choose...", ""));
+      seenList.forEach((o, i) => pick.append(new Option(`${o.name} (${o.places.map((p) => (o.places.length > 1 ? `${SHORT[p.zone]} ×${p.pieces}` : SHORT[p.zone])).join(" + ")})`, i)));
+    };
+    fill();
+    if (!seenList.length) {
+      game.list().then((list) => {
+        seenList = list;
+        fill();
+      }, () => {});
+    }
+    pick.addEventListener("change", () => {
+      const { at } = seenList[pick.value] || {};
+      pick.blur();
+      if (at) say("seen", at);
+    });
+    row.append(pick);
+    if (!object.by_hand) row.append(tip(choice("Next object", () => say("next")), "load.object_next"));
+    else out.push(line("Nothing there? Press an Optional Animation key in the game.", "cg-real"));
+  } else if (IN_GAME[state]) {
+    out.push(line(IN_GAME[state], state === "shown" || state === "load" || state === "before" ? "cg-real on" : "cg-real"));
+    if (state === "shown") row.append(tip(choice("I see something else", () => say("lost")), "load.object_wrong"));
+  }
+  if (row.children.length) out.push(row);
+  if (sayProblem) out.push(make("p", "cg-why", sayProblem));
+  return out;
+}
+
 /** Which of our car parts shows this load in the game. */
-function objectLine(job) {
-  if (!job?.object) return null;
-  const { name } = job.object;
+function objectLines(job, game, redraw) {
+  if (!job?.object) return [];
+  const { name, state } = job.object;
+  if (state) return game ? objectBox(job.object, game, redraw) : [];
   const text = name ? `To see this load, fit "${name}" in the game's car menu.` : "No cargo objects for this car yet.";
-  return tip(make("p", name ? "cg-real on" : "cg-real", text), "load.object");
+  return [tip(make("p", name ? "cg-real on" : "cg-real", text), "load.object")];
 }
 
 let oneByOne = false; // what a press on a place moves: one piece, or all that go in
 let said = { job: "", text: "" }; // the last reason why a press did nothing
 
-/** Fills the load plan on an active job card. `move(zone, pieces)` makes the places buttons. */
-export function renderLoad(hostId, job, space, move) {
+/** Fills the load plan on an active job card. `move(zone, pieces)` makes the places buttons, `game` is for the object in the game. */
+export function renderLoad(hostId, job, space, move, game) {
   const host = document.getElementById(hostId);
-  if (!host) return;
+  if (!host || (document.activeElement?.tagName === "SELECT" && host.contains(document.activeElement))) return;
   const load = job?.load;
   const real = realLine(job);
-  const object = objectLine(job);
-  host.classList.toggle("hidden", (!load || !space) && !real && !object);
+  const object = objectLines(job, game, () => renderLoad(hostId, job, space, move, game));
+  host.classList.toggle("hidden", (!load || !space) && !real && !object.length);
   host.innerHTML = "";
-  if (load && space) renderPlan(host, job, load, space, load.places && move);
+  if (load && space) renderPlan(host, job, load, space, load.places && move, game);
   if (real) host.append(real);
-  if (object) host.append(object);
+  host.append(...object);
 }
 
 /** The choice of pieces, the way back to our own plan, and what a press does or why it didn't. */
@@ -156,8 +247,8 @@ function moveRow(job, load, send, redraw) {
   return out;
 }
 
-function renderPlan(host, job, load, space, move) {
-  const redraw = () => renderLoad(host.id, job, space, move);
+function renderPlan(host, job, load, space, move, game) {
+  const redraw = () => renderLoad(host.id, job, space, move, game);
   const say = (text) => {
     said = { job: job.id, text };
     redraw();

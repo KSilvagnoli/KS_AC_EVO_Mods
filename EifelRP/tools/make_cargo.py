@@ -15,8 +15,8 @@ Output:
     EifelRP_Cargo_TEST.kspkg   the package. It replaces the first test box, which had this name.
     files/                     the same files, loose, to look at (do not install these)
 
-Both hold a changed copy of one Kunos file per car (its .actor) and recoloured copies of a
-Kunos material, read from your own game. Keep them on this PC: don't commit or share them.
+The objects sit on a car of our own (tools/own_car.py), so no file of the game is replaced. The
+package holds copies of that car's small files and recoloured copies of a Kunos material, read from your own game. Keep them on this PC: don't commit or share them.
 
 --obj: your own model for an object, in centimetres (Maya's default), Y up, front to +Z. It is
 centered by itself and gets the first color of the object it replaces.
@@ -40,7 +40,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from ace_files import ENTRY, TABLE_SIZE, entries, unmask  # noqa: E402
 import cargo_objects as objects  # noqa: E402
 import cargo_shapes as shapes  # noqa: E402
+import own_car  # noqa: E402
 from backend.cargo import car_space, cargo_spec, plan_cargo  # noqa: E402
+from backend import cargo_layout  # noqa: E402
 from backend.cargo_items import LOADS, SIZES  # noqa: E402
 from backend.visible_cargo import CARS as CAR_IDS, PACKAGE  # noqa: E402
 
@@ -70,7 +72,9 @@ class Pose(NamedTuple):
 
 class Car(NamedTuple):
     """Where the objects go in one car. Measure with tools/cargo_fit.py."""
-    folder: str  # in content\\cars
+    folder: str  # our own car's, in content\\cars
+    source: str  # the Kunos car it is a copy of
+    title: str  # in the game's menus
     places: dict  # name: Place. "seat": where the cushion meets the backrest, middle of the passenger seat
     material: str  # a plain interior material of this car, recoloured for ours
     meshes: tuple  # what an object may bump into, the first two are drawn in the pictures
@@ -92,7 +96,9 @@ class Car(NamedTuple):
 MX5 = "content\\cars\\ks_mazda_mx5_na\\"
 CARS = {
     "mazda_mx5_na": Car(
-        folder="ks_mazda_mx5_na",
+        folder=cargo_layout.FOLDERS["mazda_mx5_na"],
+        source="ks_mazda_mx5_na",
+        title=cargo_layout.MENU_NAMES["mazda_mx5_na"],
         places={"seat": Place("COCKPIT_HR", (-0.36, 0.285, -0.385), 14.0, 0.39)},
         material=MX5 + "materials\\parts\\recaro_seat\\seat_recaro_rubber.material",
         meshes=(MX5 + "meshes\\mazda_mx5_na_interior.mesh", MX5 + "meshes\\mazda_mx5_na_exterior.mesh",
@@ -602,8 +608,9 @@ def choose_records(base: list[int], files: dict[str, bytes], mods: Path):
             folders |= {path_hash(name) for name, flags, *_ in entries(path) if flags & 1}
     others.sort(key=lambda package_: package_[0].upper())  # Windows lists them by name
     before = {value: name for value, name in winners(base, others).items() if value not in folders}
-    known, actors = set(base), [path_hash(path) for path in files if is_actor(path)]
-    for records in RECORDS:
+    known = set(base)
+    actors = [path_hash(path) for path in files if is_actor(path) and path_hash(path) in known]
+    for records in RECORDS if actors else range(1, 100):  # on a car of our own nothing has to win
         ours = [row[0] for row in table_rows(files, records, known)]
         after = winners(base, sorted(others + [(PACKAGE, ours)], key=lambda p: p[0].upper()))
         if all(after[actor] == PACKAGE for actor in actors) and all(after[value] == name for value, name in before.items()):
@@ -682,6 +689,18 @@ def check_mesh(data: bytes, got: dict[str, bytes]) -> tuple[int, int]:
     return count, len(indices) // 3
 
 
+def own_base(archive: Path, car: Car) -> tuple[dict[str, bytes], dict[str, bytes], dict[str, bytes], list[str]]:
+    """(what our_files needs, our car's files without any cargo, what those came from, what was checked)"""
+    files, came_from = own_car.make(archive, car.source, car.folder, car.title)
+    report = own_car.check(files, came_from, car.source, car.folder, set(table_hashes(archive)))
+    return {**read_from_game(archive, {car.material}), car.actor: files[car.actor]}, files, came_from, report
+
+
+def joined(base: dict[str, bytes], ours: dict[str, bytes]) -> dict[str, bytes]:
+    """Our car with the cargo. Both have lines for the menu."""
+    return {**base, **{path: base.get(path, b"") + data if path.endswith(".loc") else data for path, data in ours.items()}}
+
+
 def forbidden(out: Path, archive: Path, mods: Path) -> bool:
     out = out.resolve()
     parts = [part.lower() for part in out.parts]
@@ -734,13 +753,16 @@ def main() -> int:
         print(f"No such object: {', '.join(sorted(set(args.only) - set(VARIANTS)))}")
         return 1
     cars = {name: car._replace(only=frozenset(args.only), together=args.together) for name, car in CARS.items()}
-    kunos = read_from_game(args.archive, {path for car in cars.values() for path in (car.actor, car.material)})
-    files = {}
+    files, kunos = {}, {}
     for car in cars.values():
-        files |= our_files(car, kunos, own, args.bones)
+        needed, base_files, came_from, report = own_base(args.archive, car)
+        kunos |= needed
+        mine = joined(base_files, our_files(car, needed, own, args.bones))
+        files |= mine
+        print(*report, own_car.check_paths(mine, came_from, args.archive), sep="\n")
     base = table_hashes(args.archive)
     known = set(base)
-    if {path_hash(path) for path in files if not is_actor(path)} & known:
+    if {path_hash(path) for path in files} & known:
         raise ValueError("one of our new paths is already used by the game")
     records, kept = choose_records(base, files, args.mods)
 
@@ -754,8 +776,8 @@ def main() -> int:
 
     for line in check(target, files, kunos, cars):
         print(line)
-    print(f"package: {target} ({target.stat().st_size:,} bytes), each actor carried {records} times")
-    print(f"replayed lookup: the game should use our actor; {len(kept)} file(s) replaced by your other mods stay theirs")
+    print(f"package: {target} ({target.stat().st_size:,} bytes)")
+    print(f"replayed lookup: every file the game had before is still found where it was, {len(kept)} of them in your other mods")
     print("Run tools/cargo_fit.py too: it checks that nothing pokes through the car.")
     return 0
 

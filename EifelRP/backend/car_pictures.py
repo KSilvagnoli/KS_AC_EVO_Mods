@@ -26,7 +26,7 @@ from typing import TYPE_CHECKING, Any
 if __name__ == "__main__":
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from backend.car_catalog import CAR_CATALOG, match_catalog_car, normalize_car_name
+from backend.car_catalog import CAR_CATALOG, base_car, match_catalog_car, normalize_car_name
 from backend.car_files import Archive, Message, Texture, find_archive, load_texture, norm, png, write_file
 
 if TYPE_CHECKING:
@@ -304,7 +304,7 @@ class CarPictures:
 
     async def _look(self, guid: str, folder: str) -> dict[str, Any] | None:
         car = self._saved_cars().get(guid) if guid else None
-        if not car or not car.get("data") or car.get("folder") != folder:
+        if not car or not car.get("data") or base_car(car.get("folder")) != folder:
             return None
         assert self.cache
         key = hashlib.sha1(car["data"]).hexdigest()[:16]

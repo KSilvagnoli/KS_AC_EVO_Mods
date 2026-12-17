@@ -6,6 +6,7 @@ import random
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
@@ -29,6 +30,7 @@ POIS = [
     for i, cat in enumerate(["garage", "delivery", "fuel", "landmark", "custom"] * 2)
 ]
 BIG_CAR, SMALL_CAR = "audi_rs6_avant", "mazda_mx5_na"
+LONG_ROLLS = mock.patch.dict(cargo_mod.LONGEST, {"banner_pair": 1.5, "banners": 1.5})  # no real load is too long for a car it fits by liters
 
 
 class CargoData(unittest.TestCase):
@@ -61,6 +63,7 @@ class CargoData(unittest.TestCase):
             self.assertIsNotNone(plan_cargo(car_space("amg_g63"), cargo_spec({"cargo": title})), title)
             self.assertIsNone(plan_cargo(car_space("ferrari_sf25"), cargo_spec({"cargo": title})), title)
 
+    @LONG_ROLLS
     def test_a_piece_has_to_fit_not_only_its_liters(self):
         room = {"liters": 400.0, "box": 150.0, "long": 1.0}
         for spec, count in (((2, 150.0, 5.0), 2), ((2, 151.0, 5.0), 0), ((1, 60.0, 5.0, 1.5), 0), ((1, 60.0, 5.0, 0.9), 1), ((9, 60.0, 5.0), 6)):
@@ -213,6 +216,7 @@ class CargoRules(unittest.TestCase):
         self.assertTrue(self.tick()[1])
         self.assertEqual(self.cargo.block_reason(next(o for o in self.jobs.offers if o["id"] == offer["id"])), "")
 
+    @LONG_ROLLS
     def test_the_reason_names_need_and_room(self):
         self.tick()
         self.db.set_overlay_config({"units": "metric"})
@@ -361,6 +365,7 @@ class CargoRules(unittest.TestCase):
         self.give("A Cargo From Another Version")
         self.assertGreater(self.cargo.weight_on_board_kg, 0.0)
 
+    @LONG_ROLLS
     def test_jobs_from_before_the_measured_rooms_are_not_held_back(self):
         """The banner rolls went in by their liters. The length is new, and must not stop a job that was running."""
         self.model = CAR_BY_ID[BIG_CAR]["name"]
@@ -472,9 +477,10 @@ class CargoRules(unittest.TestCase):
         tables = lambda: {r[0] for r in self.db._conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
         before = tables()
         self.jobs.generate_offers(POIS)
+        self.jobs.offers[0] = {**self.jobs.offers[0], "cargo": "10W-60 Motorsport Oil Case", "cargo_size": "medium"}
         self.jobs.accept_offer(self.jobs.offers[0]["id"])
         self.tick()
-        self.cargo.move("seat")
+        self.cargo.move("trunk")
         self.assertIn(self.jobs.active["cargo"], CARGO_SPECS)  # the title it has always had, the size apart
         self.assertEqual(tables(), before)
         json.dumps(self.db.get_meta_json("cargo_state"))

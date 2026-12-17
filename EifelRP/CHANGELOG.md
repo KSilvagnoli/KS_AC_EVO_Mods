@@ -10,6 +10,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 Versions 0.3.0 and up are Kevin's extended version. They start from the original EifelRP 0.2.0 by stralec. All of them were built on one day, so the dates are the same; the order is what counts. "Not tried in the game yet" is the state when 0.15 was made.
 
+## [0.12.0] - 2026-12-16
+
+### Added
+- LOAD CARGO: one press of LOAD CARGO (EIFELRP) at the pickup puts the job's load in your car in the game, where the phone says it is, together with its weight. It moves along when you move it on the phone. Single player free roam, MX-5 NA. Needs the cargo package and the KS Cargo in-game app (in `ingame/`, not installed). Not tried in the game yet.
+- The cargo rides in a car of its own, a copy of the MX-5 NA. No file of the game is replaced, and for EifelRP it counts as the MX-5 you own.
+- Car Sounds: tells the KS Car Sounds mod what is on board, who the passenger is and how worn and damaged the car is. Cargo sounds then play by themselves; the mod doesn't have sounds for the rest yet. The switch only shows when the mod is installed. Not tried in the game yet.
+
 ## [0.11.0] - 2026-12-16
 
 ### Added

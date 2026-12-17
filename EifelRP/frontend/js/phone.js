@@ -3231,7 +3231,7 @@ function renderContracts() {
     document.getElementById("ja-hint").textContent = isDrop
       ? "Stop inside the drop-off zone for 1.5 s to deliver & get paid."
       : "Stop inside the pickup zone for 1.5 s to load cargo.";
-    renderLoad("ja-load", activeCourier, data.car_space, moveLoad);
+    renderLoad("ja-load", activeCourier, data.car_space, moveLoad, cargoObject);
     renderRides();
     renderContractLive();
     renderFocus();
@@ -3924,11 +3924,19 @@ function renderRides() {
   if (state.screen === "rides") renderFocus();
 }
 
-async function moveLoad(zone, pieces) {
-  const res = await apiReq("POST", "/api/cargo/move", { zone, pieces });
+async function cargoCall(path, body) {
+  const res = await apiReq("POST", path, body);
   if (res.contracts) state.contracts = res.contracts;
   renderContracts();
 }
+
+const moveLoad = (zone, pieces) => cargoCall("/api/cargo/move", { zone, pieces });
+
+/** The object in the game: what the player says about it, and the list of what there is. */
+const cargoObject = {
+  say: (what, at) => cargoCall("/api/cargo/object", { what, at }),
+  list: async () => (await apiReq("GET", "/api/cargo/objects")).objects,
+};
 
 async function acceptContractOffer(offerId, jobType = "courier") {
   if (state.jobBusy) return;

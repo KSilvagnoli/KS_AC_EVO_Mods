@@ -27,6 +27,8 @@ import sys
 import time
 from typing import Any
 
+from backend.car_catalog import base_car
+
 FILE_MAP_READ = 0x0004
 MAX_READ_BYTES = 16384
 
@@ -313,7 +315,8 @@ class ACEvoTelemetryReader:
         drive_mode = _read_ascii(g_raw, 2422, 32)
         driver_first = _read_ascii(g_raw, 3020, 33)
         driver_last = _read_ascii(g_raw, 3053, 33)
-        car_model = _read_ascii(g_raw, 3086, 33)
+        car_name = _read_ascii(g_raw, 3086, 33)
+        car_model = base_car(car_name)
 
         gx = _read_f32(g_raw, 3124, 0.0)
         gy = _read_f32(g_raw, 3128, 0.0)
@@ -404,6 +407,7 @@ class ACEvoTelemetryReader:
                 "first_name": driver_first,
                 "last_name": driver_last,
                 "car_model": car_model,
+                "car_name": car_name,  # as the game says it, also for our cargo car
                 "drive_mode": drive_mode,
             },
             "car": {

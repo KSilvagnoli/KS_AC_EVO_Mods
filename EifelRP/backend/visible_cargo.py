@@ -14,7 +14,9 @@ from pathlib import Path
 import struct
 from typing import Any
 
+from backend.car_catalog import base_car
 from backend.car_files import Archive, Message
+from backend.cargo_layout import FOLDERS
 from backend.cargo_items import LOADS, variant
 from backend.ingame_workshop import GAME
 
@@ -32,8 +34,13 @@ WARNING = {
 }
 DEFAULT_KEY = "box"  # for cargo names from an older save
 
-# Cars we can make objects for, and their folder in the game.
-CARS = {"mazda_mx5_na": "ks_mazda_mx5_na"}
+# Cars we can make objects for, and the folder of our own copy that carries them.
+CARS = FOLDERS
+
+
+def carries(folder: str, car_id: str) -> bool:
+    """Is this the game folder of our cargo car for this model, or of the model itself?"""
+    return car_id in CARS and base_car(folder) == base_car(CARS[car_id])
 
 
 def is_cargo_part(key: Any) -> bool:
@@ -71,6 +78,7 @@ class VisibleCargo:
         self.session = session  # SessionLog: `single` and `joining`
         self.mods = mods_folder
         self.packages: dict[str, dict[str, dict[str, str]]] = {}  # our packages in the mods folder, and what they hold
+        self.show: Any = None  # cargo_show.py, for the package with all loads in one part; set by the app
         self.state = "ok"  # "joining": on the multiplayer page, "online": on a server; both only with a package
         self._read: dict[str, tuple[Any, dict[str, dict[str, str]] | None]] = {}  # file -> (its stamp, what was in it)
         self._seen: tuple[Any, ...] = ({}, "ok", None)
@@ -135,8 +143,10 @@ class VisibleCargo:
         held = [cars for cars in self.packages.values() if cars]
         if not held:
             return None
-        mine = {key: name for cars in held for key, name in cars.get(CARS.get(car_id, ""), {}).items()}
+        mine = {key: name for cars in held for folder, names in cars.items() if carries(folder, car_id) for key, name in names.items()}
         if not mine:
             return {"name": ""}
+        if self.show is not None and self.show.part in mine:
+            return self.show.view(job, mine[self.show.part])
         name = mine.get(object_key(job))
         return {"name": name} if name else None

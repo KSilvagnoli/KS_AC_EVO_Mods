@@ -267,13 +267,14 @@ BIG_CARGO: dict[str, list[str]] = {
     "custom": ["Village Band Drum Kit", "Box of Workshop Manuals"],
 }
 _BIG_TITLES = {title for titles in BIG_CARGO.values() for title in titles}
-# The longest side of one piece in meters, for what is longer than a box of its liters would be.
-# Estimates of the real thing. Everything else has no length here, so only its liters count.
+# The longest side of one piece in meters, for every piece of half a meter or more, taken from its model
+# in tools/cargo_objects.py (tests/test_cargo_objects.py compares them). Shorter ones go by their liters.
 LONGEST: dict[str, float] = {
-    "coilovers": 0.60, "splitter": 1.40, "banner_flags": 1.20, "banner_pair": 1.50, "banners": 1.50,
-    "slick_one": 0.70, "slick_two": 0.70, "slick": 0.70, "gearbox": 0.80, "chair": 0.95, "chairs_table": 1.00,
-    "lounge": 1.00, "compressor_cart": 0.60, "compressor": 0.90, "generator": 0.75, "drum_pair": 0.55, "drum_kit": 0.55,
-    "suit_trunk": 0.70, "lens_trunk": 0.60, "tool_chest": 0.65, "timing_rack": 0.55,
+    "brackets": 0.52, "splitter": 0.98, "garment_bag": 0.68, "suit_trunk": 0.60, "bakery": 0.50,
+    "bakery_stack": 0.50, "relay_cabinet": 0.50, "timing_rack": 0.50, "lens_trunk": 0.58, "duffel": 0.54,
+    "slick_one": 0.65, "slick_two": 0.65, "slick": 0.65, "gearbox": 0.66, "chair": 0.92,
+    "chairs_table": 0.92, "lounge": 0.96, "compressor": 0.94, "banner_flags": 0.64, "banner_pair": 1.00,
+    "banners": 1.00, "generator": 0.64, "drum_kit": 0.90, "tool_chest": 0.56,
 }
 FIT_RULES = 2  # marks a job as accepted under these rules. Older ones (True) went by liters alone and are never held back
 MOVE_MAX_KMH = 2.0  # faster than this, a load on board stays where it is
@@ -371,6 +372,7 @@ class CargoEngine:
         self.career = career  # its `config` holds both switches
         self.jobs: Any = None  # the ContractEngine, set by attach()
         self.visible: Any = None  # VisibleCargo, set by the app: the objects in the game
+        self.show: Any = None  # CargoShow, set by the app: shows the load in the game
         self.real: Any = None  # RealWeight, set by the app: puts the load on the car in the game
         saved = db.get_meta_json("cargo_state") or {}
         self.last_car: str | None = saved.get("car")
@@ -547,6 +549,12 @@ class CargoEngine:
         if not job or job.get("stage") == "to_pickup":
             return 0.0
         return self.job_kg(job)
+
+    @property
+    def weight_in_game_kg(self) -> float:
+        """The same for the car in the game, where it waits for LOAD CARGO when the object does too."""
+        kg = self.show.weight_kg() if self.show is not None else None
+        return self.weight_on_board_kg if kg is None else kg
 
     # --- Jobs ---
     def _loads(self, dest_category: str, fits: bool) -> list[dict[str, str]]:

@@ -57,6 +57,7 @@ TAXI_REFRESH_COOLDOWN_SEC = 1200.0  # 20 minutes of live in-game time
 VIP_AVG_KMH = 62.0
 RIDE_LAUNCH_GRACE_SEC = 1.0
 RIDE_FEEDBACK_COOLDOWN_SEC = 10.0
+THRILL_G = 0.52  # from here on a Thrill rider has fun
 RIDE_DAMAGE_STEP_PTS = 2.0
 OFF_TRACK_MIN_SPEED_KMH = 12.0
 OFF_TRACK_COOLDOWN_SEC = 18.0
@@ -1714,8 +1715,8 @@ class ContractEngine:
                 sat = float(active.get("satisfaction", scfg["start_sat"]))
                 g_horiz = _extract_horiz_g(car)
                 if style_key == "thrill":
-                    if g_horiz >= 0.52 or speed_kmh >= 105.0:
-                        gain = 5.5 + max(0.0, g_horiz - 0.52) * 9.0 + max(0.0, speed_kmh - 105.0) * 0.06
+                    if g_horiz >= THRILL_G or speed_kmh >= 105.0:
+                        gain = 5.5 + max(0.0, g_horiz - THRILL_G) * 9.0 + max(0.0, speed_kmh - 105.0) * 0.06
                         sat = min(100.0, sat + gain * dt)
                         if sat >= 90.0 and not self._thrill_cheered:
                             self._thrill_cheered = True

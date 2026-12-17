@@ -29,13 +29,14 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import cargo_objects  # noqa: E402
 import cargo_shapes as shapes  # noqa: E402
 import make_cargo as cargo  # noqa: E402
+import own_car  # noqa: E402
 from make_cargo import blob, fields, floats, number, only, replace, varint  # noqa: E402
 from make_cargo_switch import has_drs, matrix, real  # noqa: E402
 
 CAR = cargo.CARS["mazda_mx5_na"]
 PART = cargo.Item("all", "All Loads", "cargo", "seat")
 PICKS = ("box", "oil", "slick", "drum_kit", "espresso")  # in the order of the key
-PICK_NAMES = ("Cardboard Box", "Oil Case", "Slick Tire", "Drum Kit", "Espresso Crate")  # kscargotest.js has the same
+PICK_NAMES = ("Cardboard Box", "Oil Case", "Slick Tire", "Drum Kit", "Espresso Crate")
 ROOT, SHOW = "EIFELRP_CARGO_ROOT", "EIFELRP_CARGO_SHOW"
 SHOW_FILE = CAR.root + "animations\\eifelrp_cargo\\eifelrp_cargo_show.animation"
 PICK_FILE = CAR.root + "animations\\eifelrp_cargo\\eifelrp_cargo_pick.animation"
@@ -253,25 +254,25 @@ def main() -> int:
         print("Choose an output folder outside the game, Saved Games and this project.")
         return 1
 
-    car_files = {path for path, *_ in cargo.entries(args.archive) if path.lower().startswith(CAR.root) and path.lower().endswith(".car")}
-    kunos = cargo.read_from_game(args.archive, {CAR.actor, CAR.material, *car_files})
-    if not car_files or any(has_drs(kunos[path]) for path in car_files):
+    kunos, base_files, came_from, report = cargo.own_base(args.archive, CAR)
+    car_files = [path for path in base_files if path.endswith(".car")]
+    if not car_files or any(has_drs(base_files[path]) for path in car_files):
         raise ValueError("this car has DRS, or its data was not found: the switch is not free")
-    files = our_files(kunos)
+    files = cargo.joined(base_files, our_files(kunos))
+    report.append(own_car.check_paths(files, came_from, args.archive))
     base = cargo.table_hashes(args.archive)
     known = set(base)
-    if {cargo.path_hash(path) for path in files if path != CAR.actor} & known:
+    if {cargo.path_hash(path) for path in files} & known:
         raise ValueError("one of our new paths is already used by the game")
     records, kept = cargo.choose_records(base, files, args.mods)
 
     args.out.mkdir(parents=True, exist_ok=True)
     target = args.out / cargo.PACKAGE
     target.write_bytes(cargo.package(files, records, known))
-    for line in check(target, files, kunos[CAR.actor]):
+    for line in report + check(target, files, kunos[CAR.actor]):
         print(line)
-    print(f"package: {target} ({target.stat().st_size:,} bytes), actor carried {records} times")
-    print(f"replayed lookup: the game should use our actor; {len(kept)} file(s) replaced by your other mods stay theirs")
-    print("Picking by key is NOT tested in the game. Read research/cargo_without_swap.md before trying it.")
+    print(f"package: {target} ({target.stat().st_size:,} bytes)")
+    print(f"replayed lookup: every file the game had before is still found where it was, {len(kept)} of them in your other mods")
     return 0
 
 

@@ -1606,6 +1606,7 @@ class EifelCompanionApp(CareerApi, PhoneLinkApi):
             await asyncio.gather(*tasks, return_exceptions=True)
             await asyncio.to_thread(self.ingame_nav.close)
             await asyncio.to_thread(self.real_weight.close)
+            await asyncio.to_thread(self.cargo_show.close)
             await self.server.stop()
             self.reader.close()
             self.db.close()

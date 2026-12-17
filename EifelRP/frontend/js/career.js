@@ -410,7 +410,9 @@ export function createCareer({ state, carPictures, apiReq, showNotif, formatEur,
     ["job_extras", "Job Extras"],
     ["load_fuel", "Loads Use More Gas"],
     ["real_weight", "Real Weight", "Single player only. Needs the KS Weight app in the game."],
-    ["visible_cargo", "Visible Cargo", "Single player only. Needs the cargo package in the game's mods folder."],
+    ["car_sounds", "Car Sounds", "Works with the KS Car Sounds mod."],
+    ["visible_cargo", "Visible Cargo", "Single player only. Needs the cargo package and the KS Cargo app in the game."],
+    ["cargo_key", "Cargo Key", "Set a key for Optional Animation 1, 2 and 3 once in the game's controls."],
     ["car_pictures", "Car Pictures"],
     ["car_view", "3D Car in the Shop"],
     ["running_costs", "Insurance & Garage Rent"],
@@ -424,6 +426,7 @@ export function createCareer({ state, carPictures, apiReq, showNotif, formatEur,
     if (!host || !data().config) return;
     host.innerHTML = "";
     for (const [key, label, note] of SETTINGS) {
+      if (key === "car_sounds" && !data().car_sounds) continue; // the mod is not installed
       const on = Boolean(data().config[key]);
       const row = make("button", "set-row nav-item");
       row.type = "button";
