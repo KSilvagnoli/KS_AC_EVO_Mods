@@ -5,27 +5,18 @@ Each piece is a small simulated load. It stays put until the car pulls harder th
 slides, and knocks when it reaches the side of the seat or trunk. It stays there until the force
 turns around, as in a real car, so nothing repeats in a long corner.
 
-What's on board is what you pick in the side menu, plus what another program writes in the note
-on_board.json in this folder (EifelRP can do that):
-
-    {"v": 1, "at": 1797460000000, "items": [{"item": "box", "zone": "trunk", "pieces": 2}]}
-
-"at" is the time in milliseconds. A note older than 20 seconds counts as nothing on board. "item" is
-one of the items in sets/cargo.zip, or one of its kinds of cargo.
+What's on board is what you pick in the side menu, plus what another program says (EifelRP can do that,
+see board_note.py). An "item" is one of the items in sets/cargo.zip, or one of its kinds of cargo.
 """
 from __future__ import annotations
 
 import json
 import math
-from pathlib import Path
 import random
-import time
 import zipfile
 
 from soundset import BROKEN, SETS, SoundSet
 
-NOTE = Path(__file__).resolve().parent / "on_board.json"
-NOTE_LASTS = 20  # seconds
 OFF_G, OFF_SPEED = 44, 28  # physics page: g-force sideways, upwards, forwards (3 floats); km/h
 
 LOUDEST = 2.0  # the sound at 100 %; the files are quiet, and the engine is running
@@ -115,18 +106,10 @@ class Cargo:
             return {}
 
     # --- What's on board
-    def note(self) -> list[dict]:
-        try:
-            said = json.loads(NOTE.read_text(encoding="utf-8"))
-            if abs(time.time() - float(said["at"]) / 1000) <= NOTE_LASTS:
-                return [i for i in said["items"] if isinstance(i, dict)]
-        except (OSError, KeyError, TypeError, ValueError):
-            pass
-        return []
-
-    def look(self, now: float) -> None:
-        """Once a second: take in what's on board, and play putting it in or taking it out."""
-        items = self.note() + [{"item": name, "zone": self.place} for name in self.picked]
+    def look(self, now: float, others: list[dict] = []) -> None:
+        """Once a second: take in what's on board, and play putting it in or taking it out. `others` is
+        what another program says is there."""
+        items = others + [{"item": name, "zone": self.place} for name in self.picked]
         wanted = {}
         for item in items:
             name = str(item.get("item"))

@@ -1,6 +1,6 @@
 # KS Car Sounds
 
-**Version 1.6.1** for Assetto Corsa EVO 0.10. Adds car sounds the game leaves out:
+**Version 1.7.0** for Assetto Corsa EVO 0.10. Adds car sounds the game leaves out:
 
 - **Turn signal lever** clicking back after a turn. 47 cars have their own sound.
 - **Parking brake** going on and off. 47 cars, levers and electric switches.
@@ -35,7 +35,9 @@ The sounds now start and close with the game. Nothing runs when you don't play, 
 
 **Volume:** open the side menu in the game and click KS Car Sounds. You hear each volume as you set it. At 0 that sound is off. Switching the app off there mutes everything.
 
-**Cargo:** pick what you carry in the same window, under On board, and whether it's on the seat or in the trunk. You can carry up to six things. It moves when you corner or brake hard enough for its weight and grip. EifelRP can also tell the mod what's on board, see `cargo.py`.
+**Cargo:** pick what you carry in the same window, under On board, and whether it's on the seat or in the trunk. You can carry up to six things. It moves when you corner or brake hard enough for its weight and grip.
+
+**With EifelRP:** the mod works without it. An EifelRP version that supports it also tells the mod what's on board and how worn the car is. Then a worn gearbox goes into gear harder, and a worn or damaged engine ticks faster and longer. `board_note.py` explains the note for other programs.
 
 **Your own click:** put a WAV in `my_sounds`, named like the car (`Mazda MX-5 NA.wav`), or `all.wav` for every car.
 

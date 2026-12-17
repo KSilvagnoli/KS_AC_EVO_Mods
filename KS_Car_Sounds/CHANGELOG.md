@@ -1,5 +1,11 @@
 # KS Car Sounds changelog
 
+## 1.7.0, 2026-12-16
+- EifelRP can now also say how worn and damaged the car is, and who the passenger is.
+- A worn gearbox goes into gear harder now and then. A worn or damaged engine ticks faster and longer after a hard drive.
+- The passenger and the car's wear show in `log.txt`. Faults you haven't found yet stay out of it.
+- Cargo no longer gets taken out and put back when the note is read at the moment it's replaced.
+
 ## 1.6.1, 2026-12-16
 - The shifter's credits are complete.
 - Paddles are quieter than the gear lever, and choosing reverse or drive no longer clicks.

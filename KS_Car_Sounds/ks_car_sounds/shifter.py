@@ -2,9 +2,12 @@
 The gear lever leaving one gear and going into the next, and the shift paddles.
 
 In a car with a lever the game passes through neutral on every shift, so the two halves of the
-movement sound when they happen. A quick shift gets the harder engagement.
+movement sound when they happen. A quick shift gets the harder engagement, and so do some of the
+others when the gearbox is worn.
 """
 from __future__ import annotations
+
+import random
 
 from soundset import SoundSet
 
@@ -12,6 +15,7 @@ OFF_GEAR = 16  # physics page: 0 is reverse, 1 neutral, 2 first gear and so on
 REVERSE, NEUTRAL = 0, 1
 LOUDEST, PADDLES = 0.8, 0.75  # the sound at 100 %, and how loud paddles are next to the lever
 QUICK = 0.2  # seconds from gear to gear
+ROUGH, OFTEN = 0.3, 0.6  # how worn a gearbox has to be, and the share of hard shifts when it's worn out
 SETTLED = 1.0  # seconds in a car before a change counts, so getting in plays nothing
 PAUSE = 0.5  # seconds without news (the pause menu) after which a change isn't a shift
 MEASURED = 8  # shifts per car that go into the log with their time, to tune QUICK
@@ -24,6 +28,7 @@ class Shifter:
     def __init__(self, mixer, log=print) -> None:
         self.mixer, self.log, self.sounds = mixer, log, SoundSet("shifter", log)
         self.volume, self.paddles = 0.0, False
+        self.worn = 0.0  # 0 to 1, how worn the gearbox is
         self.gear: int | None = None
         self.last_gear = NEUTRAL  # the last one that wasn't neutral
         self.left_at = float("-inf")
@@ -62,10 +67,14 @@ class Shifter:
                 self.play("out")
                 return
         took = now - self.left_at
-        self.play("reverse" if gear == REVERSE else "in_hard" if took < QUICK else "in")
+        self.play("reverse" if gear == REVERSE else "in_hard" if took < QUICK or self.catches() else "in")
         if took < 3 and self.measured < MEASURED:
             self.measured += 1
             self.log(f"shift {self.called(was)} to {self.called(gear)} in {took * 1000:.0f} ms")
+
+    def catches(self) -> bool:
+        """Does a normal shift go in hard, because the gearbox is worn?"""
+        return self.worn >= ROUGH and random.random() < OFTEN * self.worn
 
     @staticmethod
     def called(gear: int) -> str:

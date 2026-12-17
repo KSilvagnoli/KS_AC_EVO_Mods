@@ -6,7 +6,8 @@ pop-up headlights, the gear lever or shift paddles, and things you carry.
 A mod inside the game cannot play its own sounds, so this runs beside it. It only reads the live
 data the game publishes for dashboards (steering, lights, revs, car name) and plays sound files.
 The KS Parking Brake helper tells it when the lever moves; without that helper the parking brake
-stays silent.
+stays silent. Another program, such as EifelRP, can say what's on board and how worn the car is
+(see board_note.py); nothing here needs it.
 
 It is a mod of its own: `with_game.py` starts it together with the game and closes it afterwards. The
 volumes are in the game's side menu (KS Car Sounds); that page writes them to the game's log, where
@@ -52,6 +53,7 @@ import unicodedata
 import wave
 import zipfile
 
+import board_note
 import cargo
 import engine_ticking
 from mixer import Clip, Mixer
@@ -59,7 +61,7 @@ import popup_headlights
 import shifter
 import soundset
 
-VERSION = "1.6.1"
+VERSION = "1.7.0"
 HERE = Path(__file__).resolve().parent
 MAP_NAME = "Local\\acevo_pmf_graphics"
 MAP_SIZE = 3200
@@ -413,6 +415,7 @@ def follow(game, player: Player, cars: Cars, board, menu, still_wanted, physics=
     popups = popup_headlights.PopupHeadlights(mixer, log)
     lever_sounds = shifter.Shifter(mixer, log)
     things, next_look = cargo.Cargo(mixer, log), 0.0
+    note = board_note.BoardNote(log)
     while True:
         now = time.monotonic()
         mixer.tick()
@@ -465,7 +468,9 @@ def follow(game, player: Player, cars: Cars, board, menu, still_wanted, physics=
         popups.step(now, live and player.on, raw[popup_headlights.OFF_RAISED] == 1)
         if live and now >= next_look:
             next_look = now + 1
-            things.look(now)
+            note.look(car)
+            things.look(now, note.items)
+            engine.trouble, lever_sounds.worn = note.sounds["engine"], note.sounds["gearbox"]
         data = physics.read() if physics and live else None
         if data and now >= next_engine:
             next_engine = now + ENGINE_EVERY

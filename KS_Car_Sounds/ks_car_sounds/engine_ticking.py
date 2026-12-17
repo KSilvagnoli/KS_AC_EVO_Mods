@@ -4,7 +4,7 @@ The exhaust and engine ticking as they cool after a hard drive.
 How hot they got is worked out from the gas pedal and the revs, because the metal that ticks heats and
 cools much faster than the coolant the game reports. After switching off, single ticks, pings and
 clunks follow with random gaps: short ones at first, long ones at the end (the timing is the sound
-set's, see its Sources.md).
+set's, see its Sources.md). A worn or damaged engine ticks longer and faster.
 """
 from __future__ import annotations
 
@@ -23,6 +23,7 @@ IDLE_HEAT, HEAT_PER_POWER = 0.15, 2.5  # idling barely warms; about a third of f
 WARMING, COOLING, ENGINE_OFF = 100, 150, 240  # seconds to get most of the way
 WARM, HOT = 0.25, 0.65  # no ticking below the first, all of it above the second
 LOUDEST = 0.42  # the sound at 100 %; at 60 % that's about twice what the set suggests, to be judged in the game
+LONGER, SOONER = 0.5, 0.4  # how much more and how much shorter a gap at first, with a badly worn engine
 GAIN = {"tick": 1.0, "ping": 0.85, "clunk": 0.72}
 
 
@@ -46,9 +47,10 @@ class EngineTicking:
     def __init__(self, mixer, log=print) -> None:
         self.mixer, self.log, self.sounds = mixer, log, SoundSet("engine_ticking", log)
         self.volume = 0.0
+        self.trouble = 0.0  # 0 to 1, how worn or damaged the engine is
         self.heat, self.before, self.was_running, self.no_revs = Heat(), None, False, 0.0
         self.began: float | None = None
-        self.lasts, self.stretch, self.next = 0.0, 1.0, 0.0
+        self.lasts, self.first, self.stretch, self.next = 0.0, 1.0, 1.0, 0.0
 
     def load(self, car: str | None) -> None:
         """Another car: cold, and quiet until it has been driven."""
@@ -80,13 +82,14 @@ class EngineTicking:
             self.log(f"engine off, heat {self.heat.value:.0%}: no ticking")
             return
         self.began = now
-        self.lasts = self.sounds.settings["minutes"] * 60 * (0.35 + 0.65 * strength)
+        self.lasts = self.sounds.settings["minutes"] * 60 * (0.35 + 0.65 * strength) * (1 + LONGER * self.trouble)
+        self.first = self.sounds.settings["first_gap_s"] * (1 - SOONER * self.trouble)
         self.stretch = 1 / (0.35 + 0.65 * strength)
         self.next = now + self.gap(0)
         self.log(f"engine off, heat {self.heat.value:.0%}: ticking for up to {self.lasts / 60:.0f} minutes")
 
     def gap(self, since: float) -> float:
-        first, last = self.sounds.settings["first_gap_s"], self.sounds.settings["last_gap_s"]
+        first, last = self.first, self.sounds.settings["last_gap_s"]
         progress = math.log(1 + since / 55) / math.log(1 + self.lasts / 55)
         return first * (last / first) ** progress * self.stretch * random.uniform(0.22, 1.78)
 
