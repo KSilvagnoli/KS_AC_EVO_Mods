@@ -1,0 +1,6 @@
+Put a WAV here to replace the turn signal click of a car.
+
+Name it like the car: "Mazda MX-5 NA.wav"
+Or "all.wav" for every car whose lever springs back.
+
+16-bit WAV, the sound right at the start, under half a second.

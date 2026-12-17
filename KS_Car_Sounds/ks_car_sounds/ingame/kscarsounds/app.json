@@ -1,0 +1,6 @@
+{
+  "version": "1.0.1",
+  "title": "KS Car Sounds",
+  "pages": ["hud.html"],
+  "scripts": ["kscarsounds.js"]
+}
