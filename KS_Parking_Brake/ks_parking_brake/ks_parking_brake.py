@@ -6,13 +6,15 @@ the brake stays on; tap it again to release it. While driving the key works as b
 handbrake turn is not left dragging.
 
 It works from outside the game: when you let go of the key, it presses the same key again for you.
-EifelRP starts it and it closes with EifelRP. On its own: "Start parking brake.bat".
+KS Car Sounds starts it together with the game and closes it afterwards. On its own:
+"Start parking brake.bat".
 """
 from __future__ import annotations
 
 import argparse
 import ctypes
 import json
+import mmap
 from pathlib import Path
 import struct
 import sys
@@ -27,6 +29,7 @@ LIVE = 2
 OFF_STATUS, OFF_SPEED, OFF_HANDBRAKE, OFF_CAR = 4, 58, 84, 3086
 GAME_EXE = "assettocorsaevo.exe"
 PHONE_TITLE = "EifelOS_Overlay_Host"
+BOARD_NAME, BOARD_SIZE = "Local\\KS_Parking_Brake_Board", 4  # not the name of the lock in only_one()
 CHECK_EVERY = 0.008
 DEFAULTS = {"standing_still_below_kmh": 8}
 
@@ -110,6 +113,43 @@ class Latch:
             self.on, self.down_before = True, True
             return "press"
         return None
+
+
+class LeverSound:
+    """Follows the lever as a driver would hear it. `step` returns (pulled up, worth a sound).
+
+    It goes up the moment the brake takes hold while standing, not when the key is let go, and down
+    when the brake is let off. The handbrake used while driving, menus and the phone stay silent.
+    """
+
+    def __init__(self) -> None:
+        self.up = self.down_before = self.standing = False
+
+    def step(self, driving: bool, down: bool, brake: float, speed: float, still_below: float, latched: bool) -> tuple[bool, bool]:
+        if driving and down and not self.down_before:
+            self.standing = speed <= still_below
+        self.down_before = driving and down
+        was_up = self.up
+        self.up = latched or (driving and down and (was_up or (self.standing and brake > 0.1)))
+        return self.up, driving and self.up != was_up
+
+
+class Board:
+    """One number the sound mod reads: times the lever was heard, doubled, plus 1 while it is up."""
+
+    def __init__(self) -> None:
+        try:
+            self.memory = mmap.mmap(-1, BOARD_SIZE, tagname=BOARD_NAME)
+        except (OSError, TypeError, ValueError) as exc:
+            self.memory = None  # the brake works without the sounds
+            log(f"the sound mod cannot hear the lever: {exc}")
+        self.times = struct.unpack("<I", self.memory[:4])[0] // 2 if self.memory else 0
+        self.show(False, False)
+
+    def show(self, up: bool, heard: bool) -> None:
+        self.times = (self.times + heard) % 0x7FFFFFFF
+        if self.memory:
+            self.memory[:4] = struct.pack("<I", self.times * 2 + up)
 
 
 class Keyboard:
@@ -231,13 +271,14 @@ def decode(raw: bytes) -> tuple[bool, float, float]:
     )
 
 
-def follow(game, focus, still_below: float, still_wanted) -> None:
-    latch, keyboard, next_check, check_at = Latch(still_below), None, 0.0, 0.0
+def follow(game, focus, still_below: float, still_wanted, board) -> None:
+    latch, keyboard, next_check, check_at, watching = Latch(still_below), None, 0.0, 0.0, False
+    lever, shown = LeverSound(), False
     try:
         while True:
             now = time.monotonic()
             if now >= next_check:
-                next_check = now + 1
+                next_check = now + (1 if watching else 5)
                 if not still_wanted():
                     return
                 key = handbrake_key()
@@ -248,23 +289,32 @@ def follow(game, focus, still_below: float, still_wanted) -> None:
                 time.sleep(0.5)
                 continue
             raw = game.read()
+            watching = bool(raw) or latch.on
             live, brake, speed = decode(raw) if raw else (False, 0.0, 0.0)
-            was_on = latch.on
-            action = latch.step(focus.now(), live, keyboard.down(), brake, speed)
+            was_on, window, down = latch.on, focus.now(), keyboard.down()
+            action = latch.step(window, live, down, brake, speed)
             if action:
                 keyboard.send(action == "press")
             if latch.on != was_on:
                 log("on" if latch.on else "off")
                 check_at = now + 0.6 if latch.on else 0.0
+            if check_at and window != "game":
+                check_at = now + 0.6  # the brake lets go while another window has the keyboard
             if check_at and now >= check_at:
                 check_at = 0.0
                 if latch.on and live and brake < 0.1:
                     latch.on = False
                     log("the game did not take the key press, so the brake did not stay on")
-            time.sleep(CHECK_EVERY if live else 0.05)
+                    lever.up = False
+            up, heard = lever.step(window == "game" and live, down, brake, speed, still_below, latch.on)
+            if heard or up != shown:
+                board.show(up, heard)
+                shown = up
+            time.sleep(CHECK_EVERY if live else 0.05 if watching else 1)
     finally:
         if keyboard and latch.on:
             keyboard.send(False)
+        board.show(False, False)
 
 
 def parent_check(pid: int | None):
@@ -297,7 +347,7 @@ def main() -> int:
         pass
     log("started")
     try:
-        follow(GameData(), Focus(), float(settings["standing_still_below_kmh"]), parent_check(opts.parent))
+        follow(GameData(), Focus(), float(settings["standing_still_below_kmh"]), parent_check(opts.parent), Board())
     except KeyboardInterrupt:
         pass
     return 0
