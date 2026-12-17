@@ -8,6 +8,9 @@
  * 70 degrees and cancels at 30. A lane change or a gentle bend never arms it, like in real life.
  *
  * The signal is switched off with the same request the game's own in-car menu sends.
+ *
+ * While driving, the game's UI does not say which car you are in, but the menus do. So the app
+ * also runs on the menu pages, only to note the selected car for the HUD.
  */
 (function () {
     const me = ACEUIAppLoader.app("kssignals");
@@ -44,15 +47,29 @@
         return Math.abs(car.steer_degrees || 0) * (car.steering_percent < 0 ? -1 : 1);
     };
 
+    const CAR_KEY = "kssignals-car";
+    const NOTE_CAR_EVERY_MS = 500;
+
+    const selectedCar = function () {
+        const model = window.CurrentCar ? window.CurrentCar.model : null;
+
+        return model && model.name ? model.name + " " + (model.display_name || "") : "";
+    };
+
+    const noteCar = function (state) {
+        const name = selectedCar();
+
+        if (!name || name === state.name) { return; }
+
+        state.name = name;
+
+        try { localStorage.setItem(CAR_KEY, name); } catch (ignore) { /* no storage on this page */ }
+
+        me.log("car: " + name);
+    };
+
     const carName = function () {
-        const freeRoam = window.ModelUIFreeRoamState;
-        const cars = freeRoam && freeRoam.cars_on_freeroam ? freeRoam.cars_on_freeroam : [];
-
-        for (let i = 0; i < cars.length; i += 1) {
-            if (cars[i].is_player) { return (cars[i].car_brand || "") + " " + (cars[i].car_name || ""); }
-        }
-
-        return "";
+        try { return selectedCar() || localStorage.getItem(CAR_KEY) || ""; } catch (ignore) { return ""; }
     };
 
     const isManualCar = function (name) {
@@ -122,10 +139,14 @@
     const attach = function () {
         const state = { side: null, armed: false, peak: 0, tries: 0, sentAt: 0, name: "", timer: 0 };
 
-        if (ACEUIAppLoader.page !== ACEUIAppLoader.HUD_PAGE) { return state; }
+        if (ACEUIAppLoader.page !== ACEUIAppLoader.HUD_PAGE) {
+            state.timer = window.setInterval(function () { noteCar(state); }, NOTE_CAR_EVERY_MS);
+
+            return state;
+        }
 
         state.timer = window.setInterval(function () { check(state); }, CHECK_EVERY_MS);
-        me.log("on");
+        me.log("on, car: " + (carName() || "unknown"));
 
         return state;
     };
