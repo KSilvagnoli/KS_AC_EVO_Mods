@@ -1,0 +1,20 @@
+name: Mod idea
+description: Something you wish Assetto Corsa EVO had, or an addition to one of these mods
+title: "Idea: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What's your idea?
+      description: One sentence is fine. Half an idea is fine too.
+      placeholder: "Example: wipers that start by themselves when it rains"
+    validations:
+      required: true
+  - type: textarea
+    id: more
+    attributes:
+      label: Anything that helps me picture it?
+      description: A car that does this in real life, another game that has it, a video or a sketch.
+    validations:
+      required: false

@@ -26,6 +26,7 @@ FIRST = "READ ME FIRST.txt"
 GAME = "0.10.2"  # the newest version of the game the mods were tested with
 SITE = "https://github.com/KSilvagnoli/KS_AC_EVO_Mods"
 TIPS = "https://ko-fi.com/kevinsilvagnoli"
+IDEAS = "https://github.com/KSilvagnoli/KS_AC_EVO_Mods/issues/new?template=1_mod_idea.yml"
 LOADER = "https://github.com/dreasgrech/ACEUIAppLoader/releases/latest"
 PYTHON = "https://www.python.org/downloads/"
 NEEDS_PYTHON = ("KS_Car_Sounds", "KS_Look_Around", "KS_Parking_Brake")
@@ -113,7 +114,8 @@ def notes() -> str:
               f"- [Python]({PYTHON}) 3.10 or newer, for the mods marked above", "",
               f"Each zip has a `{FIRST}` with the steps. They're also on the [front page]({SITE}#install).", "",
               "**Updating?** Close the game and unzip over the old files. Your settings stay.", "",
-              f"The mods are free. If you like them, you can [leave a tip on Ko-fi]({TIPS}).", "", "## Newest changes", ""]
+              f"The mods are free. If you like them, you can [leave a tip on Ko-fi]({TIPS}).", "",
+              f"**Got an idea for a mod?** [Let me know]({IDEAS}), the next one could be yours.", "", "## Newest changes", ""]
     for mod in MODS:
         title, version = title_and_version(mod)
         lines += [f"**{title} {version}**", "", newest_changes(mod), ""]

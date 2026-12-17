@@ -4,7 +4,7 @@
 
 Nine small mods that add the things I missed while driving around: the click of the turn signal, a check engine light, a parking brake that stays on, miles instead of kilometers. They're all free, and you can install only the ones you like.
 
-**[Download the latest version](https://github.com/KSilvagnoli/KS_AC_EVO_Mods/releases/latest)** · [What you need](#what-you-need) · [How to install](#install) · [Something doesn't work](#if-something-doesnt-work)
+**[Download the latest version](https://github.com/KSilvagnoli/KS_AC_EVO_Mods/releases/latest)** · [What you need](#what-you-need) · [How to install](#install) · [Something doesn't work](#if-something-doesnt-work) · [Request a mod](#got-an-idea-for-a-mod)
 
 [![Support me on Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/kevinsilvagnoli)
 
@@ -23,6 +23,8 @@ Tested on game version 0.10.2. The pictures show the mods' own windows. Shots fr
 | [Hide Map](#hide-map) | Hides the game's own map | |
 
 There's also [EifelRP](#eifelrp-extended), my extended version of somebody else's great mod.
+
+**Is something missing from this list?** [Tell me what to make next](#got-an-idea-for-a-mod).
 
 ---
 
@@ -234,7 +236,19 @@ Point at any option, and the line at the bottom of the window tells you what it 
 - **A mod stopped working after a game update:** check for a new release here, then for a new version of the app loader.
 - **Online:** I made these for free roam and test them there. Parking Brake, Auto Cancel Signals and Pop-up Headlights work your own controls for you, so follow the rules of the server you're on.
 
-Still stuck? [Open an issue](https://github.com/KSilvagnoli/KS_AC_EVO_Mods/issues), and add your `log.txt` if there is one.
+Still stuck? [Tell me what happens](https://github.com/KSilvagnoli/KS_AC_EVO_Mods/issues/new?template=2_problem.yml), and add your `log.txt` if there is one.
+
+## Got an idea for a mod?
+
+Let me know! Every mod here started as "I wish the game did that", and yours could be next. Big, small or a little silly, I want to hear it:
+
+- something your real car does that the game doesn't
+- an addition to one of these mods, like a new sound, light or gauge
+- a small thing that bugs you every time you drive
+
+**[Request a mod](https://github.com/KSilvagnoli/KS_AC_EVO_Mods/issues/new?template=1_mod_idea.yml)** · [See what others asked for](https://github.com/KSilvagnoli/KS_AC_EVO_Mods/issues?q=is%3Aissue+label%3Aenhancement)
+
+Somebody already asked for the same thing? Give it a 👍, so I know what to look at first. I can't promise every idea is possible, but I read all of them. No GitHub account? Leave me a message [on Ko-fi](https://ko-fi.com/kevinsilvagnoli).
 
 ## EifelRP, extended
 
@@ -244,7 +258,7 @@ A phone next to the game, with jobs, money, cars and maps for Eifel free roam. T
 
 ## Say thanks
 
-Every KS mod is free and stays free, with nothing held back. If one of them made your drives better, you can [leave a tip on Ko-fi](https://ko-fi.com/kevinsilvagnoli). It's completely optional. Telling me what you'd like to see next helps just as much: [open an issue](https://github.com/KSilvagnoli/KS_AC_EVO_Mods/issues).
+Every KS mod is free and stays free, with nothing held back. If one of them made your drives better, you can [leave a tip on Ko-fi](https://ko-fi.com/kevinsilvagnoli). It's completely optional. [Telling me what you'd like to see next](#got-an-idea-for-a-mod) helps just as much.
 
 ## Made with AI
 

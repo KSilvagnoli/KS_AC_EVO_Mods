@@ -3,6 +3,7 @@
 - One folder per mod, with a `README.md` (what it does, how to install) and a `CHANGELOG.md`. The folder always holds the newest version.
 - One commit per new version, named like `KS Car Sounds 1.8.0`, with the changes below it. New features raise the second number, fixes the third.
 - The version in the mod, its README, its changelog and the commit must match. The front page doesn't show versions, so it only changes when a mod does something new.
+- No `Co-Authored-By` lines in commit messages. How AI was used is on the front page.
 - Don't commit settings, logs, saves or paths with a user name.
 - Working notes stay out of this repository. `EifelRP/research` is ignored on purpose: keep it on your own computer.
 - Every recording, picture or piece of code from someone else is credited, and its license allows sharing.

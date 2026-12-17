@@ -1,0 +1,43 @@
+name: Something doesn't work
+description: A mod doesn't start, stopped working or does something odd
+labels: ["bug"]
+body:
+  - type: dropdown
+    id: mod
+    attributes:
+      label: Which mod?
+      options:
+        - Car Sounds
+        - Dash Lights
+        - Trip Computer
+        - Look Around
+        - Parking Brake
+        - Auto Cancel Signals
+        - Pop-up Headlights
+        - Imperial Units
+        - Hide Map
+        - EifelRP, extended
+        - Not sure
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happens?
+      description: And what did you expect instead? Say which car you were in if it matters.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Game version
+      placeholder: "0.10.2"
+    validations:
+      required: false
+  - type: textarea
+    id: log
+    attributes:
+      label: log.txt
+      description: Car Sounds, Parking Brake and Look Around write a log.txt in their folder. Drag it in here if you have one.
+    validations:
+      required: false
