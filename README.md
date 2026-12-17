@@ -5,6 +5,7 @@ Small mods that make the cars and the game feel more real. Made for Assetto Cors
 | Mod | What it does | Version | History |
 |---|---|---|---|
 | [KS Imperial Units](KS_Imperial_Units/README.md) | mph, miles and feet, gallons, °F and hp instead of metric | 1.1.0 | [Changes](KS_Imperial_Units/CHANGELOG.md) |
+| [KS Hide Map](KS_Hide_Map/README.md) | Hides the game's own map, to make room for another one | 1.0.0 | [Changes](KS_Hide_Map/CHANGELOG.md) |
 
 ## Install a mod
 
