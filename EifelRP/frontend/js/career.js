@@ -8,7 +8,7 @@ import { tip } from "./tips.js";
 
 const PART_STATE = { fitted: "Fitted", ordered: "Ordered", owned: "In your garage" };
 
-export function createCareer({ state, carPictures, apiReq, showNotif, formatEur, fmtKm, fmtMass, unitText, rerenderGarage, rerenderBank }) {
+export function createCareer({ state, carPictures, apiReq, showNotif, formatEur, fmtKm, fmtMass, unitText, rerenderGarage, rerenderBank, rerenderCompany }) {
   const view = { carKey: null, shelfOpen: false, armed: null, armTimer: 0, busy: false, buildName: "", carName: null };
 
   const data = () => state.career || {};
@@ -77,6 +77,7 @@ export function createCareer({ state, carPictures, apiReq, showNotif, formatEur,
   function rerender() {
     if (state.screen === "garage") rerenderGarage();
     if (state.screen === "profile") renderLicense();
+    if (state.screen === "company") rerenderCompany();
     rerenderBank(); // its Bills tab comes and goes with the switches
   }
 
@@ -420,6 +421,7 @@ export function createCareer({ state, carPictures, apiReq, showNotif, formatEur,
     ["car_view", "3D Car in the Shop"],
     ["running_costs", "Insurance & Garage Rent"],
     ["loans", "Car Loans"],
+    ["company", "Your Company", "Hire drivers who earn while you drive."],
     ["car_delivery", "Car Delivery"],
     ["night_work", "Night Work"],
   ];

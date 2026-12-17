@@ -150,6 +150,9 @@ class MoneyEngine:
         """Another notification is on screen: no charge until it has been read."""
         self._quiet_until = now + NOTICE_GAP_SEC
 
+    def quiet(self, now: float) -> bool:
+        return now < self._quiet_until
+
     # --- Insurance ---
     def note_ticket(self, points: int) -> None:
         self._raise_rate(RATE_TICKET + RATE_PER_POINT * max(0, int(points)))
@@ -466,7 +469,7 @@ class MoneyEngine:
             self._unsaved_km += km
             if self._unsaved_km >= SAVE_EVERY_KM:
                 self._save()
-        if now < self._quiet_until:
+        if self.quiet(now):
             return None
         event = self._next_event(frame)
         if event:

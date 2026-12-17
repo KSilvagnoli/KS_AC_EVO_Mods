@@ -10,6 +10,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 Versions 0.3.0 and up are Kevin's extended version. They start from the original EifelRP 0.2.0 by stralec. All of them were built on one day, so the dates are the same; the order is what counts. "Not tried in the game yet" is the state when 0.15 was made.
 
+## [0.15.0] - 2026-12-16
+
+### Added
+- Your own company: after €45,000 earned with jobs and 20 jobs done, found it for €10,000 and send up to three drivers out with your spare cars. They earn while you drive, wages come out of what they bring in, and driving the car yourself simply ends the trip. Has its own switch. Not tried in the game yet.
+- Documents: `docs/FEATURES.md`, `docs/INSTALL.md`, and this changelog split into versions.
+
 ## [0.14.0] - 2026-12-16
 
 ### Added

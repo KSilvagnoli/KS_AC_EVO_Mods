@@ -31,7 +31,7 @@ Working folder: `EifelRP_MyChanges`. The live `EifelRP` folder only changes when
 | 16 | **Rivals who text** when they beat your time. Needs 15. | Built, try it |
 | 17 | **Running costs.** One bill per 25 miles driven: insurance that rises with tickets and crashes and pays most of a big repair, and rent from the third car on. | Built, try it |
 | 18 | **Car loans.** Finance a dealer car: 30% or more down, 8, 16 or 24 instalments, early payoff. | Built, try it |
-| 19 | **Your own company.** Hire drivers who earn while you drive. | Planned |
+| 19 | **Your own company.** Hire drivers who earn while you drive. | Built, try it. How it works: below |
 | 28 | **Cargo that shifts.** Objects slide and tip with braking and cornering, and a load that is thrown around gets damaged and pays less. Needs 8. Kevin's idea, 2026-12-16. | Later. The game has animations that follow g-force, so it looks possible. Not tried. The Fragile requirement (26) already measures g-force |
 | 32 | **Works together with KS Car Sounds.** EifelRP tells Kevin's sound mod what is on board, who the passenger is, and how worn and damaged the car is, so its sounds fit and get louder with damage. | Built, try it. **Not tried in the game yet.** Cargo: the mod's own reader (1.6.0), run in a copy, understands the note, and it has a sound for every object. Passenger and car are sent, but the mod has no sounds for them yet, so nothing gets louder with damage until they are made. What it needs for that is in `research/docs_for_car_sounds.md`. **Not checked:** which damage zone is rear, left and right (front is). EifelRP never changes the mod's files, it only writes `on_board.json` there |
 | 24 | **Accessories.** Things on the rearview mirror, on the air vents and on the dash, and perhaps a small GPS that works. Same technique as 8. | Planned. Still things look possible, because the cargo box works. Swinging and a working GPS screen are not looked into yet The game has animations that follow g-force and speed, so a hanger that swings looks possible. Not tried. |
@@ -68,6 +68,19 @@ Working folder: `EifelRP_MyChanges`. The live `EifelRP` folder only changes when
 - **Beating them.** Finish that route in the same class with a better time, in any car. They text back, and the first win per route and class pays 3% of what a courier job over the route pays. Nothing is ever charged.
 - **In the save.** `rivals` in the `meta` table holds the open challenges, the texts and what was paid. The message table isn't used, because the original EifelRP would count texts as unread that it can't show.
 - **Checked outside the game.** Tests for the rules, and a challenge, a run and the answer in demo mode at 360 px. **Not tried in the game.** The margins and the four hours are guesses, and the reference times behind the 5% haven't been driven.
+
+## How your own company works (19)
+
+- **Opening it.** €45,000 earned with jobs and 20 jobs done, the numbers of the rank Green Hell Pro, and €10,000 to found it. Own switch, **Your Company**.
+- **Drivers.** Four made-up people, up to three out at the same time. Each has a skill, which sets how much they bring in, and a wage per working day. You send one out with a car of yours that you aren't driving. They work until you call them back.
+- **A working day is 25 miles that you drive**, like the insurance bill. Parked, paused, in a menu or with EifelRP closed, nobody earns anything.
+- **Money.** A day brings in €400 times the skill times the car class's pay multiplier, after gas and insurance. The wage comes off that before anything is paid out, so payday can only add money. One notification per payday. Nothing is ever charged except the founding price, by button.
+- **The car.** A driver drives half the distance you do, and that wears the car by the normal rules. As soon as a part is due, they bring the car back. A car that is out can't be sold.
+- **If you need the car.** Just drive it. The trip ends, the driver is paid up to there, and you can take jobs with it at once. The same happens when the bank takes a financed car back. The cargo copy of the MX-5 is the same car.
+- **Switched off.** Everyone is paid and comes home, all cars are free, and the company is still yours when you switch it on again.
+- **In the save.** `company` in the `meta` table. Payments are booked as their own kind, so they don't raise what the bank lends or count as your jobs. They do count as money earned for your driver rank.
+- **The sums.** Per 25 miles, against the base pay of courier jobs in the same class: the three best drivers together bring 17% with starter cars up to 24% with GT cars, or 15 to 17% after wear. The extreme case, three GT cars out while you drive a starter car, is 49% before wear. Extra cars also cost garage rent as usual. `python tests/test_company.py --sums` prints the table. All numbers are at the top of `backend/company.py`.
+- **Checked outside the game.** Tests for every money rule, and founding, sending, payday, taking the car yourself and switching off in demo mode, the pages at 360 px. A copy of a save with a company opened with the original's own code, which also sold the car that was out; the trip then ended here. **Not tried in the game.** All prices and wages are guesses. Not known: whether the game shows a car as driven while you only look at it in its garage. The trip ends only once that car has moved.
 
 ## Limits found so far
 

@@ -55,7 +55,23 @@ export const TIPS = {
   "app.taxi": "Drive guests around the Nordschleife for money. You have to pass a driving exam first.",
   "app.messages": "Messages from people in the Eifel. Some have special jobs for you.",
   "app.trials": "Drive fixed routes against the clock and win bronze, silver and gold.",
+  "app.company": "Your own company: hire drivers who earn with your spare cars while you drive.",
   "app.unread": "How many messages you have not read yet.",
+
+  // --- Your own company ---
+  "company.need": "What you have to reach with your own jobs before you can start a company.",
+  "company.found": "Starts your company. You pay this once, and nothing is ever charged after it.",
+  "company.out": "How many of your drivers are out with a car right now.",
+  "company.payday": "The more you drive, the sooner payday comes. It only ever adds money.",
+  "company.earned": "What your drivers have earned for you, after their wages.",
+  "company.drivers": "Each driver takes one of your cars and works until you call them back.",
+  "company.skill": "How much this driver brings in. 100% is average, and better cars bring in more.",
+  "company.wage": "Comes out of what the driver brings in, never out of your account.",
+  "company.so_far": "The car they took and what you get for it since the last payday.",
+  "company.pick": "Shows which of your cars this driver can take and what each one would earn.",
+  "company.car": "What is left for you per day. Wear isn't taken off: you pay it when you service the car.",
+  "company.send": "Sends the driver out with this car. Drive it yourself and the trip simply ends.",
+  "company.back": "Brings the driver and the car home. You get what they earned so far.",
 
   // --- Time trials ---
   "trial.class": "The class of your car. Every class has its own medal times and medals.",
@@ -513,6 +529,7 @@ export const TIPS = {
   "setting.car_view": "Shows a car in the shop that you can turn around and try parts on.",
   "setting.running_costs": "You pay for insurance and garage rent, and insurance pays part of big repairs.",
   "setting.loans": "Lets you buy a new car in parts. A loan you already have stays.",
+  "setting.company": "Lets you start a company and hire drivers. Switched off, everyone is paid and comes home.",
   "setting.car_delivery": "Adds jobs where you drive a customer's car to its owner.",
   "setting.night_work": "Jobs and rides pay more at night in the game, and risky unmarked packages appear.",
 

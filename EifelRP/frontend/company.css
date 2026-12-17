@@ -1,0 +1,8 @@
+/* Your own company */
+.ic-company { background: linear-gradient(145deg, #0d9488, #134e4a); border: 1px solid rgba(153, 246, 228, 0.5); color: #ccfbf1; }
+.tx-badge.company { background: rgba(20, 184, 166, 0.26); color: #99f6e4; }
+.co-out { border-color: rgba(45, 212, 191, 0.5); }
+.co-car { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-top: 6px; border-top: 1px solid var(--glass-border); }
+.co-text { min-width: 0; display: flex; flex-direction: column; gap: 2px; font-size: calc(10.6px * var(--text-scale, 1)); }
+.co-text span { color: var(--muted); font-size: calc(10px * var(--text-scale, 1)); }
+.co-car button { flex-shrink: 0; }

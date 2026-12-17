@@ -16,6 +16,7 @@ from backend.cargo import CargoEngine
 from backend.cargo_show import CargoShow
 from backend.job_extras import JobExtras
 from backend.job_filters import JobFilters
+from backend.company import Company
 from backend.hotkeys import play_cash_sound, play_payout_sound, play_prompt_sound, play_radar_warn_sound
 from backend.money import MoneyEngine
 from backend.real_weight import RealWeight
@@ -41,6 +42,7 @@ class CareerApi(SpecialJobsApi, TimeTrialsApi):
     car_sounds: CarSounds
     cargo_show: CargoShow
     money: MoneyEngine
+    company: Company
 
     def _career_setup(self: EifelCompanionApp) -> None:
         self.workshop = Workshop(self.db)
@@ -59,6 +61,7 @@ class CareerApi(SpecialJobsApi, TimeTrialsApi):
         self.money = MoneyEngine(self.db, self.garage, self.career)
         self.money.on_job = lambda: bool(self.contracts.active or self.messages.active_quest)
         self.economy.insurance = self.money
+        self.company = Company(self.db, self.garage, self.career)
         self.extras = JobExtras(self.cargo, self.economy)
         self.special = SpecialJobs(self.garage, self.career, self.economy, self.cargo)
         self.filters = JobFilters(self.db, self.cargo, self.extras, self.special)
@@ -85,6 +88,9 @@ class CareerApi(SpecialJobsApi, TimeTrialsApi):
         add("POST", "/api/loan/sign", self._api_loan_sign)
         add("POST", "/api/loan/late", self._api_loan_late)
         add("POST", "/api/loan/payoff", self._api_loan_payoff)
+        add("POST", "/api/company/found", self._api_company_found)
+        add("POST", "/api/company/send", self._api_company_send)
+        add("POST", "/api/company/back", self._api_company_back)
         add("POST", "/api/workshop/pay", self._api_workshop_pay)
         add("POST", "/api/workshop/order", self._api_workshop_order)
         add("POST", "/api/workshop/name", self._api_workshop_name)
@@ -99,6 +105,7 @@ class CareerApi(SpecialJobsApi, TimeTrialsApi):
         return {
             **self.career.get_snapshot(),
             "money": self.money.get_snapshot(),
+            "company": self.company.get_snapshot(),
             "cargo_alert": self.visible_cargo.alert(),
             "car_sounds": self.car_sounds.available,
             "trials": self.trials.get_snapshot(),
@@ -144,11 +151,15 @@ class CareerApi(SpecialJobsApi, TimeTrialsApi):
         bill = self.money.update(frame, self.career.step_km, now)
         if bill:
             await self._career_announce(bill, money=True)
+        news = self.company.update(frame, self.career.step_km, self.money.quiet(now))
+        if news:
+            await self._career_announce(news, money=True)
+            self.money.hold(now)
         minutes = int(self.career.market["left_sec"] // 60)
         if minutes != self._last_career_market_min:
             self._last_career_market_min = minutes
             changed = True
-        if (changed or workshop_changed) and not events and not bill:
+        if (changed or workshop_changed) and not events and not bill and not news:
             await self._career_broadcast()
         cargo_changed = self.cargo.update(frame)
         self.car_sounds.update(frame, now)
@@ -198,6 +209,8 @@ class CareerApi(SpecialJobsApi, TimeTrialsApi):
         if self.career.config["parts_billing"] and not was_billing:
             self.workshop.accept_fitted()
         event = self.money.loans_off_note() if had_loans and not self.career.config["loans"] else None
+        if not self.company.on:
+            event = self.company.close_day(self.latest_telemetry) or event
         return 200, {"career": await self._career_broadcast(event, money=True)}
 
     async def _api_cargo_move(self: EifelCompanionApp, req: HttpRequest, _params: dict[str, str]) -> tuple[int, Any]:
@@ -268,6 +281,18 @@ class CareerApi(SpecialJobsApi, TimeTrialsApi):
 
     async def _api_loan_payoff(self: EifelCompanionApp, _req: HttpRequest, _params: dict[str, str]) -> tuple[int, Any]:
         return await self._money_paid(self.money.pay_off(self.latest_telemetry))
+
+    async def _api_company_found(self: EifelCompanionApp, _req: HttpRequest, _params: dict[str, str]) -> tuple[int, Any]:
+        return await self._money_paid(self.company.found(self.latest_telemetry))
+
+    async def _api_company_send(self: EifelCompanionApp, req: HttpRequest, _params: dict[str, str]) -> tuple[int, Any]:
+        body = req.json()
+        event = self.company.send(str(body.get("driver")), int(body.get("car_id") or 0))
+        return 200, {"career": await self._career_broadcast(event)}
+
+    async def _api_company_back(self: EifelCompanionApp, req: HttpRequest, _params: dict[str, str]) -> tuple[int, Any]:
+        event = self.company.call_back(str(req.json().get("driver")), self.latest_telemetry)
+        return 200, {"career": await self._career_broadcast(event, money=True)}
 
     async def _api_loan_quote(self: EifelCompanionApp, req: HttpRequest, _params: dict[str, str]) -> tuple[int, Any]:
         return 200, self.money.quote(str(req.json().get("catalog_id")))

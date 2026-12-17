@@ -10,6 +10,7 @@ const LABELS = {
   insurance: ["Insurance", "INSURANCE BILL"],
   rent: ["Garage Rent", "GARAGE RENT"],
   loan: ["Loan Payment", "LOAN PAYMENT"],
+  company: ["Company", "YOUR COMPANY"],
 };
 
 /** Name, receipt heading for the bank's own transaction kinds. Null for all others. */

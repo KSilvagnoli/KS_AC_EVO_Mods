@@ -473,6 +473,7 @@ class EifelCompanionApp(CareerApi, PhoneLinkApi):
         self.rivals.reset_all()
         self.workshop.reset_bills()
         self.money.reset_all()
+        self.company.reset_all()
         cur_tier = str(self.garage.get_current(self.latest_telemetry).get("tier") or "starter")
         self.messages.reset_all(
             game_clock=str((self.latest_telemetry.get("clock") or {}).get("formatted") or ""),
@@ -770,6 +771,7 @@ class EifelCompanionApp(CareerApi, PhoneLinkApi):
 
     async def _api_sell_garage_car(self, req: HttpRequest, _params: dict[str, str]) -> tuple[int, Any]:
         body = req.json()
+        self.company.check_sale(int(body["car_id"]))
         car, ev = self.garage.sell_car(int(body["car_id"]), telemetry=self.latest_telemetry)
         self.career.forget_car(car["id"])
         self.money.car_sold(car, ev, self.latest_telemetry)

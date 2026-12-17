@@ -1,18 +1,34 @@
-# EifelRP 0.14.0, Kevin's extended version
+# EifelRP, Kevin's extended version
 
-**This is not the original.** It is Kevin's extended version of [EifelRP by stralec](https://github.com/stralec/EifelRP), based on its version 0.2.0. All credit for the original app goes to stralec. Both are under the [MIT License](LICENSE). Please don't report problems with this version to stralec.
+A smartphone next to the game and a career for **Assetto Corsa EVO** Eifel free roam.
 
-What this version adds is in [CHANGELOG.md](CHANGELOG.md). The newest version has a full guide.
+**This is not the original.** It is Kevin's extended version of [EifelRP by stralec](https://github.com/stralec/EifelRP), based on its version 0.2.0. All credit for the original app goes to stralec. The original is under the [MIT License](LICENSE), and so is this version. Please don't report problems with this version to stralec.
+
+- **What is new here:** [docs/FEATURES.md](docs/FEATURES.md), with what was tried in the game and what wasn't
+- **How to install it:** [docs/INSTALL.md](docs/INSTALL.md)
+- **What each version added:** [CHANGELOG.md](CHANGELOG.md)
+- **What is planned:** [ROADMAP.md](ROADMAP.md)
+
+This version is 0.15.0.
+
+### What it reads and changes
+
+- EifelRP reads the game's official shared memory. It doesn't write to the game's memory, loads no DLL and hooks nothing.
+- It reads the game's log, your saved cars and your game files, and never changes them.
+- **Optional extras go further.** The in-game apps in `ingame/` get small files from EifelRP. In single player, KS Weight sends the game's ballast command, and for visible cargo EifelRP presses the game's Optional Animation keys. You install these extras yourself.
+- The cargo package adds a car to your mods folder. Take it out before you play online.
 
 ---
 
-## Features
+## Features of the original
+
+These come from EifelRP 0.2.0 and still work, with the additions in [docs/FEATURES.md](docs/FEATURES.md) on top.
 
 ### Pull-Up Smartphone Overlay (`EifelOS`)
 - Frameless Windows Edge WebView2 smartphone overlay that slides up over **Fullscreen, Borderless, Windowed, and Triple-Screen** setups.
 - Automatically activates only inside **Eifel Free Roam** and hides cleanly on Alt+Tab, main menus, replays, or other game modes.
 - Opens ready for mouse clicks by default (**Auto-Mouse on Open**), anchored at **Bottom-Left** so it never covers ACE's default bottom-right gauges (`F10` to show/hide, `ALT+M` to toggle click-through Driving Mode) — plus live **Phone Scale** & **Opacity** sliders, customizable in-app keybinds, selectable **Speed-Trap Sound** (*Radar Detector*, *Police Siren*, or *Off*), **GPS Voice (beta)**, a first-launch **Quick-Start Checklist**, and a **Driver Profile & Career Rank** screen.
-- Optional **Real Phone** switch in Settings: pair your own phone or tablet once with a QR code, then use `EifelOS` there over your home Wi-Fi.
+- New in this version: an optional **Real Phone** switch in Settings. Pair your own phone or tablet once with a QR code, then use `EifelOS` there over your home Wi-Fi.
 
 ### Live GPS Maps & Turn-by-Turn Routing
 - **World Map** (ACE-styled OpenFreeMap vector roads, forests, buildings, and villages) + **Satellite** imagery toggle.
@@ -20,7 +36,7 @@ What this version adds is in [CHANGELOG.md](CHANGELOG.md). The newest version ha
 - Bridge/underpass-aware road routing across the Eifel region + 27 pre-mapped POIs (gas stations, garages, restaurants, landmarks, and speed cameras).
 
 ### EifelBank Economy
-- Persistent SQLite career starting at **€5,000**.
+- Persistent SQLite career starting at **€5,000** (shown as $5,000 until you change the sign in Settings).
 - **Speeding Tickets:** Progressive speed-camera fines and license points with a 4-second warning grace window (automatically disabled while driving on the Nordschleife).
 - **Fuel & Repairs:** Automatic per-click pump billing when refueling at Eifel gas stations and repair billing on Garage repairs or `Esc → Car Reset`.
 - Click any transaction to inspect full details, or open the **Summary** tab for net income/expense breakdowns.
@@ -53,7 +69,7 @@ What this version adds is in [CHANGELOG.md](CHANGELOG.md). The newest version ha
 - **Windows 10 / 11** (Edge WebView2 Runtime is built into Windows 10/11)
 - **Display:** Fullscreen, Borderless, Windowed, or Triple-Screen monitor *(native VR headset overlay is not yet supported; VR users can try pinning `start_browser_only.bat` via OpenKneeboard / OVR Toolkit — untested)*
 - **Python 3.10 or newer** — download from [python.org](https://www.python.org/downloads/) and check **"Add python.exe to PATH"**
-- **Assetto Corsa EVO (0.10+)**
+- **Assetto Corsa EVO.** This version was made and tried with 0.10.1
 
 ---
 
@@ -61,7 +77,7 @@ What this version adds is in [CHANGELOG.md](CHANGELOG.md). The newest version ha
 
 You can place the `EifelRP` folder **anywhere** on your PC (e.g. `C:\Games\EifelRP` or your Desktop) — it does not need to live inside your Assetto Corsa EVO install or Documents folder.
 
-1. **Download or clone** this repository to any folder on your PC.
+1. **Download or clone** this repository and take the `EifelRP` folder out of it.
 2. **Double-click `start_eifelrp.bat`**.
    - On the first run, it automatically installs `pywebview` (the only external dependency) and downloads the local Eifel vector road map (~2–3 seconds).
 3. **Launch Assetto Corsa EVO** and enter **Eifel Free Roam**.
@@ -78,8 +94,8 @@ You can place the `EifelRP` folder **anywhere** on your PC (e.g. `C:\Games\Eifel
 
 ### Updating & Uninstalling
 
-- **Updating (keep your save):** Extract the new release ZIP directly over your existing `EifelRP` folder and overwrite when prompted. Release archives never include `data/eifel_rpg.db`, so your balance, cars, rank, license, and FM Radio favorites stay intact.
-- **Clean Uninstall:** EifelRP never modifies Assetto Corsa EVO or Windows Registry — just close the EifelRP window and delete your `EifelRP` folder. *(Optional: run `py -3 -m pip uninstall pywebview` in Command Prompt if you also want to remove the single Python package it installs.)*
+- **Updating (keep your save):** Close EifelRP and copy the new files over your existing `EifelRP` folder. Your save `data/eifel_rpg.db` is never part of this repository, so your balance, cars, rank, license, and FM Radio favorites stay intact.
+- **Clean Uninstall:** Close the EifelRP window and delete your `EifelRP` folder. If you installed the in-game apps or the cargo package, remove those too, see [docs/INSTALL.md](docs/INSTALL.md). *(Optional: run `py -3 -m pip uninstall pywebview` in Command Prompt if you also want to remove the single Python package it installs.)*
 
 ---
 
@@ -91,6 +107,7 @@ You can place the `EifelRP` folder **anywhere** on your PC (e.g. `C:\Games\Eifel
 | **`ALT+M`** *(customizable in Settings)* | Toggle **Driving Mode** (click-through) ↔ **Mouse Mode** (click, drag map, type search) |
 | **Settings → Auto-Mouse on Open** | Enabled by default for 1-key mouse use (`F10` opens clickable, `F10` again hides & restores ACE focus) |
 | **`Drag` Phone Top Bar** | Click & drag the top status bar to move the phone anywhere on screen (saves automatically; reset anytime via Settings → Screen Anchor) |
+| **`Ctrl` + `Drag`** | Move the phone from anywhere on it |
 | **`Right-Click` on Phone Map** | Set a turn-by-turn GPS waypoint anywhere on the Eifel map |
 | **`--pin-key F8`** *(optional CLI flag)* | Enable global quick-pin hotkey to drop custom POIs at your car's exact coordinates |
 
@@ -125,6 +142,16 @@ EifelRP/
 │   ├── eifel_vectors.py        # OpenFreeMap z=14 vector tile decoder & local cache
 │   ├── router.py               # Layer-aware Eifel road router (bridges/underpasses)
 │   ├── seed_pois.py            # 27 verified starter Eifel POIs
+│   ├── career.py, career_api.py            # License, wear, used cars; phone endpoints
+│   ├── money.py, company.py                # Insurance, rent, loans; your own company
+│   ├── cargo*.py, car_room.py              # Cargo space, loads, and showing them in the game
+│   ├── job_extras.py, job_filters.py       # Requirements and extra pay; filters
+│   ├── car_delivery.py, night_work.py, special_jobs.py
+│   ├── time_trials.py, rivals.py           # Timed routes and the drivers who text
+│   ├── workshop.py, ingame_*.py            # Saved cars, parts, builds; links to the in-game apps
+│   ├── real_weight.py, car_sounds.py       # Links to KS Weight and KS Car Sounds
+│   ├── car_files.py, car_model.py, car_pictures.py  # Pictures and 3D cars from your own game
+│   ├── pairing.py, phone_link.py, qr.py, shared_route.py  # Real phones
 │   ├── hotkeys.py              # Win32 hotkey watcher & audio cue helpers
 │   └── ws_server.py            # Pure-stdlib asyncio HTTP + RFC 6455 WebSocket server
 ├── frontend/
@@ -132,7 +159,11 @@ EifelRP/
 │   ├── index.html / styles.css / js/app.js    # Full desktop second-monitor map dashboard
 │   └── js/                     # Shared radar, vector map, tile layer & HUD modules
 ├── data/                       # Created at runtime: SQLite save DB & cached map vectors
-└── tools/                      # Read-only shared-memory & directory inspection utilities
+├── ingame/                     # Optional in-game apps: KS Workshop, KS Weight, KS Cargo, and two test apps
+├── docs/                       # FEATURES.md and INSTALL.md
+├── research/                   # Notes: what was found out about the game, and how it was tested
+├── tests/                      # python -m unittest discover tests
+└── tools/                      # Cargo package maker, measuring and inspection tools
 ```
 
 ---
@@ -146,7 +177,7 @@ EifelRP/
 
 ## Disclaimer
 
-EifelRP is an unofficial, fan-made open-source companion tool and is not affiliated with, endorsed by, or connected to Kunos Simulazioni, 505 Games, or Nürburgring 1927 GmbH & Co. KG. EifelRP's source code is released under the [MIT License](LICENSE); third-party map data, imagery, and radio streams remain under their respective licenses and belong to their respective owners.
+EifelRP is an unofficial, fan-made open-source companion tool and is not affiliated with, endorsed by, or connected to Kunos Simulazioni, 505 Games, or Nürburgring 1927 GmbH & Co. KG. EifelRP's source code, the original and this version, is released under the [MIT License](LICENSE); third-party map data, imagery, and radio streams remain under their respective licenses and belong to their respective owners.
 
 ## License
 

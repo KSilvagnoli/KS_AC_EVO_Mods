@@ -84,7 +84,8 @@ DEFAULT_CONFIG = {"license": True, "servicing": True, "market": True, "parts_bil
                   "cargo_space": True, "load_fuel": True, "car_pictures": True, "car_view": True,
                   "running_costs": True, "loans": True, "car_delivery": True, "night_work": True,
                   "real_weight": True, "visible_cargo": True, "cargo_key": True, "job_extras": True,
-                  "car_sounds": True, "build_names": True, "time_trials": True, "rivals": True}
+                  "car_sounds": True, "build_names": True, "time_trials": True, "rivals": True,
+                  "company": True}
 SAVE_EVERY_KM = 0.25
 
 

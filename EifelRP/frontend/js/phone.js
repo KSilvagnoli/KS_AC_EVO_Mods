@@ -16,6 +16,7 @@ import { billKind, createMoney } from "./money.js";
 import { extraSum } from "./job_extras.js";
 import { createJobFilters } from "./job_filters.js";
 import { createSpecialJobs } from "./special_jobs.js";
+import { createCompany } from "./company.js";
 import { createTimeTrials } from "./time_trials.js";
 import { createTips, tip } from "./tips.js";
 import {
@@ -1652,7 +1653,7 @@ function renderGarage() {
       stat.className = "gar-stat";
       tip(stat, "garage.record");
       const jobs = Number(car.jobs_completed || 0);
-      stat.textContent = `${fmtKm(car.km_driven)} · ${jobs} ${jobs === 1 ? "job" : "jobs"}${money.loanOn(car) ? " · On a loan" : ""}`;
+      stat.textContent = `${fmtKm(car.km_driven)} · ${jobs} ${jobs === 1 ? "job" : "jobs"}${money.loanOn(car) ? " · On a loan" : ""}${company.outWith(car) ? ` · Out with ${company.outWith(car)}` : ""}`;
 
       const btns = document.createElement("div");
       btns.className = "gar-btns";
@@ -1731,6 +1732,7 @@ const career = createCareer({
     money.renderBills(document.getElementById("bank-feed"));
     if (tab !== state.bankTab) renderEconomy();
   },
+  rerenderCompany: () => company.render(),
 });
 const money = createMoney({
   state,
@@ -1741,6 +1743,9 @@ const money = createMoney({
   rerenderGarage: () => renderGarage(),
   tools: career.tools,
 });
+
+// --- Your own company ---
+const company = createCompany({ state, formatEur, fmtKm, openScreen, tools: career.tools });
 
 // --- Filters on the three job boards ---
 const jobFilters = createJobFilters({ state, apiReq, showNotif, rerender: () => renderContracts() });
@@ -7360,6 +7365,7 @@ function connectWS() {
         if (msg.carplay) applyCarPlaySnapshot(msg.carplay);
         if (msg.career) career.update(msg.career);
         timeTrials.render();
+        company.render();
         renderNearestPoiList();
         renderEconomy();
         renderGarage();
@@ -7537,6 +7543,7 @@ function connectWS() {
       case "career_updated":
         if (msg.career) career.update(msg.career);
         timeTrials.render();
+        company.render();
         renderRides();
         renderTaxi();
         if (msg.event) {

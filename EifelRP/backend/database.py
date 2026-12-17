@@ -962,6 +962,8 @@ class EifelDatabase:
         quest_cnt = 0
         trial_amt = 0.0
         trial_cnt = 0
+        company_amt = 0.0
+        company_cnt = 0
         sale_amt = 0.0
         sale_cnt = 0
         other_in_amt = 0.0
@@ -983,7 +985,7 @@ class EifelDatabase:
         purchase_cnt = 0
         other_out_amt = 0.0
         other_out_cnt = 0
-        bills = {"insurance": [0.0, 0], "rent": [0.0, 0], "loan": [0.0, 0]}
+        bills = {"insurance": [0.0, 0], "rent": [0.0, 0], "loan": [0.0, 0], "company": [0.0, 0]}
 
         for r in tx_rows:
             kind = str(r["kind"] or "")
@@ -1005,6 +1007,9 @@ class EifelDatabase:
                 elif kind == "income" and title.startswith("Trial ·"):
                     trial_amt += amt
                     trial_cnt += 1
+                elif kind == "company":
+                    company_amt += amt
+                    company_cnt += 1
                 elif kind == "sale":
                     sale_amt += amt
                     sale_cnt += 1
@@ -1050,6 +1055,8 @@ class EifelDatabase:
             income_sources.append({"key": "quests", "label": "Special Quests", "amount": round(quest_amt, 2), "count": quest_cnt})
         if trial_cnt > 0:
             income_sources.append({"key": "trials", "label": "Time Trials", "amount": round(trial_amt, 2), "count": trial_cnt})
+        if company_cnt > 0:
+            income_sources.append({"key": "company", "label": "Your Company", "amount": round(company_amt, 2), "count": company_cnt})
         if sale_cnt > 0:
             income_sources.append({"key": "sale", "label": "Vehicle Sales", "amount": round(sale_amt, 2), "count": sale_cnt})
         if other_in_cnt > 0:
@@ -1103,13 +1110,13 @@ class EifelDatabase:
             expenses.append({"key": "exam", "label": "NurbTaxi Exam Fees", "amount": round(exam_amt, 2), "count": exam_cnt})
         if purchase_amt > 0.0:
             expenses.append({"key": "purchases", "label": "Vehicle Purchases", "amount": round(purchase_amt, 2), "count": purchase_cnt})
-        for key, label in (("insurance", "Insurance"), ("rent", "Garage Rent"), ("loan", "Loan Payments")):
+        for key, label in (("insurance", "Insurance"), ("rent", "Garage Rent"), ("loan", "Loan Payments"), ("company", "Founding Your Company")):
             if bills[key][1] > 0:
                 expenses.append({"key": key, "label": label, "amount": round(bills[key][0], 2), "count": bills[key][1]})
         if other_out_amt > 0.0:
             expenses.append({"key": "other", "label": "Other Expenses", "amount": round(other_out_amt, 2), "count": other_out_cnt})
 
-        income_total = round(courier_amt + ride_amt + taxi_amt + quest_amt + sale_amt + other_in_amt, 2)
+        income_total = round(courier_amt + ride_amt + taxi_amt + quest_amt + trial_amt + company_amt + sale_amt + other_in_amt, 2)
         expense_total = round(fine_amt + fuel_amt + repair_amt + service_amt + parts_amt + exam_amt + purchase_amt + other_out_amt + sum(b[0] for b in bills.values()), 2)
         return {
             "starting_balance": round(float(w.get("starting_balance") or 0.0), 2),
