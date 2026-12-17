@@ -22,12 +22,13 @@ from __future__ import annotations
 import asyncio
 from datetime import datetime
 import math
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Callable
 
 from backend.car_catalog import CAR_TIERS
 from backend.contracts import STOP_DWELL_SEC, STOP_MIN_RADIUS_M, _extract_damage, _round10, compute_contract_payout
 from backend.job_extras import bends_per_km
 from backend.nordschleife import LAP_MAX_RESET_DROP, _seg_point_dist, format_lap_time
+from backend.rivals import Rivals
 from backend.seed_pois import build_starter_pois
 from backend.shared_route import clean_waypoint
 from backend.telemetry import is_eifel_free_roam
@@ -37,6 +38,7 @@ if TYPE_CHECKING:
     from backend.server import EifelCompanionApp
 
 META_KEY = "time_trials"
+REPLY_AFTER_SEC = 6.0  # a beaten rival's text would cover the result otherwise
 
 # id, name, start place, finish place. The ids are in the save: never change one.
 ROUTES = (
@@ -129,9 +131,8 @@ def drive_time(points: list[Any], car: tuple[float, float, float], cameras: list
     return sum(2.0 * gap / (a + b) for gap, a, b in list(zip(gaps, speed, speed[1:]))[skip:-skip])
 
 
-def medal_times(points: list[Any], cameras: list[dict[str, Any]] = ()) -> dict[str, dict[str, int]]:
-    """Whole seconds per class and medal."""
-    ideal = {tier: drive_time(points, car, cameras) for tier, car in REFERENCE.items()}
+def medal_times(ideal: dict[str, float]) -> dict[str, dict[str, int]]:
+    """Whole seconds per class and medal, from the time of each class's reference car."""
     return {tier: {m: math.ceil(sec * factor) for m, (factor, _) in MEDALS.items()} for tier, sec in ideal.items()}
 
 
@@ -185,6 +186,7 @@ class TimeTrials:
         self.router = router
         self.routes: dict[str, dict[str, Any]] = {}
         self.run: dict[str, Any] | None = None
+        self.rival: Callable[[str, str], dict[str, Any] | None] = lambda _route, _tier: None  # set by the app
         self.last: dict[str, Any] | None = None  # the newest finished run, for the result card
         self._made_for: Any = None
         self._runs = 0
@@ -220,6 +222,7 @@ class TimeTrials:
             if road["mode"] != "road":
                 continue
             points = road["points"]
+            ideal = {tier: drive_time(points, car, cameras) for tier, car in REFERENCE.items()}
             routes[rid] = {
                 "id": rid,
                 "name": name,
@@ -230,7 +233,8 @@ class TimeTrials:
                 "gates": make_gates(points),
                 "road_m": float(road["distance_m"]),
                 "bends": bends_per_km(points),
-                "times": medal_times(points, cameras),
+                "ideal": ideal,
+                "times": medal_times(ideal),
             }
         self.routes, self._made_for = routes, key
 
@@ -412,7 +416,7 @@ class TimeTrials:
         return {
             "route": run["route"], "name": self.routes[run["route"]]["name"], "stage": run["stage"], "sec": int(run["sec"]),
             "gate": run["gate"], "gates": len(self.routes[run["route"]]["gates"]) - 1, "tier": tier,
-            "goal": self._goal(run["route"], tier), "locked": "" if current.get("allowed_for_jobs") else current.get("reason") or "",
+            "goal": self._goal(run["route"], tier), "rival": self.rival(run["route"], tier), "locked": "" if current.get("allowed_for_jobs") else current.get("reason") or "",
         }
 
     def get_snapshot(self) -> dict[str, Any]:
@@ -429,6 +433,7 @@ class TimeTrials:
                     "bends": round(r["bends"]), "times": r["times"][tier], "pay": medal_pay(r["road_m"], tier),
                     "medals": {t: m["medal"] for t, m in self.medals.get(rid, {}).items()},
                     "paid": self.medals.get(rid, {}).get(tier, {}).get("paid", 0),
+                    "rival": self.rival(rid, tier),
                     "best": sorted(self.best.get(rid, {}).values(), key=lambda b: b["sec"]),
                 }
                 for rid, r in self.routes.items()
@@ -440,21 +445,38 @@ class TimeTrialsApi:
     """Endpoints and the live hook, mixed into the app through `CareerApi`."""
 
     trials: TimeTrials
+    rivals: Rivals
     _trials_making = False
     _trial_shown: Any = None
+    _rival_reply: Any = None  # when to show it, and the text
 
     def _trials_routes(self: EifelCompanionApp) -> None:
         self.server.add_route("POST", "/api/trials/start", self._api_trial_start)
         self.server.add_route("POST", "/api/trials/stop", self._api_trial_stop)
 
     async def _trials_tick(self: EifelCompanionApp, frame: dict[str, Any], now: float) -> None:
-        event = self.trials.update(frame, now, bool(self.contracts.active or self.messages.active_quest))
+        busy = bool(self.contracts.active or self.messages.active_quest)
+        event = self.trials.update(frame, now, busy)
         live = self.trials.live()
+        text = None
+        if event and "paid" in event:
+            reply = self.rivals.finished(self.trials.last, frame)
+            if reply:
+                self._rival_reply = (now + REPLY_AFTER_SEC, reply)
+                event["paid"] += reply["paid"]
+        elif self._rival_reply and now >= self._rival_reply[0]:
+            text, self._rival_reply = self._rival_reply[1], None
+        else:
+            lap = self.lap_tracker.latest_live
+            text = self.rivals.update(frame, now, bool(busy or live or lap.get("armed") or lap.get("exam_session_active")))
         if event:
             await self._career_announce(event, money=bool(event.get("paid")))
         elif live != self._trial_shown:
             await self.server.broadcast_json({"type": "trial_live", "live": live})
         self._trial_shown = live
+        if text:
+            await self._sync_and_broadcast_messages(extra_events=[text])
+            await self._career_broadcast()
         if self.trials.wants_routes(self._cached_pois) and not self._trials_making:
             self._trials_making = True
             asyncio.create_task(self._trials_make())

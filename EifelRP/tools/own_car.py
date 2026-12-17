@@ -106,6 +106,21 @@ def check(files: dict[str, bytes], came_from: dict[str, bytes], folder: str, own
             f"{own}: {len(came_from)} small files copied from {folder}, {sum(map(len, came_from.values())):,} bytes, only their names changed"]
 
 
+def generated(archive: Path, folder: str, own: str, rain: bool) -> dict[str, bytes]:
+    """The pictures for the menu and, with `rain`, the maps for drops on the windshield (50 MB). The game looks for
+    them by the car's folder and a texture can't point at another one, so they have to be copied."""
+    start = f"content\\cars\\{folder}\\generated\\"
+    kinds = (start + "thumbnails\\", start + "windshield\\")[: 2 if rain else 1]
+    out = {}
+    with open(archive, "rb") as f:
+        for path, flags, size, offset in entries(archive):
+            if path.startswith(kinds) and not flags & 1:
+                f.seek(offset)
+                data = f.read(size)
+                out[path.replace(folder, own)] = unmask(data) if flags & 0x100 else data
+    return out
+
+
 def paths_in(data: bytes):
     """Every text in the message that is a path of the game."""
     from make_cargo import fields

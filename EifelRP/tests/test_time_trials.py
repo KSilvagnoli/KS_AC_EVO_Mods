@@ -14,7 +14,7 @@ from backend.database import EifelDatabase
 from backend.garage import GarageEngine
 from backend.seed_pois import build_starter_pois
 from backend.shared_route import clean_waypoint
-from backend.time_trials import GATE_HALF_WIDTH_M, MEDALS, REFERENCE, ROUTES, TimeTrials, crossed, drive_time, medal_for, medal_pay, medal_times
+from backend.time_trials import GATE_HALF_WIDTH_M, MEDALS, REFERENCE, ROUTES, TimeTrials, crossed, drive_time, medal_for, medal_pay
 from tools.time_trials import drive, frame
 
 MX5, GR86 = "Mazda MX-5 NA", "Toyota GR86"

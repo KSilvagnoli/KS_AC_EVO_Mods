@@ -244,6 +244,8 @@ def resolve_named_stop(name: str, pois: list[dict[str, Any]]) -> dict[str, Any] 
 class MessagesEngine:
     """Manages NPC contacts, milestone texts, and one-off special quests."""
 
+    rivals: Any = None  # set by the app
+
     def __init__(self, db: Any) -> None:
         self.db = db
         self.active_quest: dict[str, Any] | None = self.db.get_active_quest()
@@ -791,6 +793,8 @@ class MessagesEngine:
 
     def mark_read(self, contact_id: str | None = None) -> dict[str, Any]:
         self.db.mark_messages_read(contact_id=contact_id)
+        if self.rivals is not None:
+            self.rivals.mark_read(contact_id)
         return self.db.get_unread_message_counts()
 
     def reset_all(self, *, game_clock: str = "", current_car_tier: str = "starter") -> None:
@@ -889,7 +893,7 @@ class MessagesEngine:
                 "completed_quests": sum(1 for q in c_quests if q["completed"]),
             })
 
-        return {
+        snap = {
             "contacts": contacts_out,
             "threads": threads,
             "quests": quests_out,
@@ -898,3 +902,4 @@ class MessagesEngine:
             "quests_completed": quests_completed,
             "quests_total": len(QUEST_DEFS),
         }
+        return self.rivals.add_to(snap) if self.rivals is not None else snap

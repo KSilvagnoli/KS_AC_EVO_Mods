@@ -37,6 +37,8 @@ export function createTimeTrials({ state, apiReq, showNotif, formatEur, fmtKm, u
     return btn;
   }
 
+  const rivalLine = (rival) => (rival ? [tip(make("div", "tt-rival", `${rival.name}: ${formatLapTime(rival.sec)} to beat`), "trial.rival")] : []);
+
   function runCard(run) {
     const card = make("div", "job-active tt-run");
     const top = make("div", "ja-top");
@@ -54,7 +56,7 @@ export function createTimeTrials({ state, apiReq, showNotif, formatEur, fmtKm, u
       tip(button("➤ Open Map", "bact-btn job-go", () => { showRoute(); openScreen("maps"); }), "job.map"),
       tip(button("Stop", "bact-btn", () => send("/api/trials/stop", {})), "trial.stop")
     );
-    card.append(top, make("div", "ja-cargo", run.name), tip(make("div", "tt-goal", run.goal), "trial.goal"), make("p", "ja-hint", hint), actions);
+    card.append(top, make("div", "ja-cargo", run.name), tip(make("div", "tt-goal", run.goal), "trial.goal"), ...rivalLine(run.rival), make("p", "ja-hint", hint), actions);
     return card;
   }
 
@@ -86,7 +88,7 @@ export function createTimeTrials({ state, apiReq, showNotif, formatEur, fmtKm, u
       tip(make("span", "", best ? `${formatLapTime(best.sec)} · ${best.car}` : "No time yet"), "trial.best"),
       tip(button("Drive it", "gar-act-btn buy", () => send("/api/trials/start", { route: r.id })), "trial.start")
     );
-    card.append(top, make("div", "tt-way", `${r.from} → ${r.to}`), row, foot);
+    card.append(top, make("div", "tt-way", `${r.from} → ${r.to}`), row, ...rivalLine(r.rival), foot);
     return card;
   }
 

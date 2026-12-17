@@ -156,6 +156,7 @@ class EifelCompanionApp(CareerApi, PhoneLinkApi):
         self._last_best_lap_sec: float | None = init_lic.get("best_lap_sec")
         init_cur = self.garage.get_current(self.latest_telemetry)
         self.messages = MessagesEngine(self.db)
+        self.messages.rivals = self.rivals
         self.messages.sync_milestones(
             game_clock=str((self.latest_telemetry.get("clock") or {}).get("formatted") or ""),
             current_car_tier=str(init_cur.get("tier") or "starter"),
@@ -469,6 +470,7 @@ class EifelCompanionApp(CareerApi, PhoneLinkApi):
         self.cargo.reset_all()
         self.special.reset_all()
         self.trials.reset_all()
+        self.rivals.reset_all()
         self.workshop.reset_bills()
         self.money.reset_all()
         cur_tier = str(self.garage.get_current(self.latest_telemetry).get("tier") or "starter")

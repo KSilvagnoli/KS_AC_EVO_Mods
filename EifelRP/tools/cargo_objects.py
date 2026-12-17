@@ -196,7 +196,7 @@ def brackets():
 
 def splitter():
     """Half a front splitter with its brackets strapped on top."""
-    blade = [(-0.49, 0.0), (0.49, 0.0), (0.49, 0.30), (0.36, 0.44), (0.12, 0.50), (-0.12, 0.50), (-0.36, 0.44), (-0.49, 0.30)]
+    blade = [(-0.49, 0.0), (0.49, 0.0), (0.49, 0.28), (0.36, 0.41), (0.12, 0.466), (-0.12, 0.466), (-0.36, 0.41), (-0.49, 0.28)]
     out = plate("cardboard", blade, 0.012) + plate("black", [(x * 0.98, z * 0.98 + 0.004) for x, z in blade], 0.030, 0.012)
     out += carton(0.40, 0.085, 0.26, -0.18, 0.042, 0.08)
     for x in (0.14, 0.24, 0.34):
@@ -441,18 +441,19 @@ def octane_can():
 
 
 def octane_drum(color):
-    out = can(color, 0.116, 0.48, sides=16) + ring("black", 0.112, 0.012, 0, 0.476, 0, sides=16)
-    for y in (0.15, 0.31):
-        out += ring(color, 0.124, 0.020, 0, y, 0, sides=16)
-    return out + can("white", 0.020, 0.014, 0.055, 0.48, 0, sides=8) + box("yellow", 0.09, 0.08, 0.010, 0, 0.19, 0.110)
+    """Low enough to stand in a small trunk."""
+    out = can(color, 0.124, 0.413, sides=16) + ring("black", 0.120, 0.012, 0, 0.409, 0, sides=16)
+    for y in (0.13, 0.27):
+        out += ring(color, 0.130, 0.020, 0, y, 0, sides=16)
+    return out + can("white", 0.020, 0.012, 0.055, 0.413, 0, sides=8) + box("yellow", 0.09, 0.08, 0.010, 0, 0.165, 0.117)
 
 
 def octane():
-    return many([put(octane_drum("blue"), 0, 0, 0.125), put(octane_drum("red"), 0, 0, 0.375)])
+    return many([put(octane_drum("blue"), 0, 0, 0.130), put(octane_drum("red"), 0, 0, 0.390)])
 
 
 def octane_four():
-    spots = (("blue", -0.126, 0.125), ("red", 0.126, 0.125), ("red", -0.126, 0.377), ("green", 0.126, 0.377))
+    spots = (("blue", -0.130, 0.130), ("red", 0.130, 0.130), ("red", -0.130, 0.390), ("green", 0.130, 0.390))
     return many(put(octane_drum(color), x, 0, z) for color, x, z in spots)
 
 
@@ -852,16 +853,17 @@ def gearbox():
 
 
 def dinner_box():
-    out = box("red", 0.36, 0.27, 0.41) + box("black", 0.364, 0.020, 0.414, 0, 0.27, -0.002)
-    out += box("black", 0.03, 0.12, 0.004, -0.07, 0.10, 0.41) + box("black", 0.03, 0.12, 0.004, 0.07, 0.10, 0.41)
-    return out + box("black", 0.109, 0.02, 0.016, 0, 0.12, 0.41) + box("white", 0.10, 0.05, 0.002, 0, 0.165, 0.41)
+    out = box("red", 0.326, 0.263, 0.370) + box("black", 0.330, 0.020, 0.374, 0, 0.263, -0.002)
+    out += box("black", 0.03, 0.12, 0.004, -0.07, 0.10, 0.370) + box("black", 0.03, 0.12, 0.004, 0.07, 0.10, 0.370)
+    return out + box("black", 0.109, 0.02, 0.016, 0, 0.12, 0.370) + box("white", 0.10, 0.05, 0.002, 0, 0.165, 0.370)
 
 
 def soup_pot():
-    out = can("steel", 0.180, 0.28, 0, 0, 0.185, sides=18) + can("steel", 0.186, 0.014, 0, 0.28, 0.185, sides=18) + can("black", 0.022, 0.030, 0, 0.294, 0.185, sides=8)
-    for sx in (-1, 1):
-        out += box("black", 0.020, 0.020, 0.090, sx * 0.187, 0.20, 0.14)
-    return out + box("white", 0.07, 0.06, 0.010, 0, 0.10, 0.358)
+    """Its handles point to the front and the back."""
+    out = can("steel", 0.163, 0.268, 0, 0, 0.190, sides=18) + can("steel", 0.168, 0.014, 0, 0.268, 0.190, sides=18) + can("black", 0.022, 0.024, 0, 0.282, 0.190, sides=8)
+    for z in (0.0, 0.362):
+        out += box("black", 0.090, 0.020, 0.020, 0, 0.20, z)
+    return out + box("white", 0.010, 0.06, 0.07, 0.157, 0.10, 0.155)
 
 
 def dinner_one():
@@ -869,12 +871,12 @@ def dinner_one():
 
 
 def dinner_three():
-    return many([dinner_box(), put(dinner_box(), 0, 0.291, 0), put(soup_pot(), 0, 0.582, 0.02)])
+    return many([dinner_box(), put(dinner_box(), 0, 0.285, 0), put(soup_pot(), 0, 0.570, 0)])
 
 
 def dinner():
-    boxes = [put(dinner_box(), x, y, 0) for x in (-0.20, 0.20) for y in (0.0, 0.291)]
-    return many(boxes + [put(soup_pot(), x, 0.582, 0.02) for x in (-0.20, 0.20)])
+    boxes = [put(dinner_box(), x, y, 0) for x in (-0.18, 0.18) for y in (0.0, 0.285)]
+    return many(boxes + [put(soup_pot(), x, 0.570, 0) for x in (-0.18, 0.18)])
 
 
 def folded_chair(color):
@@ -1083,20 +1085,21 @@ def manual_bundle():
 
 
 def manual_box():
-    out, z = tray("cardboard", 0.34, 0.17, 0.30), 0.016
-    for i, (color, d) in enumerate((("blue", 0.040), ("red", 0.030), ("white", 0.024), ("green", 0.045), ("navy", 0.035), ("yellow", 0.026), ("red", 0.040), ("grey", 0.022))):
-        h = 0.205 + 0.012 * (i % 3)
-        out += box(color, 0.30, h, d, 0, 0.009, z) + box("paper", 0.28, 0.002, d - 0.008, 0, 0.009 + h, z + 0.004)
+    out, z = tray("cardboard", 0.30, 0.15, 0.38), 0.016
+    books = (("blue", 0.046), ("red", 0.036), ("white", 0.030), ("green", 0.050), ("navy", 0.042), ("yellow", 0.032), ("red", 0.046), ("grey", 0.028), ("blue", 0.036))
+    for i, (color, d) in enumerate(books):
+        h = 0.176 + 0.011 * (i % 3)
+        out += box(color, 0.26, h, d, 0, 0.009, z) + box("paper", 0.24, 0.002, d - 0.008, 0, 0.009 + h, z + 0.004)
         z += d + 0.001
     return out
 
 
 def manual_boxes():
-    return many(put(manual_box(), 0, i * 0.242, 0) for i in range(2))
+    return many(put(manual_box(), 0, i * 0.210, 0) for i in range(2))
 
 
 def manuals():
-    return many(put(manual_box(), x, i * 0.242, 0) for x in (-0.172, 0.172) for i in range(3))
+    return many(put(manual_box(), x, i * 0.210, 0) for x in (-0.152, 0.152) for i in range(3))
 
 
 def toolbox():

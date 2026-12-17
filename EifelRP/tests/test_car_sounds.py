@@ -25,7 +25,7 @@ from backend.garage import GarageEngine
 from test_special_jobs import GR86, MX5, Rig
 
 TESTS = Path(__file__).resolve().parent
-MOD_FILES = ("cargo.py", "soundset.py", "mixer.py", "sets/cargo.zip")
+MOD_FILES = ("board_note.py", "cargo.py", "soundset.py", "mixer.py", "sets/cargo.zip")
 
 
 class NoteRig(Rig):
@@ -367,15 +367,18 @@ class Safety(unittest.TestCase):
 
 
 READ_NOTE = """
-import sys, time
+import json, sys, time
 sys.path.insert(0, ".")
-import cargo
+import board_note, cargo
 class Mixer:
     def play(self, *a, **k): return type("V", (), {"playing": False, "stop": lambda *a: None})()
 things = cargo.Cargo(Mixer())
 things.volume = 0.6
+note = board_note.BoardNote(lambda line: None)
 for line in sys.stdin:
-    things.look(time.monotonic())
+    note.look(line.strip())
+    things.look(time.monotonic(), note.items)
+    print("heard", json.dumps([note.passenger and note.passenger["voice"], note.sounds]))
     print("ready", flush=True)
 """
 
@@ -393,10 +396,15 @@ class RealMod(NoteRig):
         self.addCleanup(mod.wait)
         self.addCleanup(mod.stdin.close)
 
-        def says():
-            mod.stdin.write("look\n")
+        heard = []
+
+        def says(car=MX5):
+            """What the mod logs about cargo while this car is driven. The passenger's voice and the car's numbers go in `heard`."""
+            mod.stdin.write(f"{car}\n")
             mod.stdin.flush()
-            return list(iter(lambda: mod.stdout.readline().strip(), "ready"))
+            lines = list(iter(lambda: mod.stdout.readline().strip(), "ready"))
+            heard[:] = json.loads(next(line for line in lines if line.startswith("heard")).removeprefix("heard"))
+            return [line for line in lines if not line.startswith("heard")]
 
         self.load("Artisan Bakery Delivery")
         self.assertEqual(says(), [])
@@ -412,6 +420,19 @@ class RealMod(NoteRig):
         self.load("Hannah M. · Comfort", kind="passenger", style="chill", name="Hannah M.")
         self.pick_up()
         self.assertEqual(says(), ["cargo in: rider_bag (soft_bag), trunk"])
+        self.assertEqual(heard[0], "woman_1")
+        self.zones = [40.0, 0.0, 0.0, 0.0]
+        self.wait(1, 50.0)
+        says()
+        self.assertEqual(heard[1], self.note()["car"]["sounds"])
+        self.assertGreater(heard[1]["rattle"], 0.4)
+        # The mod only listens when the name is the one the game gives, so the cargo car needs its own
+        self.extra = {"driver": {"car_model": MX5, "car_name": f"{MX5} (EifelRP Cargo)"}}
+        self.wait(6, 50.0)
+        says(f"{MX5} (EifelRP Cargo)")
+        self.assertGreater(heard[1]["rattle"], 0.4)
+        says(MX5)
+        self.assertEqual(set(heard[1].values()), {0.0})
 
     def test_the_mod_has_a_sound_for_every_load_and_place(self):
         with zipfile.ZipFile(FOLDER / "sets/cargo.zip") as pack:

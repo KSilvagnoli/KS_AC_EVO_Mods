@@ -10,6 +10,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 Versions 0.3.0 and up are Kevin's extended version. They start from the original EifelRP 0.2.0 by stralec. All of them were built on one day, so the dates are the same; the order is what counts. "Not tried in the game yet" is the state when 0.15 was made.
 
+## [0.14.0] - 2026-12-16
+
+### Added
+- Rivals: four drivers text you in Messages when they beat your time in a time trial, at most once every four hours. Beat them back for an answer and a little money. Needs Time Trials and has its own switch. Not tried in the game yet.
+- Cargo package: one part now holds every load in every place of the MX-5 NA, the trunk and split loads included. Made with `tools/make_cargo_all.py`. Not tried in the game yet.
+
 ## [0.13.0] - 2026-12-16
 
 ### Added

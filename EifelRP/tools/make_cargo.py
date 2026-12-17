@@ -364,9 +364,13 @@ def dot(a, b):
 
 def mesh(groups: list, car: Car) -> bytes:
     """One level of detail, flat shaded, one batch per color. Same fields as a Kunos part mesh.
-    `groups`: (bone name, solids). Each group follows its own bone, which rests at the car's origin; "" is no bone."""
-    position, normal, tangent, texture, indices, batches, owner = [], [], [], [], [], [], []
-    bones = [BONE_ROOT] + list(dict.fromkeys(bone for bone, _ in groups)) if groups[0][0] else []
+    `groups`: (bone name, solids). Each group follows its own bone, which rests at the car's origin; "" is no bone.
+    A tuple of up to four names: it follows them all, each for an equal share."""
+    position, normal, tangent, texture, indices, batches, owner, weights = [], [], [], [], [], [], [], []
+    groups = [((bone,) if isinstance(bone, str) else bone, solids) for bone, solids in groups]
+    bones = [BONE_ROOT] + list(dict.fromkeys(bone for names, _ in groups for bone in names)) if groups[0][0][0] else []
+    follow = {names: [*(float(bones.index(bone)) for bone in names), *[0.0] * (4 - len(names))] for names, _ in groups} if bones else {}
+    share = {names: [*[1 / len(names)] * len(names), *[0.0] * (4 - len(names))] for names in follow}
     for color in sorted({solid.color for _, solids in groups for solid in solids if solid.faces}):
         first = len(indices)
         for bone, face in ((b, f) for b, solids in groups for solid in solids if solid.color == color for f in solid.faces):
@@ -380,7 +384,9 @@ def mesh(groups: list, car: Car) -> bytes:
             start = len(position) // 3
             for corner in face:
                 off = sub(corner, face[0])
-                owner += (float(bones.index(bone)), 0.0, 0.0, 0.0) if bones else ()
+                if bones:
+                    owner += follow[bone]
+                    weights += share[bone]
                 position += corner
                 normal += n
                 # Kunos: cross(normal, tangent) * w points the way v grows, and v runs down
@@ -398,7 +404,7 @@ def mesh(groups: list, car: Car) -> bytes:
     lod = (number(1, 1)  # casts shadows
            + b"".join(batches)
            + floats(5, position) + floats(6, normal) + floats(7, texture) + floats(8, tangent)
-           + (floats(9, (1.0, 0.0, 0.0, 0.0) * count) + floats(10, owner) if bones else b"")  # weight, then bone number
+           + (floats(9, weights) + floats(10, owner) if bones else b"")  # weight, then bone number
            + blob(11, b"".join(varint(i) for i in indices))
            + b"".join(blob(12, blob(1, name) + (blob(2, BONE_ROOT) if i else b"") + blob(3, rest)) for i, name in enumerate(bones))
            + floats(13, [0.0] * (count * 4)) + floats(14, empty) + floats(15, empty) + floats(16, empty)
@@ -669,9 +675,12 @@ def check_mesh(data: bytes, got: dict[str, bytes]) -> tuple[int, int]:
     names = [only(v, 1).decode() for f, _, v, *_ in fields(lod) if f == 12]
     if names:
         assert names[0] == BONE_ROOT and all(name.startswith(BONE) for name in names[1:]), "the mesh has other bones than ours"
-        assert only(lod, 9) == struct.pack("<4f", 1, 0, 0, 0) * count, "corners are not tied to one bone"
-        follows = struct.unpack(f"<{count * 4}f", only(lod, 10))
-        assert set(follows[::4]) == set(range(1, len(names))) and not any(follows[i] for i in range(len(follows)) if i % 4), "corners follow the wrong bone"
+        rows = set(zip(struct.iter_unpack("<4f", only(lod, 9)), struct.iter_unpack("<4f", only(lod, 10)), strict=True))
+        for weight, follow in rows:
+            used = sum(1 for w in weight if w)
+            assert weight == (1 / used,) * used + (0.0,) * (4 - used), "a corner isn't shared equally by its bones"
+            assert len(set(follow[:used])) == used and not any(follow[used:]), "corners follow the wrong bone"
+        assert {bone for weight, follow in rows for w, bone in zip(weight, follow) if w} == set(range(1, len(names))), "a bone moves nothing"
     indices, at = [], 0
     packed = only(lod, 11)
     while at < len(packed):

@@ -1,6 +1,6 @@
 """
-Does every cargo object planned for the seat fit on the car's seat? Checked against the car's own meshes, with
-pictures to look at. Needs numpy and Pillow. Reads the game's archive and changes nothing.
+Does every load fit in every place of backend/cargo_layout.py? Checked against the car's own meshes, the trunk
+with its lid closed, with pictures to look at. Needs numpy and Pillow. Reads the game's archive and changes nothing.
 
     python tools/cargo_fit.py "<game>/content.kspkg" <output folder>
 
@@ -18,8 +18,10 @@ from PIL import Image, ImageDraw, ImageFont
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import cargo_objects as objects  # noqa: E402
+import cargo_places as places  # noqa: E402
 import cargo_shapes as shapes  # noqa: E402
 import make_cargo as maker  # noqa: E402
+from backend import cargo_layout  # noqa: E402
 from backend.cargo import BIG_CARGO, CARGO_SPECS, UNMARKED_TITLES  # noqa: E402
 from backend.contracts import CARGO_BY_DEST_CATEGORY  # noqa: E402
 from backend.cargo_items import LOADS, SIZES  # noqa: E402
@@ -139,6 +141,12 @@ class Picture:
             fans = [(f[0], f[i], f[i + 1]) for s in solids if s.color == color for f in s.faces for i in range(1, len(f) - 1)]
             self.draw(fans, shapes.COLORS[color][:3])
 
+    def copy_with(self, solids):
+        copy = Picture.__new__(Picture)
+        copy.__dict__ = {**self.__dict__, "pixels": self.pixels.copy(), "deep": self.deep.copy()}
+        copy.solids(solids)
+        return copy.image()
+
     def image(self):
         return Image.fromarray(self.pixels.astype(np.uint8))
 
@@ -152,7 +160,7 @@ def font(size):
 
 def sheet(tiles, columns, title):
     """`tiles`: (picture, line of text, more lines...)."""
-    w, h = tiles[0][0].size
+    w, h = (max(tile[0].size[i] for tile in tiles) for i in (0, 1))
     rows, text = -(-len(tiles) // columns), 18 * len(tiles[0][1:]) + 8
     out = Image.new("RGB", (columns * w, rows * (h + text) + 44), (255, 255, 255))
     pen = ImageDraw.Draw(out)
@@ -206,6 +214,38 @@ def size_sheet(tile=200, columns=3):
     return out
 
 
+def near_points(car, found, zone):
+    """(points of the seat padding, points of everything else) around one place."""
+    if zone == "seat":
+        low, high = np.array((-0.90, 0.13, -0.95)), np.array((0.10, 1.45, 0.45))
+    else:
+        low, high = np.array((-0.75, 0.20, -2.00)), np.array((0.75, 1.20, -0.90))
+    x, soft, hard = car.places["seat"].at[0], [], []
+    for batches in found.values():
+        for material, triangles in batches:
+            points = surface(triangles, low, high)
+            padding = any(word in material for word in car.soft) & (np.abs(points[:, 0] - x) < car.soft_width / 2) & (zone == "seat")
+            soft.append(points[padding])
+            hard.append(points[~padding])
+    return np.concatenate(soft), np.concatenate(hard)
+
+
+def view(car_id, drawn, name):
+    """The car cut open around a place, from the passenger's side or from above."""
+    place, side = name.split("_")
+    centre, wide, scale = {"seat": ((-0.36, 0.72, -0.15), 280, 200), "trunk": ((0.0, 0.62, -1.50), 280, 210), "all": ((-0.1, 0.70, -0.85), 480, 190)}[place]
+    if side == "side":
+        picture = Picture(wide, 280, (0, 0, 1), (0, 1, 0), centre, scale)
+        edge = {"seat": (-0.38, -0.08), "trunk": (-0.02, 0.60), "all": (-0.02, 0.60)}[place]
+        shown = [t[(t[:, :, 0].min(1) > edge[0]) & (t[:, :, 0].max(1) < edge[1] + 0.3)] for _, t in drawn]
+    else:
+        picture = Picture(280 if place != "all" else 300, 280 if place != "all" else 480, (-1, 0, 0), (0, 0, 1), centre, scale)
+        shown = [t[t[:, :, 1].max(1) < (0.74 if place != "seat" else 1.1)] for _, t in drawn]
+    for triangles in shown:
+        picture.draw(triangles[np.abs(triangles.mean(1) - centre).max(1) < 1.4], (0.30, 0.31, 0.33), 0.35)
+    return picture
+
+
 def main() -> int:
     if len(sys.argv) != 3:
         print(__doc__)
@@ -219,49 +259,35 @@ def main() -> int:
 
     bad = 0
     for car_id, car in maker.CARS.items():
-        found = maker.read_from_game(archive, set(car.meshes))
-        soft, hard, drawn = [], [], []
-        x, y, z = car.places["seat"].at
-        low, high = np.array((x - 0.33, y - 0.15, z - 0.45)), np.array((x + 0.36, y + 1.05, z + 0.75))
-        for path, data in found.items():
-            for material, triangles in read_mesh(data):
-                points = surface(triangles, low, high)
-                padding = any(word in material for word in car.soft)
-                on_seat = np.abs(points[:, 0] - x) < car.soft_width / 2
-                soft.append(points[on_seat] if padding else points[:0])
-                hard.append(points[~on_seat] if padding else points)
-                if path in car.meshes[:2]:
-                    drawn.append((material, triangles))
-        soft, hard = np.concatenate(soft), np.concatenate(hard)
-        side, top, pairs = [], [], []
-        for key, name, _, place in maker.items(car):
-            if place != "seat":
-                continue
-            solids = maker.placed(objects.shape(key), car.places["seat"])
-            pressed, hit = depth(soft, solids), depth(hard, solids)
-            ok = pressed <= SEAT_SINK and hit <= HARD_LIMIT
-            bad += not ok
-            print(f"{car_id}  {key:17s} seat {pressed * 100:4.1f} cm  rest {hit * 100:4.1f} cm  "
-                  + " ".join(f"{a:.2f}..{b:.2f}" for a, b in shapes.bounds(solids)) + ("" if ok else "   <-- DOES NOT FIT"))
-            pairs.append((name, solids))
-        cut = [(m, t[(t[:, :, 0].max(1) < x + 0.28) & (t[:, :, 0].min(1) > x - 0.02)]) for m, t in drawn]  # from the middle of the seat to the tunnel
-        base_side = Picture(300, 300, (0, 0, 1), (0, 1, 0), (x, y + 0.36, z + 0.17), 235)  # from the passenger's door
-        base_top = Picture(300, 300, (-1, 0, 0), (0, 0, 1), (x, y + 0.36, z + 0.17), 235)  # from above, front of the car up
-        for material, triangles in cut:
-            if "WIND" not in material and "GLASS" not in material:
-                base_side.draw(triangles, (0.30, 0.31, 0.33), 0.35)
-        for material, triangles in drawn:
-            near = np.abs(triangles.mean(1) - (x, y + 0.36, z + 0.17)).max(1) < 0.75
-            if "WIND" not in material and "GLASS" not in material:
-                base_top.draw(triangles[near], (0.30, 0.31, 0.33), 0.35)
-        for name, solids in pairs:
-            for base, tiles in ((base_side, side), (base_top, top)):
-                picture = Picture.__new__(Picture)
-                picture.__dict__ = {**base.__dict__, "pixels": base.pixels.copy(), "deep": base.deep.copy()}
-                picture.solids(solids)
-                tiles.append((picture.image(), name))
-        sheet(side, 8, f"{car_id}: from the passenger's side, seat cut down the middle, front of the car to the right").save(out / f"{car_id}_side.png")
-        sheet(top, 8, f"{car_id}: from above, front of the car up").save(out / f"{car_id}_top.png")
+        found = {path: read_mesh(data) for path, data in maker.read_from_game(archive, set(car.meshes)).items()}
+        points = {zone: near_points(car, found, zone) for zone in places.SPACES[car_id]}
+        names = {item.key: item.name for item in maker.VARIANTS.values()}
+        tiles = {"seat": [], "trunk": [], "split": []}
+        done, drawn = {}, [(m, tri) for path in car.meshes[:2] for m, tri in found[path] if "WIND" not in m and "GLASS" not in m]
+        views = {name: view(car_id, drawn, name) for name in ("seat_side", "seat_top", "trunk_side", "trunk_top", "all_side", "all_top")}
+        for at, (key, spread) in sorted(cargo_layout.layout(car_id).items(), key=lambda row: row[1]):
+            first, solids = 0, []
+            for zone, count in spread:
+                way = (key, zone, first, count)
+                first += count
+                if way not in done:
+                    pieces = places.arrange(car_id, *way)
+                    done[way] = [s for piece in pieces for s in piece]
+                    box = np.array(shapes.bounds(done[way]))
+                    pressed, hit = (depth(p[((p > box[:, 0]) & (p < box[:, 1])).all(1)], done[way]) for p in points[zone])
+                    ok = pressed <= SEAT_SINK and hit <= HARD_LIMIT
+                    bad += not ok
+                    print(f"{car_id}  {key:18s} {zone:5s} {count} of {len(objects.shape(key).pieces)}  padding {pressed * 100:4.1f} cm  rest {hit * 100:4.1f} cm  "
+                          + " ".join(f"{a:.2f}..{b:.2f}" for a, b in box) + ("" if ok else "   <-- DOES NOT FIT"))
+                solids += done[way]
+            kind, name = (spread[0][0],) * 2 if len(spread) == 1 else ("split", "all")
+            line = " + ".join(f"{count} {zone}" for zone, count in spread)
+            for side in ("side", "top"):
+                tiles[kind].append((views[f"{name}_{side}"].copy_with(solids), names[key], line))
+        print(f"{car_id}: {len(done)} placements checked, {bad} do not fit")
+        for kind, columns in (("seat", 8), ("trunk", 8), ("split", 4)):
+            if tiles[kind]:
+                sheet(tiles[kind], columns, f"{car_id}, {kind}: each load from the side (front of the car to the right) and from above (front up)").save(out / f"{car_id}_{kind}.png")
     print("pictures in", out)
     return 1 if bad else 0
 

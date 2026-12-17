@@ -35,4 +35,5 @@
   border-left: 3px solid var(--tt, var(--muted));
   font-size: calc(11.4px * var(--text-scale, 1));
 }
+.tt-rival { font-size: calc(10.6px * var(--text-scale, 1)); color: #f0abfc; }
 .tt-run .ja-pay { font-family: var(--mono); }

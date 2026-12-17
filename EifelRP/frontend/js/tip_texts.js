@@ -67,6 +67,7 @@ export const TIPS = {
   "trial.clock": "Your time so far. It stands still while the game is paused.",
   "trial.goal": "The next medal you can win here and its time.",
   "trial.stop": "Ends this run without a time. It costs nothing.",
+  "trial.rival": "This driver beat your time. Be faster and they text you back.",
   "trial.last": "Your newest finished run.",
 
   // --- Maps ---
@@ -506,6 +507,7 @@ export const TIPS = {
   "setting.visible_cargo": "Shows the load of your job in your car in the game, at the press of LOAD CARGO. Single player only.",
   "setting.cargo_key": "EifelRP presses the keys that pick the right load, only at a stop. OFF: the phone says what to press.",
   "setting.time_trials": "Adds timed routes between places on the map. Each medal pays once per route and class.",
+  "setting.rivals": "Other drivers text you now and then when they beat your time in a time trial.",
   "setting.build_names": "Shows your build's name behind each car in the game's garage, so you can tell copies apart.",
   "setting.car_pictures": "Shows pictures of the cars, taken from your own game.",
   "setting.car_view": "Shows a car in the shop that you can turn around and try parts on.",

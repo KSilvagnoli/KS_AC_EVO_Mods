@@ -19,6 +19,7 @@ from backend.job_filters import JobFilters
 from backend.hotkeys import play_cash_sound, play_payout_sound, play_prompt_sound, play_radar_warn_sound
 from backend.money import MoneyEngine
 from backend.real_weight import RealWeight
+from backend.rivals import Rivals
 from backend.special_jobs import SpecialJobs, SpecialJobsApi
 from backend.time_trials import TimeTrials, TimeTrialsApi
 from backend.visible_cargo import VisibleCargo
@@ -62,6 +63,8 @@ class CareerApi(SpecialJobsApi, TimeTrialsApi):
         self.special = SpecialJobs(self.garage, self.career, self.economy, self.cargo)
         self.filters = JobFilters(self.db, self.cargo, self.extras, self.special)
         self.trials = TimeTrials(self.db, self.garage, self.career.config, self.router)
+        self.rivals = Rivals(self.db, self.garage, self.career.config, self.trials)
+        self.trials.rival = self.rivals.to_beat
         self._last_career_market_min = -1
 
     def _career_routes(self: EifelCompanionApp) -> None:

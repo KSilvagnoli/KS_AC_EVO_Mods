@@ -28,7 +28,7 @@ Working folder: `EifelRP_MyChanges`. The live `EifelRP` folder only changes when
 | 13 | **Car delivery.** Drive a customer's car. Damage comes out of the pay. | Built, try it |
 | 14 | **Night work.** Late jobs pay more. Some are unmarked packages with a strict time limit. | Built, try it |
 | 15 | **Street time trials** with bronze, silver and gold times. | Built, **not driven in the game yet**. 12 routes in a Trials app on the phone. Medal times are computed, and only driving can tell whether they are fair. How it works: below |
-| 16 | **Rivals who text** when they beat your time. Needs 15. | Planned |
+| 16 | **Rivals who text** when they beat your time. Needs 15. | Built, try it |
 | 17 | **Running costs.** One bill per 25 miles driven: insurance that rises with tickets and crashes and pays most of a big repair, and rent from the third car on. | Built, try it |
 | 18 | **Car loans.** Finance a dealer car: 30% or more down, 8, 16 or 24 instalments, early payoff. | Built, try it |
 | 19 | **Your own company.** Hire drivers who earn while you drive. | Planned |
@@ -59,6 +59,15 @@ Working folder: `EifelRP_MyChanges`. The live `EifelRP` folder only changes when
 - **For rivals (16).** `time_trials` in the `meta` table holds under `best` the fastest time per route and car, with class, medal and date.
 - **Checked outside the game.** 180 simulated runs (12 routes, 5 classes, 3 medals) gave the right medal, time and pay; the best paid minute is 90% of courier work. On the two routes between Barweiler and Meuspath, Kevin's own recorded driving crosses every checkpoint. 20 stretches he drove without racing would have been 4 silver, 7 bronze and no gold by the starter times.
 - **Not known.** Whether the roads from Breidscheid and Adenau to Meuspath exist in the game as on the map, because he hasn't driven them yet. EvoNav's in-game map finds its own way to the finish, so follow the phone.
+
+## How the rivals work (16)
+
+- **Who.** Tobi (student), Jonas (baker), Sofie (mechanic) and Renate (retired rally co-driver), in the Messages app. They show up there with their first text. Own switch, **Rivals**; it needs Time Trials.
+- **Their time.** A rival answers your best time on a route and in a class you own a car of, half an hour later at the earliest: 0.3 to 2.5% faster, depending on who it is, but never closer than 5% to that class's reference car. If that leaves no room, your time stands. The medal times play no part, so they can be changed freely.
+- **How often.** One new challenge every four hours, three open at once, and only after two minutes of free driving without a job, quest, time trial or Nordschleife lap.
+- **Beating them.** Finish that route in the same class with a better time, in any car. They text back, and the first win per route and class pays 3% of what a courier job over the route pays. Nothing is ever charged.
+- **In the save.** `rivals` in the `meta` table holds the open challenges, the texts and what was paid. The message table isn't used, because the original EifelRP would count texts as unread that it can't show.
+- **Checked outside the game.** Tests for the rules, and a challenge, a run and the answer in demo mode at 360 px. **Not tried in the game.** The margins and the four hours are guesses, and the reference times behind the 5% haven't been driven.
 
 ## Limits found so far
 
