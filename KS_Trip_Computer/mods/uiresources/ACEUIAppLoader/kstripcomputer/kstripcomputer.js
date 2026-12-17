@@ -1,6 +1,7 @@
 /*
- * KS Trip Computer -- a small window with the numbers a car's trip computer shows: fuel economy, the
- * miles left in the tank, and the distance, time and speed of this trip.
+ * KS Trip Computer -- the numbers a car's trip computer shows: fuel economy, the miles left in the
+ * tank, and the distance, time and speed of this trip. As a small window, as gauges, or both.
+ * This file does the sums, the window and the settings; gauges.js draws the gauges.
  *
  * It only reads what the game's UI already knows about your car (speed and fuel) and adds it up, ten
  * times a second. It never changes anything in the game.
@@ -9,6 +10,7 @@
     const me = ACEUIAppLoader.app("kstripcomputer");
 
     const NAME = "kstripcomputer";
+    const GAUGES = ACEUIAppLoader.shared.get("kstripcomputer.gauges");
     const SAMPLE_MS = 100;
     const DRAW_MS = 500;
     const SAVE_MS = 3000;
@@ -26,12 +28,19 @@
     const RECENT_KM = 5;
     const FIRST_GUESS_KM = 0.3;
     const CARS_KEPT = 40;
+    /** The bars of the gauges: one for every half mile, the newest twelve. */
+    const BAR_KM = 0.8;
+    const BARS_KEPT = 12;
+    const AWAY_MS = 600000;         // not driven for longer than this: the gauges greet you again
+
     const SAME_CAR_SAMPLES = 10;
     const TANK_TOLERANCE = 0.02;
 
     const KM_TO_MI = 0.621371;
     const L_TO_GAL = 0.264172;
     const MPG_TOP = 99.9;
+    const KM_PER_L_PER_MPG = 0.425144;
+    const FULL_KM_PER_PERCENT = 8;  // the end of the dial for a battery: 800 km on a full one
     const LOW_KM = 48;      // 30 miles
     const EMPTY_KM = 16;    // 10 miles
     const NOTHING = "--";
@@ -64,12 +73,17 @@
         other: 0,           // samples in a row that say it is another car
         recent: [],         // the last seconds, for the economy right now
         block: { km: 0, fuel: 0 },
+        bar: { km: 0, fuel: 0 },
+        bars: [],           // km per liter (or per percent) of the last half miles
+        ignition: null,
         dirty: false,
         restored: false     // nothing is saved before the old trip is back
     };
 
     const restart = function (why) {
         trip.total = newTrip();
+        trip.bar = { km: 0, fuel: 0 };
+        trip.bars = [];
         trip.dirty = true;
         me.log("new trip: " + why);
     };
@@ -151,6 +165,22 @@
         trip.block = { km: 0, fuel: 0 };
     };
 
+    /** Every half mile is one bar of the gauges. */
+    const note = function (km, fuel) {
+        const bar = trip.bar;
+
+        bar.km += km;
+        bar.fuel += fuel;
+
+        if (bar.km < BAR_KM) { return; }
+
+        trip.bars.push(bar.fuel > 0 ? Number((bar.km / bar.fuel).toFixed(2)) : 1000);
+
+        if (trip.bars.length > BARS_KEPT) { trip.bars.shift(); }
+
+        trip.bar = { km: 0, fuel: 0 };
+    };
+
     const enter = function (id) {
         const before = trip.car;
 
@@ -205,6 +235,7 @@
 
         if (km || fuel) {
             learn(km, fuel);
+            note(km, fuel);
             trip.dirty = true;
         }
     };
@@ -279,13 +310,50 @@
         };
     };
 
+    /** The same for the gauges: how far each one is, from 0 to 1. */
+    const gaugeReadings = function () {
+        const said = readings();
+        const last = trip.last || { fuel: 0, share: 0, electric: false, running: false };
+        const total = trip.total;
+        const full = last.electric ? FULL_KM_PER_PERCENT : get("full") * KM_PER_L_PER_MPG;
+        const part = function (km, fuel) { return km <= 0 ? 0 : (fuel > 0 ? Math.min(1, km / fuel / full) : 1); };
+        const now = part(sum(0), sum(1));
+        const average = total.km > 0.05 ? part(total.km, total.fuel) : null;
+
+        return {
+            now: now,
+            average: average,
+            share: last.share || 0,
+            distance: total.km * (us() ? KM_TO_MI : 1),
+            history: trip.bars.map(function (one) { return Math.min(1, one / full); }),
+            eco: last.running && now > 0 && now >= (average === null ? 0.5 : average * 1.1),
+            reach: said.reach === null ? "" : (said.reach < EMPTY_KM ? "empty" : (said.reach < LOW_KM ? "low" : "")),
+            electric: last.electric,
+            text: said
+        };
+    };
+
     // ---- settings ----------------------------------------------------------------
+
+    const onPage = function (page) { return function () { return get("page") === page; }; };
+    const wanted = { sweep: null };     // set by attach: the button below needs the gauges
 
     const size = me.scaleSpec({ label: "Size", value: 1, min: 0.6, max: 2, step: 0.1 });
 
     size.hint = "How big the window is. 1.5 is half again as big, easy to read from farther away.";
 
     ACEUIAppLoader.settings.define(NAME, [
+        {
+            key: "display", type: "choice", label: "Show", value: "both", options: ["window", "gauges", "both"], segmented: true,
+            labels: { window: "Window", gauges: "Gauges", both: "Both" },
+            hint: "Window: the numbers in a list. Gauges: a glowing dial with fuel and an odometer. You can move each one by itself."
+        },
+        {
+            key: "page", type: "choice", label: "Settings for", value: "trip", options: ["trip", "window", "gauges"], segmented: true,
+            labels: { trip: "The trip", window: "Window", gauges: "Gauges" },
+            hint: "The trip: units, numbers and keys. Window and Gauges: how each of them looks."
+        },
+        { key: "trip_main", type: "section", label: "Trip", when: onPage("trip") },
         {
             key: "units", type: "choice", label: "Units", value: "us", options: ["us", "metric"], segmented: true,
             labels: { us: "US", metric: "Metric" },
@@ -301,11 +369,20 @@
             hint: "Sets distance, time and fuel used back to zero. The range stays: it belongs to the car.",
             press: function () { restart("settings"); }
         },
-        { key: "lines", type: "section", label: "Show", flow: "chips" }
+        { key: "lines", type: "section", label: "Numbers", flow: "chips", when: onPage("trip") }
     ].concat(LINES.map(function (line) {
         return { key: SHOW_KEY + line[0], type: "toggle", label: line[1], value: line[2], hint: line[3] };
     }), [
-        { key: "look", type: "section", label: "Look" },
+        { key: "keys", type: "section", label: "Keys", when: onPage("trip") },
+        {
+            key: "toggleKey", type: "key", label: "Show or hide", value: "",
+            hint: "A key that shows and hides the trip computer. Click, then press a free key, for example F8."
+        },
+        {
+            key: "resetKey", type: "key", label: "Reset the trip", value: "",
+            hint: "A key that starts a new trip. Click, then press a free key, for example F7."
+        },
+        { key: "look", type: "section", label: "Window", when: onPage("window") },
         {
             key: "shape", type: "choice", label: "Shape", value: "list", options: ["list", "strip"], segmented: true,
             labels: { list: "List", strip: "One line" },
@@ -320,16 +397,52 @@
             key: "resetButton", type: "toggle", label: "Reset button", value: true,
             hint: "Shows a small Reset button in the window. Turn it off if you press it by accident."
         },
-        { key: "keys", type: "section", label: "Keys" },
+        { key: "gauge_look", type: "section", label: "Gauges", when: onPage("gauges") },
         {
-            key: "toggleKey", type: "key", label: "Show or hide", value: "",
-            hint: "A key that shows and hides the window. Click, then press a free key, for example F8."
+            key: "gauge", type: "choice", label: "Shape", value: "dial", options: ["dial", "row"], segmented: true,
+            labels: { dial: "Dial", row: "Icons" },
+            hint: "Dial: a round gauge with the fuel and the odometer beside it. Icons: one slim line, the calmest of all."
         },
         {
-            key: "resetKey", type: "key", label: "Reset the trip", value: "",
-            hint: "A key that starts a new trip. Click, then press a free key, for example F7."
+            key: "gaugeSize", type: "range", label: "Size", value: 1, min: 0.5, max: 3, step: 0.1, digits: 1,
+            hint: "How big the gauges are. 1.5 is half again as big."
+        },
+        {
+            key: "full", type: "range", label: "Dial goes up to", value: 60, min: 20, max: 150, step: 10, unit: "mpg", digits: 0,
+            hint: "A full dial. Try 30 for a thirsty sports car, so the dial moves more."
+        },
+        {
+            key: "sweep", type: "toggle", label: "Sweep at the start", value: true,
+            hint: "All gauges run up and back down once when you switch the ignition on, as in many real cars."
+        },
+        {
+            key: "try", type: "action", label: "Try the sweep", button: "Sweep",
+            hint: "Runs the gauges up and back down now.",
+            press: function () { if (wanted.sweep) { wanted.sweep(); } }
+        },
+        { key: "gauge_light", type: "section", label: "Light", when: onPage("gauges") },
+        {
+            key: "colors", type: "choice", label: "Colors", value: "real", options: ["real", "amber", "white"], segmented: true,
+            labels: { real: "Real", amber: "Amber", white: "White" },
+            hint: "Real: green when you save fuel, red when you burn it. Amber or white: one color for everything."
+        },
+        {
+            key: "bright", type: "range", label: "Brightness", value: 95, min: 20, max: 100, step: 5, unit: "%", digits: 0,
+            hint: "How bright the gauges are. Try 60 at night."
+        },
+        {
+            key: "glow", type: "range", label: "Glow", value: 40, min: 0, max: 100, step: 10, unit: "%", digits: 0,
+            hint: "The soft shine around what's lit. 0 is flat and clean."
+        },
+        {
+            key: "unlit", type: "range", label: "Unlit parts", value: 10, min: 0, max: 50, step: 5, unit: "%", digits: 0,
+            hint: "How much you see of the parts that are off. 0 hides them."
+        },
+        {
+            key: "gaugeDark", type: "range", label: "Background", value: 0, min: 0, max: 100, step: 5, unit: "%", digits: 0,
+            hint: "A dark plate behind the gauges. Helps on a bright road. 0 is none."
         }
-    ]), { width: "26rem", hints: "footer" });
+    ]), { width: "28rem", hints: "footer" });
 
     // ---- the window --------------------------------------------------------------
 
@@ -373,12 +486,18 @@
         const strip = get("shape") === "strip";
 
         ACEUIAppLoader.dom.setClass(state.root, "kt-strip", strip);
+        ACEUIAppLoader.dom.setClass(state.root, "kt-away", get("display") === "gauges");
         state.back.style.opacity = String(get("dark") / 100);
         state.reset.style.display = get("resetButton") ? "block" : "none";
         LINES.forEach(function (line) {
             ACEUIAppLoader.dom.setClass(state.lines[line[0]].row, "kt-off", !get(SHOW_KEY + line[0]));
         });
         state.drawn = 0;
+    };
+
+    const dressGauges = function (state) {
+        state.gauges.build();
+        ACEUIAppLoader.dom.setClass(state.gauges.root, "kt-away", get("display") === "window");
     };
 
     const draw = function (state) {
@@ -407,7 +526,7 @@
         if (!trip.dirty || !trip.restored) { return; }
 
         trip.dirty = false;
-        me.remember("trip", { total: trip.total, cars: trip.cars, car: trip.car });
+        me.remember("trip", { total: trip.total, cars: trip.cars, car: trip.car, bars: trip.bars, at: Date.now() });
     };
 
     /** Pick the trip up where it was. What was driven since the page loaded is added to it. */
@@ -417,6 +536,7 @@
 
         if (!total || typeof total.km !== "number" || typeof total.s !== "number" || typeof total.fuel !== "number") { return false; }
 
+        trip.at = Number(was.at) || 0;
         Object.keys(was.cars || {}).forEach(function (id) {
             if (!trip.cars[id]) { trip.cars[id] = was.cars[id]; }
         });
@@ -425,6 +545,7 @@
 
         trip.total = { km: trip.total.km + total.km, s: trip.total.s + total.s, fuel: trip.total.fuel + total.fuel };
         trip.car = trip.car || was.car || "";
+        trip.bars = (Array.isArray(was.bars) ? was.bars : []).concat(trip.bars).slice(-BARS_KEPT);
 
         return true;
     };
@@ -453,8 +574,15 @@
         const mine = Boolean(car && car.has_focused_car && car.is_player_car !== false);
 
         ACEUIAppLoader.dom.setClass(state.root, "kt-no-car", !mine);
+        ACEUIAppLoader.dom.setClass(state.gauges.root, "kt-no-car", !mine);
 
         if (mine) {
+            const ignition = Boolean(car.is_ignition_on);
+            const gettingIn = trip.ignition === null ? now - (trip.at || 0) > AWAY_MS : !trip.ignition;
+
+            if (ignition && gettingIn && get("sweep")) { state.gauges.sweep(now); }
+
+            trip.ignition = ignition;
             sample(car, now);
 
             if (!state.told && trip.car) {
@@ -464,7 +592,7 @@
             }
         }
 
-        if (now - state.drawn >= DRAW_MS && !ACEUIAppLoader.hudHidden()) {
+        if (now - state.drawn >= DRAW_MS && get("display") !== "gauges" && !ACEUIAppLoader.hudHidden()) {
             state.drawn = now;
             draw(state);
         }
@@ -482,16 +610,39 @@
 
         if (!trip.restored) { restoreSoon(); }
 
-        state.ui = me.panel(root, function () { tick(state); });
+        // the gauges are a second thing to drag, with a place of their own
+        const second = ACEUIAppLoader.dom.div({});
+
+        second.id = NAME + "-gauges";
+        root.parentNode.appendChild(second);
+        state.gauges = GAUGES.create(second, get);
+        state.gaugePanel = ACEUIAppLoader.panel.attach(second, {
+            hudId: me.hudId + "_gauges", storageKey: me.key("gauges.pos"), log: me.log,
+            onRightClick: function () { return ACEUIAppLoader.settings.rightClick(NAME, second); }
+        });
+        wanted.sweep = function () { state.gauges.sweep(Date.now()); };
+
+        state.ui = me.panel(root, function (now) {
+            ACEUIAppLoader.panel.update(state.gaugePanel, now);
+            tick(state);
+
+            if (get("display") !== "window" && !ACEUIAppLoader.hudHidden()) { state.gauges.frame(Date.now(), gaugeReadings); }
+        });
         state.scale = me.scale(root, { min: 0.6, max: 2, step: 0.1 });
         state.off = [
-            ACEUIAppLoader.settings.onChange(NAME, function () { dress(state); }),
+            ACEUIAppLoader.settings.onChange(NAME, function (key) {
+                if (key === "page") { return; }
+
+                dress(state);
+                dressGauges(state);
+            }),
             ACEUIAppLoader.dom.on(state.reset, "click", function (event) {
                 if (!ACEUIAppLoader.otherButton(event)) { restart("button"); state.drawn = 0; }
             }),
             ACEUIAppLoader.keys.bind(function () { return get("resetKey"); }, function () { restart("key"); state.drawn = 0; })
         ];
         dress(state);
+        dressGauges(state);
 
         return state;
     };
@@ -500,7 +651,13 @@
         state.off.forEach(function (off) { if (typeof off === "function") { off(); } });
         state.scale.stop();
         state.ui.stop();
+        wanted.sweep = null;
+        ACEUIAppLoader.panel.detach(state.gaugePanel);
+
+        if (state.gauges.root.parentNode) { state.gauges.root.parentNode.removeChild(state.gauges.root); }
+
         trip.last = null;
+        trip.ignition = null;
         save();
     };
 

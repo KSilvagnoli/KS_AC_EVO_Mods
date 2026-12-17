@@ -149,3 +149,295 @@ body.hide-hud .ks-trip {
 .ks-trip.kt-strip .kt-unit {
     width: auto;
 }
+
+.ks-trip.kt-away {
+    visibility: hidden !important;
+    pointer-events: none;
+}
+
+/* ---- The gauges. Faint until lit, no box around them unless you want one. ---- */
+
+.ks-gauges {
+    position: absolute;
+    left: 36%;
+    top: 74%;
+    border: 2px solid transparent;
+    background: rgba(0, 0, 0, 0.01);
+    color: rgba(255, 255, 255, 0.8);
+    font-family: var(--font-family-main);
+    font-size: 1rem;
+    text-shadow: 0 0 0.25em rgba(0, 0, 0, 0.8);
+    cursor: pointer;
+}
+
+.ks-gauges.dragging {
+    border-color: #fff;
+}
+
+.ks-gauges.kt-no-car,
+.ks-gauges.kt-away {
+    visibility: hidden !important;
+    pointer-events: none;
+}
+
+body.hide-hud .ks-gauges {
+    visibility: hidden !important;
+}
+
+.ks-gauges .kg-back {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 100%;
+    border-radius: 1.2em;
+    background: #000;
+}
+
+.ks-gauges .kg-box {
+    position: relative;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+}
+
+.ks-gauges.kg-as-dial .kg-box {
+    width: 24em;
+    height: 8.4em;
+}
+
+.ks-gauges .kg-dial {
+    position: relative;
+    width: 8.8em;
+    height: 8.4em;
+}
+
+.ks-gauges .kg-tick {
+    position: absolute;
+    left: 4.31em;
+    top: 3.95em;
+    width: 0.18em;
+    height: 0.9em;
+    border-radius: 0.09em;
+}
+
+.ks-gauges .kg-tick-lit,
+.ks-gauges .kg-part-lit {
+    width: 100%;
+    height: 100%;
+    border-radius: 0.09em;
+    opacity: 0;
+    transition: opacity 0.12s;
+}
+
+.ks-gauges .kg-mark {
+    position: absolute;
+    left: 4.23em;
+    top: 4.23em;
+    width: 0.34em;
+    height: 0.34em;
+    border-radius: 0.17em;
+    opacity: 0;
+    transition: transform 0.5s;
+}
+
+.ks-gauges .kg-middle {
+    position: absolute;
+    left: 0;
+    top: 2.75em;
+    width: 8.8em;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.ks-gauges .kg-now {
+    height: 1.05em;
+    color: #fff;
+    font-size: 2em;
+    font-weight: 600;
+    line-height: 1.05em;
+}
+
+.ks-gauges .kg-unit {
+    padding-left: 0.3em;
+    font-size: 0.62em;
+}
+
+.ks-gauges .kg-middle .kg-unit {
+    padding-left: 0;
+}
+
+.ks-gauges .kg-average {
+    padding-top: 0.15em;
+    color: rgba(255, 255, 255, 0.6);
+    font-size: 0.6em;
+}
+
+.ks-gauges .kg-leaf {
+    position: absolute;
+    left: 3.8em;
+    top: 6.6em;
+}
+
+.ks-gauges .kg-leaf .kg-icon {
+    width: 1.2em;
+    height: 1.2em;
+}
+
+.ks-gauges .kg-icon {
+    position: relative;
+    width: 1.35em;
+    height: 1.35em;
+}
+
+.ks-gauges .kg-face {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    transition: opacity 0.2s;
+}
+
+.ks-gauges .kg-face svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
+.ks-gauges .kg-side {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    width: 7.6em;
+    height: 4.6em;
+}
+
+.ks-gauges .kg-left {
+    align-items: flex-end;
+}
+
+.ks-gauges .kg-right {
+    align-items: flex-start;
+}
+
+.ks-gauges .kg-line {
+    position: relative;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    height: 1.9em;
+}
+
+/* the pump and the flash share one place */
+.ks-gauges .kg-over {
+    margin-left: -1.35em;
+}
+
+.ks-gauges .kg-big {
+    padding-left: 0.3em;
+    color: #fff;
+    font-size: 1.4em;
+    font-weight: 600;
+}
+
+.ks-gauges .kg-parts {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    height: 1.25em;
+}
+
+.ks-gauges .kg-part {
+    width: 0.42em;
+    height: 0.5em;
+    margin-left: 0.13em;
+    border-radius: 0.09em;
+}
+
+.ks-gauges .kg-slot {
+    position: relative;
+    width: 0.42em;
+    height: 1.1em;
+    margin-right: 0.13em;
+    border-radius: 0.09em;
+}
+
+.ks-gauges .kg-bar {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 100%;
+    border-radius: 0.09em;
+    transform: scaleY(0);
+    transform-origin: 50% 100%;
+    transition: transform 0.3s;
+}
+
+.ks-gauges .kg-small {
+    padding-top: 0.5em;
+    color: rgba(255, 255, 255, 0.65);
+    font-size: 0.62em;
+    white-space: nowrap;
+}
+
+.ks-gauges .kg-odometer {
+    position: relative;
+    display: flex;
+    flex-direction: row;
+}
+
+.ks-gauges .kg-digit {
+    position: relative;
+    width: 1em;
+    height: 1.5em;
+    margin-right: 0.1em;
+    border-radius: 0.15em;
+    background: rgba(0, 0, 0, 0.55);
+    overflow: hidden;
+}
+
+.ks-gauges .kg-tenths {
+    background: rgba(255, 255, 255, 0.85);
+}
+
+.ks-gauges .kg-strip {
+    position: absolute;
+    left: 0;
+    top: 0.1em;
+    width: 100%;
+}
+
+.ks-gauges .kg-number {
+    width: 1em;
+    height: 1.3em;
+    color: #fff;
+    font-weight: 600;
+    line-height: 1.3em;
+    text-align: center;
+}
+
+.ks-gauges .kg-tenths .kg-number {
+    color: #16181a;
+    text-shadow: none;
+}
+
+.ks-gauges.kg-as-row .kg-box {
+    height: 2em;
+    padding: 0 0.4em;
+}
+
+.ks-gauges .kg-item {
+    position: relative;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    padding: 0 0.7em;
+}
+
+.ks-gauges .kg-item .kg-big {
+    font-size: 1.15em;
+}

@@ -1,6 +1,6 @@
 # KS Trip Computer
 
-**Version 1.0.0** for Assetto Corsa EVO 0.10. A small window with the numbers a car's trip computer shows:
+**Version 1.1.0** for Assetto Corsa EVO 0.10. The numbers a car's trip computer shows, as a small window, as glowing gauges, or both:
 
 - **Right now:** fuel economy at this moment.
 - **Average:** fuel economy of the trip.
@@ -10,9 +10,9 @@
 
 In US or metric units. Electric cars show the charge of the battery instead. Display only: it never changes the car or your save.
 
-**[Download](https://github.com/KSilvagnoli/ACEVO_KS_Mods/releases/latest/download/KS_Trip_Computer.zip)** · [All KS mods](https://github.com/KSilvagnoli/ACEVO_KS_Mods)
+**[Download](https://github.com/KSilvagnoli/KS_AC_EVO_Mods/releases/latest/download/KS_Trip_Computer.zip)** · [All KS mods](https://github.com/KSilvagnoli/KS_AC_EVO_Mods)
 
-![The mod in the game's menu](https://raw.githubusercontent.com/KSilvagnoli/ACEVO_KS_Mods/main/images/trip_list.png)
+![The mod in the game's menu](https://raw.githubusercontent.com/KSilvagnoli/KS_AC_EVO_Mods/main/images/trip_gauges.png)
 
 ## You need
 
@@ -28,7 +28,18 @@ In US or metric units. Electric cars show the charge of the battery instead. Dis
 
 ## Use
 
-Drag the window where you want it. Right-click it for the settings: which numbers to show, a list or one line, size, background, and keys to hide it or start a new trip.
+Choose **Window, Gauges or Both** at the top of the settings. Each one can be dragged to its own place. Right-click either for the settings.
+
+**The window:** which numbers to show, a list or one line, size and background.
+
+**The gauges:**
+
+- **The dial** is your fuel economy right now. The dot is the average of the trip, and the leaf lights up when you do clearly better than that.
+- **On the left** is the fuel and how far it takes you. The pump turns amber under 30 miles and red under 10.
+- **On the right** is a rolling odometer. The bars below are your last twelve half miles, the newest on the right. After 999.9 the odometer starts over, like a real one.
+- Switch the ignition on and everything sweeps up and back down once.
+- **Icons** is a calmer version: one slim line with icons and numbers.
+- If the dial hardly moves in your car, lower "Dial goes up to".
 
 **The trip** starts at zero when you change cars, or only when you press Reset, whichever you choose. It survives menus and restarting the game.
 
