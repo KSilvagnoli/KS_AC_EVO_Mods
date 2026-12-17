@@ -23,14 +23,16 @@
             key: "take", type: "choice", label: "Parking brake version", value: "vary", options: ["vary", "1", "2", "3"],
             segmented: true, labels: { vary: "Vary" }
         },
-        { key: "engine", type: "range", label: "Engine ticking volume", value: 60, min: 0, max: 100, step: 5, unit: "%", digits: 0 }
+        { key: "engine", type: "range", label: "Engine ticking volume", value: 60, min: 0, max: 100, step: 5, unit: "%", digits: 0 },
+        { key: "popups", type: "range", label: "Pop-up headlights volume", value: 60, min: 0, max: 100, step: 5, unit: "%", digits: 0 }
     ]);
 
     const report = function (on, tried) {
         const get = function (key) { return ACEUIAppLoader.settings.get(NAME, key); };
 
         console.log("KSCARSOUNDS " + JSON.stringify({
-            on: on, signal: get("signal"), brake: get("brake"), engine: get("engine"), take: get("take"), tried: tried || ""
+            on: on, signal: get("signal"), brake: get("brake"), engine: get("engine"),
+            popups: get("popups"), take: get("take"), tried: tried || ""
         }));
 
         for (let i = 0; i < PUSH_LINES; i += 1) { console.log(PUSH_LINE); }

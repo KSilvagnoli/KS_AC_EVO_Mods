@@ -18,6 +18,7 @@ ANALOG = {  # physics page: first byte, how many floats
     "acc_g": (44, 3), "suspension_m": (184, 4), "damage": (224, 5), "brake_c": (348, 4), "clutch": (364, 1),
     "water_c": (712, 1), "vibration": (784, 4), "pedals": (4, 2), "speed_kmh": (28, 1),
 }
+DASH = {"clutch_dash": (88, 1), "oil_c": (120, 1), "exhaust_c": (128, 1)}  # the same from the graphics page
 FLAGS = (16, 772, 776, 780)  # gear, ignition, starter, engine
 EVERY = 5  # seconds per summary of the analog values
 
@@ -56,15 +57,15 @@ class Notes:
         if flags != self.flags:
             self.flags = flags
             self.write("GEAR %d IGNITION %d STARTER %d ENGINE %d" % flags)
-        for name, (at, count) in ANALOG.items():
-            values = struct.unpack_from(f"<{count}f", raw, at)
+        for name, (at, count) in (ANALOG | DASH).items():
+            values = struct.unpack_from(f"<{count}f", graphics if name in DASH else raw, at)
             self.low[name] = [min(a, b) for a, b in zip(self.low.get(name, values), values)]
             self.high[name] = [max(a, b) for a, b in zip(self.high.get(name, values), values)]
         if now >= self.next:
             self.next = now + EVERY
             text = "; ".join(
                 name + " " + " ".join(f"{a:.3g}..{b:.3g}" if a != b else f"{a:.3g}" for a, b in zip(self.low[name], self.high[name]))
-                for name in ANALOG
+                for name in ANALOG | DASH
             )
             self.low, self.high = {}, {}
             self.write("VALUES " + text)

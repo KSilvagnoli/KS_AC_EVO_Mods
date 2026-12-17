@@ -196,7 +196,13 @@ class Mixer:
             release(self.engine)
         self.engine = self.master = None
 
-    def play(self, clip: Clip, volume: float = 1.0, loop: bool = False, fade_in: float = 0.0, pitch: float = 1.0):
+    def play(
+        self, clip: Clip, volume: float = 1.0, loop: bool = False, fade_in: float = 0.0, pitch: float = 1.0, skip: float = 0.0
+    ):
+        """Starts a sound, `skip` seconds into it."""
+        data = clip.data[int(skip * clip.rate) * clip.frame :] if skip > 0 else clip.data
+        if not data:
+            return Silent()
         if self.simple:
             return self.play_simple(clip, volume, loop)
         if not self.open():
@@ -214,7 +220,7 @@ class Mixer:
             if fade_in > 0:
                 silence = (b"\x80" if clip.bits == 8 else b"\0") * (int(clip.rate * LEAD_IN) * clip.frame)
                 self.submit(voice, silence, False)
-            self.submit(voice, clip.data, loop)
+            self.submit(voice, data, loop)
             must(start(handle, 0, 0), "starting a sound")
         except OSError as exc:
             self.log(f"not played: {exc}")

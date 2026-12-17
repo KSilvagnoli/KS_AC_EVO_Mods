@@ -1,9 +1,10 @@
 """
 KS Car Sounds: sounds Assetto Corsa EVO leaves out. The click of the turn signal lever springing back,
-the parking brake going on and off, and a hot engine ticking after you switch it off.
+the parking brake going on and off, a hot engine ticking after you switch it off, and the motors of
+pop-up headlights.
 
 A mod inside the game cannot play its own sounds, so this runs beside it. It only reads the live
-data the game publishes for dashboards (steering, turn signals, revs, car name) and plays sound files.
+data the game publishes for dashboards (steering, lights, revs, car name) and plays sound files.
 The KS Parking Brake helper tells it when the lever moves; without that helper the parking brake
 stays silent.
 
@@ -25,6 +26,7 @@ settings.json (the side menu wins while its page is installed):
   volume                turn signal, 0 to 1
   parking_brake_volume  parking brake, 0 to 1 (0 switches it off)
   engine_volume         engine ticking, 0 to 1 (0 switches it off)
+  popup_volume          pop-up headlights, 0 to 1 (0 switches them off)
   parking_brake_take    "vary", or 1, 2 or 3 for the same performance every time
 """
 from __future__ import annotations
@@ -48,9 +50,10 @@ import zipfile
 
 import engine_ticking
 from mixer import Clip, Mixer
+import popup_headlights
 import soundset
 
-VERSION = "1.3.0"
+VERSION = "1.4.0"
 HERE = Path(__file__).resolve().parent
 MAP_NAME = "Local\\acevo_pmf_graphics"
 MAP_SIZE = 3200
@@ -63,7 +66,8 @@ CHECK_EVERY = 0.008
 ENGINE_EVERY = 0.05
 LOGS = Path.home() / "Saved Games" / "ACE" / "Logs"
 FROM_GAME = re.compile(rb"KSCARSOUNDS (\{.*?\})")
-DEFAULT_SETTINGS = {"on": True, "volume": 0.6, "parking_brake_volume": 0.6, "parking_brake_take": "vary", "engine_volume": 0.6}
+DEFAULT_SETTINGS = {"on": True, "volume": 0.6, "parking_brake_volume": 0.6, "parking_brake_take": "vary", "engine_volume": 0.6,
+                    "popup_volume": 0.6}
 BOARD_NAME, BOARD_SIZE = "Local\\KS_Parking_Brake_Board", 4  # written by KS Parking Brake
 CUT_FADE = 0.01  # seconds; a lever that turns around cuts its own sound off without a click
 
@@ -89,8 +93,8 @@ class Cars:
                 return entry["sound"], entry["type"]
         return self.other, "not in the list"
 
-    def find_brake(self, name: str) -> str | None:
-        """The car's parking brake sound. Race cars and cars that aren't in the list stay silent."""
+    def find_own(self, name: str) -> str | None:
+        """The car's key in the sound sets. None for race cars and cars that aren't in the list."""
         text = plain(name)
         for entry in self.silent:
             if entry["why"] == "race car" and any(f" {n} " in text for n in entry["names"]):
@@ -221,7 +225,7 @@ class SideMenu:
         try:
             said = json.loads(found[-1])
             take = str(said["take"])
-            volumes = {"signal": "volume", "brake": "parking_brake_volume", "engine": "engine_volume"}
+            volumes = {"signal": "volume", "brake": "parking_brake_volume", "engine": "engine_volume", "popups": "popup_volume"}
             return {
                 "settings": {
                     "on": bool(said["on"]),
@@ -296,6 +300,7 @@ class Player:
         self.volume = DEFAULT_SETTINGS["volume"]
         self.brake_volume = DEFAULT_SETTINGS["parking_brake_volume"]
         self.engine_volume = DEFAULT_SETTINGS["engine_volume"]
+        self.popup_volume = DEFAULT_SETTINGS["popup_volume"]
         self.brake_take = DEFAULT_SETTINGS["parking_brake_take"]
         self.takes: dict[str, list[str]] = {}
         self.pack_stamp, self.spare = None, "toyota_gr86"
@@ -311,6 +316,7 @@ class Player:
                 self.volume = min(1.0, max(0.0, float(now["volume"])))
                 self.brake_volume = min(1.0, max(0.0, float(now["parking_brake_volume"])))
                 self.engine_volume = min(1.0, max(0.0, float(now["engine_volume"])))
+                self.popup_volume = min(1.0, max(0.0, float(now["popup_volume"])))
                 self.brake_take = now["parking_brake_take"]
                 self.on = bool(now["on"])
         except (OSError, ValueError, TypeError):
@@ -381,6 +387,7 @@ def follow(game, player: Player, cars: Cars, board, menu, still_wanted, notes=No
     lever, car, sound, ready, next_check, turn = Lever(), None, None, [], 0.0, 0
     brake, mixer = BrakeSounds(player), player.mixer
     engine, next_engine = engine_ticking.EngineTicking(mixer, log), 0.0
+    popups = popup_headlights.PopupHeadlights(mixer, log)
     while True:
         now = time.monotonic()
         mixer.tick()
@@ -395,7 +402,7 @@ def follow(game, player: Player, cars: Cars, board, menu, still_wanted, notes=No
                 except OSError as exc:
                     log(f"settings not saved: {exc}")
             player.load_settings()
-            engine.volume = player.engine_volume
+            engine.volume, popups.volume = player.engine_volume, player.popup_volume
             ready = player.prepare(sound, car)
             if said and said["tried"] == "signal" and ready:
                 mixer.play(ready[0], player.volume)
@@ -403,6 +410,8 @@ def follow(game, player: Player, cars: Cars, board, menu, still_wanted, notes=No
                 brake.play(True)
             elif said and said["tried"] == "engine":
                 engine.sample()
+            elif said and said["tried"] == "popups":
+                popups.sample()
         moved = board.news()
         raw = game.read()
         if raw is None:
@@ -413,10 +422,13 @@ def follow(game, player: Player, cars: Cars, board, menu, still_wanted, notes=No
             car = name
             sound, why = cars.find(name)
             ready = player.prepare(sound, car)
-            brake.load(cars.find_brake(name))
+            brake.load(cars.find_own(name))
             engine.load(cars.find_engine(name))
+            popups.load(cars.find_own(name))
             log(f"{name}: {sound or 'no sound'} ({why}), parking brake: {brake.sound or 'no sound'}, "
-                f"engine: {engine.sounds.car if engine.sounds.clips else 'no sound'}")
+                f"engine: {engine.sounds.car if engine.sounds.clips else 'no sound'}"
+                + (", pop-up headlights" if popups.sounds.clips else ""))
+        popups.step(now, live and player.on, raw[popup_headlights.OFF_RAISED] == 1)
         if physics and live and now >= next_engine:
             next_engine = now + ENGINE_EVERY
             data = physics.read()
@@ -492,7 +504,7 @@ def check(cars: Cars, player: Player) -> int:
     except (OSError, KeyError, ValueError, zipfile.BadZipFile) as exc:
         problems.append(f"handbrakes.zip: {exc}")
     for path in sorted(soundset.SETS.glob("*.zip")):
-        count, files, wrong = soundset.problems(path, {e["sound"] for e in cars.cars}, lambda n, d: look(n, d, latest=10))
+        count, files, wrong = soundset.problems(path, {e["sound"] for e in cars.cars}, lambda n, d: look(n, d, longest=15000, latest=10))
         problems += wrong
         print(f"{count} cars, {files} files in {path.name}")
     for path in sorted((HERE / "my_sounds").glob("*.wav")):
@@ -544,7 +556,7 @@ def test(cars: Cars, player: Player, name: str) -> int:
     player.load_settings()
     sound, why = cars.find(name)
     clicks, brake = player.prepare(sound, name), BrakeSounds(player)
-    brake.load(cars.find_brake(name))
+    brake.load(cars.find_own(name))
     print(f"{name}: {sound or 'no sound'} ({why}), parking brake: {brake.sound or 'no sound'}")
 
     def one(clip: Clip, volume: float) -> None:
@@ -558,6 +570,11 @@ def test(cars: Cars, player: Player, name: str) -> int:
         print("Engine ticking")
         for kind in ("tick", "tick", "tick", "ping", "clunk"):
             one(ticking.sounds.pick(kind), player.engine_volume * engine_ticking.LOUDEST * engine_ticking.GAIN[kind])
+    popups = popup_headlights.PopupHeadlights(player.mixer)
+    if popups.sounds.load(cars.find_own(name)):
+        print("Pop-up headlights")
+        for event in ("up", "down", "up", "down"):
+            one(popups.sounds.pick(event), player.popup_volume * popup_headlights.LOUDEST)
     for clip in clicks:
         one(clip, player.volume)
     for pair in brake.pairs:

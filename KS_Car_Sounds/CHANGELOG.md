@@ -1,5 +1,9 @@
 # KS Car Sounds changelog
 
+## 1.4.0, 2026-12-16
+- New: pop-up headlight motors for the MX-5 NA, RX-7, NSX-R, AE86, 288 GTO and Countach, with their own volume.
+- They follow the headlights themselves, so they also sound when you flash the high beams or move them by hand.
+
 ## 1.3.0, 2026-12-16
 - New: hot engine ticking after a hard drive, with its own volume.
 - The side menu page now updates itself before the game starts.
