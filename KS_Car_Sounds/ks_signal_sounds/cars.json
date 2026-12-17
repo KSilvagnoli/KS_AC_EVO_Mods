@@ -1,0 +1,570 @@
+{
+ "silent": [
+  {
+   "names": [
+    "caterham"
+   ],
+   "why": "does not self-cancel"
+  },
+  {
+   "names": [
+    "296 gtb"
+   ],
+   "why": "buttons on the steering wheel"
+  },
+  {
+   "names": [
+    "purosangue"
+   ],
+   "why": "buttons on the steering wheel"
+  },
+  {
+   "names": [
+    "daytona"
+   ],
+   "why": "buttons on the steering wheel"
+  },
+  {
+   "names": [
+    "huracan"
+   ],
+   "why": "switch on the steering wheel"
+  },
+  {
+   "names": [
+    "temerario"
+   ],
+   "why": "buttons on the steering wheel"
+  },
+  {
+   "names": [
+    "dallara"
+   ],
+   "why": "switches on the steering wheel"
+  },
+  {
+   "names": [
+    "gt3 r"
+   ],
+   "why": "race car"
+  },
+  {
+   "names": [
+    "gt3 cup"
+   ],
+   "why": "race car"
+  },
+  {
+   "names": [
+    "lms"
+   ],
+   "why": "race car"
+  },
+  {
+   "names": [
+    "gt3 evo"
+   ],
+   "why": "race car"
+  },
+  {
+   "names": [
+    "296 gt3"
+   ],
+   "why": "race car"
+  },
+  {
+   "names": [
+    "mustang gt3"
+   ],
+   "why": "race car"
+  },
+  {
+   "names": [
+    "challenge"
+   ],
+   "why": "race car"
+  },
+  {
+   "names": [
+    "f40"
+   ],
+   "why": "race car"
+  },
+  {
+   "names": [
+    "x bow"
+   ],
+   "why": "race car"
+  },
+  {
+   "names": [
+    "clubsport evo"
+   ],
+   "why": "race car"
+  },
+  {
+   "names": [
+    "gt4 clubsport"
+   ],
+   "why": "race car"
+  },
+  {
+   "names": [
+    "amg gt2"
+   ],
+   "why": "race car"
+  },
+  {
+   "names": [
+    "maserati"
+   ],
+   "why": "race car"
+  },
+  {
+   "names": [
+    "935"
+   ],
+   "why": "race car"
+  },
+  {
+   "names": [
+    "m2 cs"
+   ],
+   "why": "race car"
+  },
+  {
+   "names": [
+    "m4 gt3"
+   ],
+   "why": "race car"
+  },
+  {
+   "names": [
+    "f2004"
+   ],
+   "why": "race car"
+  },
+  {
+   "names": [
+    "sf 25"
+   ],
+   "why": "race car"
+  },
+  {
+   "names": [
+    "991"
+   ],
+   "why": "race car"
+  }
+ ],
+ "cars": [
+  {
+   "sound": "mazda_mx5_na",
+   "name": "Mazda MX-5 NA",
+   "type": "japan_90s",
+   "names": [
+    "mx 5 na",
+    "mx5 na",
+    "miata"
+   ]
+  },
+  {
+   "sound": "mazda_mx5_nd_cup",
+   "name": "Mazda MX-5 ND Cup",
+   "type": "compact_modern",
+   "names": [
+    "mx 5",
+    "mx5"
+   ]
+  },
+  {
+   "sound": "mazda_rx7_fd",
+   "name": "Mazda RX-7 FD",
+   "type": "japan_90s",
+   "names": [
+    "rx 7",
+    "rx7"
+   ]
+  },
+  {
+   "sound": "honda_nsx_r",
+   "name": "Honda NSX-R",
+   "type": "japan_90s",
+   "names": [
+    "nsx"
+   ]
+  },
+  {
+   "sound": "honda_s2000",
+   "name": "Honda S2000",
+   "type": "japan_90s",
+   "names": [
+    "s2000"
+   ]
+  },
+  {
+   "sound": "toyota_supra",
+   "name": "Toyota Supra Mk IV",
+   "type": "toyota",
+   "names": [
+    "supra"
+   ]
+  },
+  {
+   "sound": "toyota_ae86",
+   "name": "Toyota Sprinter Trueno AE86",
+   "type": "toyota",
+   "names": [
+    "trueno",
+    "ae86"
+   ]
+  },
+  {
+   "sound": "toyota_gr86",
+   "name": "Toyota GR86",
+   "type": "toyota",
+   "names": [
+    "gr86",
+    "gr 86"
+   ]
+  },
+  {
+   "sound": "datsun_240z",
+   "name": "Datsun 240Z",
+   "type": "japan_70s",
+   "names": [
+    "240z",
+    "240 z",
+    "fairlady"
+   ]
+  },
+  {
+   "sound": "bmw_m3_e30",
+   "name": "BMW M3 E30",
+   "type": "german_classic",
+   "names": [
+    "m3 sport evo",
+    "m3 sport evolution",
+    "m3 evo",
+    "m3 e30",
+    "e30"
+   ]
+  },
+  {
+   "sound": "bmw_m3_e46",
+   "name": "BMW M3 CSL E46",
+   "type": "german_2000",
+   "names": [
+    "m3"
+   ]
+  },
+  {
+   "sound": "bmw_m4_csl",
+   "name": "BMW M4 CSL",
+   "type": "bmw_modern",
+   "names": [
+    "m4"
+   ]
+  },
+  {
+   "sound": "bmw_m2",
+   "name": "BMW M2",
+   "type": "bmw_modern",
+   "names": [
+    "m2"
+   ]
+  },
+  {
+   "sound": "bmw_m8",
+   "name": "BMW M8 Competition",
+   "type": "bmw_modern",
+   "names": [
+    "m8"
+   ]
+  },
+  {
+   "sound": "mercedes_190e",
+   "name": "Mercedes-Benz 190E Evo II",
+   "type": "german_classic",
+   "names": [
+    "190e",
+    "190 e"
+   ]
+  },
+  {
+   "sound": "amg_a45",
+   "name": "Mercedes-AMG A 45 S",
+   "type": "mercedes_modern",
+   "names": [
+    "a 45",
+    "a45",
+    "a45s"
+   ]
+  },
+  {
+   "sound": "amg_gt63",
+   "name": "Mercedes-AMG GT 63",
+   "type": "mercedes_modern",
+   "names": [
+    "gt 63",
+    "gt63"
+   ]
+  },
+  {
+   "sound": "amg_g63",
+   "name": "Mercedes-AMG G 63",
+   "type": "mercedes_modern",
+   "names": [
+    "g 63",
+    "g63"
+   ]
+  },
+  {
+   "sound": "porsche_964",
+   "name": "Porsche 911 Turbo 3.6 (964)",
+   "type": "german_classic",
+   "names": [
+    "964",
+    "911 turbo"
+   ]
+  },
+  {
+   "sound": "porsche_992_gt3_rs",
+   "name": "Porsche 911 GT3 RS (992)",
+   "type": "porsche_modern",
+   "names": [
+    "gt3 rs"
+   ]
+  },
+  {
+   "sound": "porsche_718_gt4_rs",
+   "name": "Porsche 718 Cayman GT4 RS",
+   "type": "porsche_modern",
+   "names": [
+    "gt4 rs"
+   ]
+  },
+  {
+   "sound": "audi_sport_quattro",
+   "name": "Audi Sport quattro",
+   "type": "german_classic",
+   "names": [
+    "sport quattro"
+   ]
+  },
+  {
+   "sound": "audi_rs3",
+   "name": "Audi RS 3 Sportback",
+   "type": "vag_modern",
+   "names": [
+    "rs 3",
+    "rs3"
+   ]
+  },
+  {
+   "sound": "audi_rs6",
+   "name": "Audi RS 6 Avant",
+   "type": "vag_modern",
+   "names": [
+    "rs 6",
+    "rs6"
+   ]
+  },
+  {
+   "sound": "audi_r8_v10",
+   "name": "Audi R8 V10 performance",
+   "type": "vag_modern",
+   "names": [
+    "r8"
+   ]
+  },
+  {
+   "sound": "vw_golf_mk1",
+   "name": "Volkswagen Golf GTI Mk1",
+   "type": "german_classic",
+   "names": [
+    "golf gti mk1",
+    "golf mk1",
+    "golf 1",
+    "golf gti mk 1",
+    "golf gti 1"
+   ]
+  },
+  {
+   "sound": "vw_golf_8_r",
+   "name": "Volkswagen Golf 8 R",
+   "type": "vag_modern",
+   "names": [
+    "golf r",
+    "golf 8 r",
+    "golf mk8 r",
+    "golf viii r"
+   ]
+  },
+  {
+   "sound": "vw_golf_8_gti",
+   "name": "Volkswagen Golf 8 GTI Clubsport",
+   "type": "vag_modern",
+   "names": [
+    "golf"
+   ]
+  },
+  {
+   "sound": "alfa_75",
+   "name": "Alfa Romeo 75 Turbo Evoluzione",
+   "type": "italian_classic",
+   "names": [
+    "alfa romeo 75",
+    "alfa 75"
+   ]
+  },
+  {
+   "sound": "alfa_giulia_gta",
+   "name": "Alfa Romeo Giulia Sprint GTA",
+   "type": "italian_classic",
+   "names": [
+    "sprint gta",
+    "giulia gta"
+   ]
+  },
+  {
+   "sound": "alfa_giulia_gtam",
+   "name": "Alfa Romeo Giulia GTAm",
+   "type": "compact_modern",
+   "names": [
+    "gtam"
+   ]
+  },
+  {
+   "sound": "alfa_junior",
+   "name": "Alfa Romeo Junior",
+   "type": "compact_modern",
+   "names": [
+    "junior"
+   ]
+  },
+  {
+   "sound": "lancia_delta",
+   "name": "Lancia Delta HF Integrale",
+   "type": "italian_classic",
+   "names": [
+    "delta"
+   ]
+  },
+  {
+   "sound": "ferrari_288",
+   "name": "Ferrari 288 GTO",
+   "type": "italian_classic",
+   "names": [
+    "288"
+   ]
+  },
+  {
+   "sound": "countach",
+   "name": "Lamborghini Countach",
+   "type": "italian_classic",
+   "names": [
+    "countach"
+   ]
+  },
+  {
+   "sound": "abarth_695",
+   "name": "Abarth 695 Biposto",
+   "type": "compact_modern",
+   "names": [
+    "695"
+   ]
+  },
+  {
+   "sound": "renault_5",
+   "name": "Renault 5 GT Turbo",
+   "type": "hatch_80s",
+   "names": [
+    "renault 5",
+    "r5 gt turbo"
+   ]
+  },
+  {
+   "sound": "peugeot_205",
+   "name": "Peugeot 205 T16",
+   "type": "hatch_80s",
+   "names": [
+    "205"
+   ]
+  },
+  {
+   "sound": "ford_escort",
+   "name": "Ford Escort RS Cosworth",
+   "type": "hatch_80s",
+   "names": [
+    "escort"
+   ]
+  },
+  {
+   "sound": "mini_cooper",
+   "name": "Mini John Cooper S",
+   "type": "hatch_80s",
+   "names": [
+    "mini"
+   ]
+  },
+  {
+   "sound": "alpine_a110",
+   "name": "Alpine A110 S",
+   "type": "compact_modern",
+   "names": [
+    "a110"
+   ]
+  },
+  {
+   "sound": "alpine_a290",
+   "name": "Alpine A290",
+   "type": "compact_modern",
+   "names": [
+    "a290"
+   ]
+  },
+  {
+   "sound": "hyundai_i30n",
+   "name": "Hyundai i30 N",
+   "type": "compact_modern",
+   "names": [
+    "i30",
+    "i30n"
+   ]
+  },
+  {
+   "sound": "lotus_emira",
+   "name": "Lotus Emira",
+   "type": "compact_modern",
+   "names": [
+    "emira"
+   ]
+  },
+  {
+   "sound": "lotus_exige",
+   "name": "Lotus Exige V6 Cup",
+   "type": "compact_modern",
+   "names": [
+    "exige"
+   ]
+  },
+  {
+   "sound": "camaro_zl1",
+   "name": "Chevrolet Camaro ZL1",
+   "type": "american_modern",
+   "names": [
+    "camaro"
+   ]
+  },
+  {
+   "sound": "morgan_super_3",
+   "name": "Morgan Super 3",
+   "type": "bare_metal",
+   "names": [
+    "morgan"
+   ]
+  }
+ ],
+ "other": "abarth_695"
+}
