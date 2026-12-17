@@ -106,11 +106,11 @@ def check(files: dict[str, bytes], came_from: dict[str, bytes], folder: str, own
             f"{own}: {len(came_from)} small files copied from {folder}, {sum(map(len, came_from.values())):,} bytes, only their names changed"]
 
 
-def generated(archive: Path, folder: str, own: str, rain: bool) -> dict[str, bytes]:
-    """The pictures for the menu and, with `rain`, the maps for drops on the windshield (50 MB). The game looks for
+def generated(archive: Path, folder: str, own: str, pictures: bool, rain: bool) -> dict[str, bytes]:
+    """With `pictures` those for the menu, with `rain` the maps for drops on the windshield (50 MB). The game looks for
     them by the car's folder and a texture can't point at another one, so they have to be copied."""
     start = f"content\\cars\\{folder}\\generated\\"
-    kinds = (start + "thumbnails\\", start + "windshield\\")[: 2 if rain else 1]
+    kinds = tuple(start + kind for kind, wanted in (("thumbnails\\", pictures), ("windshield\\", rain)) if wanted)
     out = {}
     with open(archive, "rb") as f:
         for path, flags, size, offset in entries(archive):

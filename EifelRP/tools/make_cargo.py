@@ -454,10 +454,16 @@ def is_actor(path: str) -> bool:
     return path.lower().endswith(".actor")
 
 
+def storage(path: str) -> int:
+    """0x100: masked, like nearly all of the game's files. 0: as it is. The game reads the pixels of a picture straight
+    into the graphics card, and it crashes when they are masked."""
+    return 0 if path.lower().endswith(".texturemips") else 0x100
+
+
 def table_rows(files: dict[str, bytes], records: int, known: set[int] = frozenset()):
     """(hash, path, flags, data path) sorted by hash. `records` entries stand for each actor.
     `known`: hashes the game has already, so only folders that are new get an entry."""
-    rows = [(path_hash(path), path.lower(), 0x100, path) for path in files]
+    rows = [(path_hash(path), path.lower(), storage(path), path) for path in files]
     for car, actor in enumerate(path for path in files if is_actor(path)):
         for i in range(1, records):
             rows.append((path_hash(actor), f"eifelrp_cargo\\dup\\{car}\\{i}", 0x100, actor))
@@ -474,7 +480,7 @@ def package(files: dict[str, bytes], records: int, known: set[int] = frozenset()
     body, places = bytearray(), {}
     for path, data in files.items():
         places[path] = (len(data), len(body))
-        body += unmask(data)
+        body += unmask(data) if storage(path) else data
     body += bytes(0x100000 - len(body) % 0x100000)
     table = bytearray()
     for value, name, flags, source in table_rows(files, records, known):

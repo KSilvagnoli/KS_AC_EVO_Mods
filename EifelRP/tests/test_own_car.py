@@ -65,6 +65,19 @@ class OwnCar(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "outside our own folder"):
             self.check()
 
+    def test_pixels_are_stored_like_the_game_does(self):
+        """A masked .texturemips crashed the game as soon as it opened its car list (2026-12-16)."""
+        pictures = {f"{CAR}generated\\{kind}\\a.{end}": end.encode() * 99
+                    for kind in ("thumbnails", "windshield") for end in ("texture", "texturemips")}
+        self.archive.write_bytes(cargo.package(pictures, 1))
+        flags = {path: flag for path, flag, size, _ in cargo.entries(self.archive) if size}
+        self.assertEqual({path.rsplit(".")[-1]: flag for path, flag in flags.items()}, {"texture": 0x100, "texturemips": 0})
+        self.assertIn(b"texturemips" * 99, self.archive.read_bytes())
+        self.assertEqual(own_car.generated(self.archive, OLD, OLD, False, False), {})
+        menu = {path: data for path, data in pictures.items() if "thumbnails" in path}
+        self.assertEqual(own_car.generated(self.archive, OLD, OLD, True, False), menu)
+        self.assertEqual(own_car.generated(self.archive, OLD, OLD, True, True), pictures)
+
     def test_refuses_a_path_that_leads_nowhere(self):
         self.files["x"] = blob(1, CAR + "meshes\\gone.mesh")
         with self.assertRaisesRegex(ValueError, "doesn't exist"):

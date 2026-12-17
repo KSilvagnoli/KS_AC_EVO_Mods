@@ -11,7 +11,8 @@ in the car is in cargo_places.py. How it was found: research/cargo_without_swap.
 The part carries LAYOUT_ID. EifelRP refuses a package with another one, so make it again after every
 change of the loads, the places or the keys.
 
---rain also copies Kunos's maps for drops on the windshield, 50 MB.
+--pictures also copies Kunos's pictures of the car for the game's menu, --rain the maps for drops on the windshield, 50 MB.
+Neither was seen working in the game yet.
 
 It only reads the game and your mods folder. The output is made from your own game's files: keep it on
 this PC, don't commit or share it.
@@ -110,8 +111,10 @@ def check(archive: Path, files: dict[str, bytes], car_id: str, old: bytes, layou
     layout = cargo_layout.layout(car_id) if layout is None else layout
     raw, got = archive.read_bytes(), {}
     for path, flags, size, offset in cargo.entries(archive):
-        if flags == 0x100:
-            got[path] = cargo.unmask(raw[offset : offset + size])
+        if flags != 1:
+            assert flags == cargo.storage(path), f"{path} is stored in a way that crashes the game"
+            data = raw[offset : offset + size]
+            got[path] = cargo.unmask(data) if flags else data
     for path, data in files.items():
         assert got[path.lower()] == data, f"{path} did not survive"
 
@@ -162,6 +165,7 @@ def main() -> int:
     parser.add_argument("archive", type=Path, help="content.kspkg in the game folder (only read)")
     parser.add_argument("mods", type=Path, help="your mods folder in Saved Games (only read)")
     parser.add_argument("out", type=Path, help="where to write, outside the game, Saved Games and this project")
+    parser.add_argument("--pictures", action="store_true", help="copy the menu pictures of the car too, not tried in the game yet")
     parser.add_argument("--rain", action="store_true", help="copy the maps for drops on the windshield too, 50 MB")
     args = parser.parse_args()
     if not args.mods.is_dir():
@@ -179,7 +183,7 @@ def main() -> int:
             raise ValueError(f"{car_id} has DRS, or its data was not found: the switch is not free")
         mine = cargo.joined(base, our_files(car_id, kunos))
         report += [*lines, own_car.check_paths(mine, came_from, args.archive)]
-        mine |= own_car.generated(args.archive, car.source, car.folder, args.rain)
+        mine |= own_car.generated(args.archive, car.source, car.folder, args.pictures, args.rain)
         files, old[car_id] = files | mine, kunos[car.actor]
     if {cargo.path_hash(path) for path in files} & known:
         raise ValueError("one of our paths is already used by the game")

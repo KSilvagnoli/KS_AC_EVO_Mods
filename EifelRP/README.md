@@ -9,7 +9,7 @@ A smartphone next to the game and a career for **Assetto Corsa EVO** Eifel free 
 - **What each version added:** [CHANGELOG.md](CHANGELOG.md)
 - **What is planned:** [ROADMAP.md](ROADMAP.md)
 
-This version is 0.15.1.
+This version is 0.15.2.
 
 ### What it reads and changes
 

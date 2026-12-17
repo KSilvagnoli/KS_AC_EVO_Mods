@@ -1,6 +1,6 @@
 # What this version adds
 
-Everything here comes on top of the original [EifelRP 0.2.0 by stralec](https://github.com/stralec/EifelRP). The numbers were read in the code of version 0.15.1.
+Everything here comes on top of the original [EifelRP 0.2.0 by stralec](https://github.com/stralec/EifelRP). The numbers were read in the code of version 0.15.2.
 
 **How to read it**
 
@@ -31,7 +31,7 @@ Everything here comes on top of the original [EifelRP 0.2.0 by stralec](https://
 | [Night work](#night-work) | 0.6.0 | nothing extra | No |
 | [Real weight](#real-weight) | 0.7.0 | KS Weight, single player | Partly |
 | [Tips](#tips) | 0.8.0 | nothing extra | No |
-| [Cargo you can see](#cargo-you-can-see) | 0.9.0 to 0.14.0 | KS Cargo, cargo package, single player, MX-5 NA | Partly: test versions yes, the real one no |
+| [Cargo you can see](#cargo-you-can-see) | 0.9.0 to 0.14.0 | KS Cargo, cargo package, single player, MX-5 NA | Partly: test versions yes. With the real one the car list opens, the loads were not tried |
 | [Job extras](#job-extras) | 0.11.0 | nothing extra | No |
 | [Filters for jobs](#filters-for-jobs) | 0.11.0 | nothing extra | No |
 | [Car Sounds link](#car-sounds-link) | 0.12.0 | KS Car Sounds | No |
