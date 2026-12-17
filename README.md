@@ -18,13 +18,13 @@ Small mods that make the cars and the game feel more real. Made for Assetto Cors
 
 Most of them need the [ACE UI App Loader](https://github.com/dreasgrech/ACEUIAppLoader) 0.28 or newer.
 
-**An older version:** open the branch list at the top left, choose **Tags**, and pick for example `KS_Car_Sounds-v1.6.1`. Then download that ZIP.
+**An older version:** open the [list of versions](https://github.com/KSilvagnoli/ACEVO_KS_Mods/commits/main), find for example "KS Car Sounds 1.6.1", and click **Browse files** (`<>`) next to it. The **Code** button there downloads that version.
 
 ## For anyone working in this repository
 
 - One folder per mod, with a `README.md` (what it does, how to install) and a `CHANGELOG.md`. The folder always holds the newest version.
-- One commit per new version, tagged `Mod_Name-v1.2.0`. New features raise the second number, fixes the third.
-- The version in the mod, its README, its changelog, the table above and the tag must match.
+- One commit per new version, named like `KS Car Sounds 1.8.0`, with the changes below it. New features raise the second number, fixes the third.
+- The version in the mod, its README, its changelog, the table above and the commit must match.
 - Don't commit settings, logs, saves or paths with a user name.
 - Every recording, picture or piece of code from someone else is credited, and its license allows sharing.
 - Several people and tools push here: fetch first, and only touch your own mod's folder and its row above.
