@@ -31,10 +31,19 @@
     const MAX_TRIES = 3;
 
     ACEUIAppLoader.settings.define("kssignals", [
-        { key: "arm", type: "range", label: "Arm after turning the wheel (degrees)", value: 70, min: 30, max: 180, step: 5, unit: "deg", digits: 0 },
-        { key: "cancel", type: "range", label: "Cancel when this close to straight (degrees)", value: 30, min: 0, max: 90, step: 5, unit: "deg", digits: 0 },
-        { key: "manual", type: "toggle", label: "Leave cars alone that do not self-cancel in real life", value: true }
-    ]);
+        {
+            key: "arm", type: "range", label: "Arm after turning the wheel (degrees)", value: 70, min: 30, max: 180, step: 5, unit: "deg", digits: 0,
+            hint: "How far you turn before the signal can switch off. If it goes off when you change lanes, raise this."
+        },
+        {
+            key: "cancel", type: "range", label: "Cancel when this close to straight (degrees)", value: 30, min: 0, max: 90, step: 5, unit: "deg", digits: 0,
+            hint: "How straight the wheel has to be again. If the signal stays on after a turn, raise this."
+        },
+        {
+            key: "manual", type: "toggle", label: "Leave cars alone that do not self-cancel in real life", value: true,
+            hint: "Some cars have a plain switch, like the Caterham. There you switch the signal off yourself."
+        }
+    ], { width: "26rem", hints: "footer" });
 
     const setting = function (key) {
         return ACEUIAppLoader.settings.get("kssignals", key);

@@ -1,6 +1,6 @@
 # KS Auto Cancel Signals
 
-**Version 1.1.0** for Assetto Corsa EVO 0.10. Switches the turn signal off after the turn, like a real car. A lane change or a gentle bend leaves it on, like in real life.
+**Version 1.1.1** for Assetto Corsa EVO 0.10. Switches the turn signal off after the turn, like a real car. A lane change or a gentle bend leaves it on, like in real life.
 
 ## You need
 
