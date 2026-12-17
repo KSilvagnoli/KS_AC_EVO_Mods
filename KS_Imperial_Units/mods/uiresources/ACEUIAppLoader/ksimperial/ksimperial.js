@@ -1,5 +1,5 @@
 /*
- * KS Imperial Units -- shows Assetto Corsa EVO's speed, fuel, air temperature, car mileage
+ * KS Imperial Units -- shows Assetto Corsa EVO's speed, distances, fuel, air temperature, car mileage
  * and car specifications in imperial (US) units. Display only: it never writes to a game model or sends a command.
  *
  * Each stock display is hidden and a twin with a converted binding is put right after it, so
@@ -61,6 +61,11 @@
 
     /** The labels are written just after the values; a second pass catches a slow frame. */
     const LABEL_DELAYS_MS = [0, 100];
+
+    const M_TO_FT = 3.28084;
+    const FT_PER_MI = 5280;
+    const FEET_BELOW = 1000;
+    const FEET_STEP = 10;
 
     let useGameMph = true;
 
@@ -154,6 +159,74 @@
         const swap = twinOf(widget.querySelector(".weather .temperature"), TEMPERATURE_F);
 
         return swap ? swap.undo : null;
+    };
+
+    /** "850 ft" up close, "3.1 mi" from a thousand feet on. */
+    const distanceText = function (meters) {
+        const feet = meters * M_TO_FT;
+
+        return feet < FEET_BELOW ? Math.round(feet / FEET_STEP) * FEET_STEP + " ft" : (feet / FT_PER_MI).toFixed(1) + " mi";
+    };
+
+    /** The list beside the free roam map. A row keeps its contents in `dfrag` while it is scrolled out of view. */
+    const mapList = function (page) {
+        const undos = ACEUIAppLoader.toArray(page.poiItemElements).map(function (item) {
+            const inside = function () { return item.querySelector(".poi-item-distance") || (item.dfrag && item.dfrag.querySelector(".poi-item-distance")); };
+            const box = item.poi && typeof item.poi.distance === "number" ? inside() : null;
+
+            if (!box) { return null; }
+
+            const before = box.textContent;
+
+            box.textContent = distanceText(item.poi.distance);
+
+            return function () { box.textContent = before; };
+        });
+
+        return undoAll(undos);
+    };
+
+    /** The marker over the next checkpoint. The game writes meters, so a text of ours stands in for it. */
+    const checkpoint = function (hud) {
+        const filters = hud.filters;
+        const original = filters ? filters.hud_set_poi_overlay_icon : null;
+
+        if (typeof original !== "function") { return null; }
+
+        const convert = function (index, poi) {
+            const result = original(index, poi);
+            const stock = hud.querySelector(".poi-" + index + " .poi-item-distance:not([" + DONE_ATTR + "=twin])");
+
+            if (!stock || !poi) { return result; }
+
+            let twin = stock.parentNode.querySelector("[" + DONE_ATTR + "=twin]");
+
+            if (!twin) {
+                twin = document.createElement("div");
+                twin.className = stock.className;
+                twin.setAttribute(DONE_ATTR, "twin");
+                stock.classList.add("ksimperial-hidden");
+                stock.parentNode.insertBefore(twin, stock.nextSibling);
+            }
+
+            const text = distanceText(poi.distance);
+
+            if (twin.textContent !== text) { twin.textContent = text; }
+
+            return result;
+        };
+
+        filters.hud_set_poi_overlay_icon = convert;
+
+        return function () {
+            if (filters.hud_set_poi_overlay_icon === convert) { filters.hud_set_poi_overlay_icon = original; }
+
+            ACEUIAppLoader.toArray(hud.querySelectorAll("[" + DONE_ATTR + "=twin]")).forEach(function (twin) {
+                if (twin.previousSibling) { twin.previousSibling.classList.remove("ksimperial-hidden"); }
+
+                twin.parentNode.removeChild(twin);
+            });
+        };
     };
 
     const odometer = function (model) {
@@ -276,6 +349,8 @@
 
     const HOOKS = [
         { key: "speed", tag: "ks-hudspeedo-radial", fn: speed },
+        { key: "distance", tag: "ks-page-freeroam-map", method: "populate", existing: true, fn: mapList },
+        { key: "distance", tag: "ks-hud-poi-overlay", fn: checkpoint },
         { key: "fuel", tag: "ks-hudspeedo-radial", fn: hudFuel },
         { key: "fuel", tag: "ks-hud-current-poi", fn: pumpFuel },
         { key: "temperature", tag: "ks-sessionbanner", fn: airTemperature },
@@ -288,12 +363,31 @@
     ];
 
     const options = ACEUIAppLoader.settings.define("ksimperial", [
-        { key: "speed", type: "toggle", label: "Speed in mph", value: true },
-        { key: "fuel", type: "toggle", label: "Fuel in US gallons", value: true },
-        { key: "temperature", type: "toggle", label: "Air temperature in °F", value: true },
-        { key: "mileage", type: "toggle", label: "Car mileage in miles", value: true },
-        { key: "specs", type: "toggle", label: "Car specifications (hp, lb-ft, lb, mph)", value: true }
-    ]);
+        {
+            key: "speed", type: "toggle", label: "Speed in mph", value: true,
+            hint: "The speedometer on your screen. 100 km/h shows as 62 mph."
+        },
+        {
+            key: "distance", type: "toggle", label: "Distances in miles and feet", value: true,
+            hint: "The list on the big map and the next checkpoint. 5 km shows as 3.1 mi, 100 m as 330 ft."
+        },
+        {
+            key: "fuel", type: "toggle", label: "Fuel in US gallons", value: true,
+            hint: "The fuel gauge and the gas station. 45 liters show as 11.9 gallons."
+        },
+        {
+            key: "temperature", type: "toggle", label: "Air temperature in °F", value: true,
+            hint: "The weather display. 20 \u00b0C shows as 68 \u00b0F."
+        },
+        {
+            key: "mileage", type: "toggle", label: "Car mileage in miles", value: true,
+            hint: "How far a car has been driven. 1,000 km show as 621 miles."
+        },
+        {
+            key: "specs", type: "toggle", label: "Car specifications (hp, lb-ft, lb, mph)", value: true,
+            hint: "The numbers when you choose a car: power, torque, weight and top speed."
+        }
+    ], { width: "26rem", hints: "footer" });
 
     const release = function (state) {
         state.offs.splice(0).forEach(function (off) { off(); });
@@ -304,7 +398,7 @@
         HOOKS.forEach(function (hook) {
             if (!ACEUIAppLoader.settings.get("ksimperial", hook.key)) { return; }
 
-            state.offs.push(pages.after(hook.tag, hook.method || "onTemplateLoaded", hook.fn, { owner: "ksimperial" }));
+            state.offs.push(pages.after(hook.tag, hook.method || "onTemplateLoaded", hook.fn, { owner: "ksimperial", existing: hook.existing }));
         });
     };
 

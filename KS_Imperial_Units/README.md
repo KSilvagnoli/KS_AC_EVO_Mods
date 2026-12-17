@@ -1,6 +1,6 @@
 # KS Imperial Units
 
-**Version 1.1.0** for Assetto Corsa EVO 0.10. Shows speed, fuel, air temperature, car mileage and car specifications in US units. Display only: it never changes the car or your save.
+**Version 1.2.0** for Assetto Corsa EVO 0.10. Shows speed, distances, fuel, air temperature, car mileage and car specifications in US units. Display only: it never changes the car or your save.
 
 ## You need
 
@@ -16,4 +16,4 @@
 
 ## Settings
 
-A switch each for speed, fuel, air temperature, mileage and car specifications.
+A switch each for speed, distances, fuel, air temperature, mileage and car specifications.
