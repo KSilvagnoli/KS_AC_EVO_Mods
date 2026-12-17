@@ -8,7 +8,7 @@
 - Working notes stay out of this repository. `EifelRP/research` is ignored on purpose: keep it on your own computer.
 - Every recording, picture or piece of code from someone else is credited, and its license allows sharing.
 - Several people and tools push here: fetch first, and only touch your own mod's folder and its section on the front page.
-- The pictures in `images` show the real windows of the mods, drawn outside the game. Replace them when a window changes.
+- The pictures in `images` are shots from the game, and the real windows of the mods drawn outside the game. Replace them when a window changes.
 
 ## Making a release
 
