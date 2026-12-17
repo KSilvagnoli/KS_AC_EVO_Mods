@@ -17,6 +17,7 @@ import array
 import ctypes
 from ctypes import POINTER, byref, c_float, c_int32, c_uint8, c_uint16, c_uint32, c_uint64, c_void_p, c_wchar_p
 import io
+import math
 from pathlib import Path
 import tempfile
 import time
@@ -26,7 +27,7 @@ AT_ONCE = 32  # more than this and the oldest single sound makes room
 RETRY = 10  # seconds between tries when there is no sound device
 STUCK = 1.5  # seconds without progress before the engine counts as lost (a device that went away)
 LEAD_IN = 0.02  # seconds of silence before a fade-in, so its first moment is quiet for certain
-FOREVER, GAME_EFFECTS, NO_POSITION = 255, 6, 0x100
+FOREVER, GAME_EFFECTS, WITH_FILTER = 255, 6, 0x0008
 
 
 class Clip:
@@ -44,6 +45,8 @@ class Clip:
         if not self.data:
             raise ValueError("empty")
         self.seconds = len(self.data) / self.frame / self.rate
+        samples = array.array("h", self.data) if self.bits == 16 else None
+        self.peak = max(max(samples), -min(samples), 1) / 32768 if samples else 1.0
 
     def wav(self, volume: float) -> bytes:
         """The clip as a WAV file at that volume, for the simple way of playing."""
@@ -76,6 +79,11 @@ class Buffer(ctypes.Structure):
                 ("loop_count", c_uint32), ("context", c_void_p)]
 
 
+class Filter(ctypes.Structure):
+    _pack_ = 1
+    _fields_ = [("kind", c_uint32), ("frequency", c_float), ("one_over_q", c_float)]
+
+
 class State(ctypes.Structure):
     _pack_ = 1
     _fields_ = [("context", c_void_p), ("queued", c_uint32), ("played", c_uint64)]
@@ -95,6 +103,7 @@ def method(index: int, result, *args):
 release = method(2, c_uint32)
 create_source = method(5, c_int32, POINTER(c_void_p), c_void_p, c_uint32, c_float, c_void_p, c_void_p, c_void_p)
 create_master = method(7, c_int32, POINTER(c_void_p), c_uint32, c_uint32, c_uint32, c_wchar_p, c_void_p, c_uint32)
+set_filter = method(8, c_int32, c_void_p, c_uint32)
 set_volume = method(12, c_int32, c_float, c_uint32)
 destroy = method(18, None)
 start = method(19, c_int32, c_uint32, c_uint32)
@@ -197,9 +206,10 @@ class Mixer:
         self.engine = self.master = None
 
     def play(
-        self, clip: Clip, volume: float = 1.0, loop: bool = False, fade_in: float = 0.0, pitch: float = 1.0, skip: float = 0.0
+        self, clip: Clip, volume: float = 1.0, loop: bool = False, fade_in: float = 0.0, pitch: float = 1.0, skip: float = 0.0,
+        lowpass: float = 0.0,
     ):
-        """Starts a sound, `skip` seconds into it."""
+        """Starts a sound, `skip` seconds into it. `lowpass` in Hz muffles it, as through a trunk."""
         data = clip.data[int(skip * clip.rate) * clip.frame :] if skip > 0 else clip.data
         if not data:
             return Silent()
@@ -212,9 +222,12 @@ class Mixer:
         shape = Format(1, clip.channels, clip.rate, clip.rate * clip.frame, clip.frame, clip.bits, 0)
         handle = c_void_p()
         try:
-            must(create_source(self.engine, byref(handle), ctypes.addressof(shape), 0, 4.0, None, None, None), "a new sound")
+            must(create_source(self.engine, byref(handle), ctypes.addressof(shape), WITH_FILTER if lowpass > 0 else 0, 4.0, None, None, None), "a new sound")
             voice = Voice(handle, clip, loop, 0.0 if fade_in > 0 else max(0.0, volume))
             set_volume(handle, voice.level, 0)
+            if lowpass > 0:
+                cut = Filter(0, min(1.0, 2 * math.sin(math.pi * min(lowpass, clip.rate / 6) / clip.rate)), 1.414)
+                must(set_filter(handle, ctypes.addressof(cut), 0), "muffling a sound")
             if pitch != 1.0:
                 set_pitch(handle, min(4.0, max(0.05, pitch)), 0)
             if fade_in > 0:

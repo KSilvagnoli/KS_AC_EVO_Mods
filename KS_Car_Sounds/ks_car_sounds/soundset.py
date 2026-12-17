@@ -1,6 +1,7 @@
 """
 A set of sounds for one purpose, as a zip in the folder "sets": <name>.json, the WAVs it lists, and
-Sources.md with the credits. The json has one entry per car ("sound" is the car's key in cars.json).
+Sources.md with the credits. The json has one entry per car ("sound" is the car's key in cars.json),
+or per kind of cargo in the set "cargo".
 """
 from __future__ import annotations
 
@@ -30,7 +31,8 @@ class SoundSet:
             if car:
                 try:
                     with zipfile.ZipFile(self.path) as pack:
-                        cars = json.loads(pack.read(f"{self.name}.json"))["cars"]
+                        data = json.loads(pack.read(f"{self.name}.json"))
+                        cars = data.get("cars") or data["cargo"]
                         entry = next((c for c in cars if c["sound"] == car), None)
                         if entry:
                             self.clips = {e: [Clip(pack.read(f)) for f in files] for e, files in entry["events"].items()}
@@ -56,15 +58,19 @@ def problems(path: Path, keys: set[str], look) -> tuple[int, int, list[str]]:
     try:
         with zipfile.ZipFile(path) as pack:
             data = json.loads(pack.read(f"{path.stem}.json"))
-            listed = [c["sound"] for c in data["cars"]] + [c["sound"] for c in data.get("not_fitted", [])]
+            entries = data.get("cars") or data["cargo"]
+            if "cargo" in data:
+                keys = {c["sound"] for c in entries}  # not about cars
+                wrong += [f"{path.name}: {k} has no sound" for k, i in data.get("items", {}).items() if i["sound"] not in keys]
+            listed = [c["sound"] for c in entries] + [c["sound"] for c in data.get("not_fitted", [])]
             wrong += [f"{path.name}: {key} is missing" for key in sorted(keys - set(listed))]
             wrong += [f"{path.name}: {key} is not a car of this mod" for key in sorted(set(listed) - keys)]
-            files = {f for c in data["cars"] for takes in c["events"].values() for f in takes}
+            files = {f for c in entries for takes in c["events"].values() for f in takes}
             for file in sorted(files):
                 if file in pack.namelist():
                     look(f"{path.name}: {file}", pack.read(file))
                 else:
                     wrong.append(f"{path.name}: {file} is missing")
-            return len(data["cars"]), len(files), wrong
+            return len(entries), len(files), wrong
     except BROKEN as exc:
         return 0, 0, [f"{path.name}: {exc}"]

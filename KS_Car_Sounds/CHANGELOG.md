@@ -1,5 +1,10 @@
 # KS Car Sounds changelog
 
+## 1.5.0, 2026-12-16
+- New: cargo that slides, knocks and rattles. 19 kinds, picked in the side menu, on the seat or in the trunk.
+- Another program, such as EifelRP, can say what's on board.
+- The settings window is sorted into groups. Engine ticking starts at 85% for new installs.
+
 ## 1.4.0, 2026-12-16
 - New: pop-up headlight motors for the MX-5 NA, RX-7, NSX-R, AE86, 288 GTO and Countach, with their own volume.
 - They follow the headlights themselves, so they also sound when you flash the high beams or move them by hand.
