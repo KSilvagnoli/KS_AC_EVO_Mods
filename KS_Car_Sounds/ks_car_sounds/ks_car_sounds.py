@@ -1,9 +1,9 @@
 """
-KS Car Sounds: the click of the turn signal lever springing back, and the parking brake going on and
-off, in Assetto Corsa EVO.
+KS Car Sounds: sounds Assetto Corsa EVO leaves out. The click of the turn signal lever springing back,
+the parking brake going on and off, and a hot engine ticking after you switch it off.
 
 A mod inside the game cannot play its own sounds, so this runs beside it. It only reads the live
-data the game publishes for dashboards (steering, turn signals, car name) and plays sound files.
+data the game publishes for dashboards (steering, turn signals, revs, car name) and plays sound files.
 The KS Parking Brake helper tells it when the lever moves; without that helper the parking brake
 stays silent.
 
@@ -17,13 +17,14 @@ For the turn signal your own recordings win: put a WAV in the folder my_sounds, 
 
   --parent PID     close when that program closes
   --test [CAR]     play a car's sounds, for example: --test "Mazda MX-5 NA"
-  --check          look through sounds.zip, handbrakes.zip and my_sounds for missing or unsuitable
+  --check          look through sounds.zip, handbrakes.zip, sets and my_sounds for missing or unsuitable
                    files, and put the clicks in there now into "Listen to the clicks.html"
 
 settings.json (the side menu wins while its page is installed):
   on                    false mutes everything
   volume                turn signal, 0 to 1
   parking_brake_volume  parking brake, 0 to 1 (0 switches it off)
+  engine_volume         engine ticking, 0 to 1 (0 switches it off)
   parking_brake_take    "vary", or 1, 2 or 3 for the same performance every time
 """
 from __future__ import annotations
@@ -45,8 +46,11 @@ import unicodedata
 import wave
 import zipfile
 
+import engine_ticking
 from mixer import Clip, Mixer
+import soundset
 
+VERSION = "1.3.0"
 HERE = Path(__file__).resolve().parent
 MAP_NAME = "Local\\acevo_pmf_graphics"
 MAP_SIZE = 3200
@@ -56,9 +60,10 @@ OFF_STATUS, OFF_STEER, OFF_LEFT, OFF_RIGHT, OFF_HAZARD, OFF_CAR = 4, 156, 1493, 
 TURNED_AT_LEAST = 30  # degrees towards the signal before a lever can spring back ...
 COMING_BACK = 15  # ... and degrees already turned back; a signal switched off by hand is not the cam
 CHECK_EVERY = 0.008
+ENGINE_EVERY = 0.05
 LOGS = Path.home() / "Saved Games" / "ACE" / "Logs"
 FROM_GAME = re.compile(rb"KSCARSOUNDS (\{.*?\})")
-DEFAULT_SETTINGS = {"on": True, "volume": 0.6, "parking_brake_volume": 0.6, "parking_brake_take": "vary"}
+DEFAULT_SETTINGS = {"on": True, "volume": 0.6, "parking_brake_volume": 0.6, "parking_brake_take": "vary", "engine_volume": 0.6}
 BOARD_NAME, BOARD_SIZE = "Local\\KS_Parking_Brake_Board", 4  # written by KS Parking Brake
 CUT_FADE = 0.01  # seconds; a lever that turns around cuts its own sound off without a click
 
@@ -90,6 +95,15 @@ class Cars:
         for entry in self.silent:
             if entry["why"] == "race car" and any(f" {n} " in text for n in entry["names"]):
                 return None
+        return next((e["sound"] for e in self.cars if any(f" {n} " in text for n in e["names"])), None)
+
+    def find_engine(self, name: str) -> str | None:
+        """Whose ticking the car uses. Race cars and others without their own borrow a related one; a
+        car that isn't in the list stays silent, because it could be electric."""
+        text = plain(name)
+        for entry in self.silent:
+            if any(f" {n} " in text for n in entry["names"]):
+                return entry.get("engine")
         return next((e["sound"] for e in self.cars if any(f" {n} " in text for n in e["names"])), None)
 
 
@@ -207,12 +221,12 @@ class SideMenu:
         try:
             said = json.loads(found[-1])
             take = str(said["take"])
+            volumes = {"signal": "volume", "brake": "parking_brake_volume", "engine": "engine_volume"}
             return {
                 "settings": {
                     "on": bool(said["on"]),
-                    "volume": min(1.0, max(0.0, float(said["signal"]) / 100)),
-                    "parking_brake_volume": min(1.0, max(0.0, float(said["brake"]) / 100)),
                     "parking_brake_take": int(take) if take in ("1", "2", "3") else "vary",
+                    **{to: min(1.0, max(0.0, float(said[key]) / 100)) for key, to in volumes.items() if key in said},
                 },
                 "tried": "" if fresh else str(said.get("tried") or ""),
             }
@@ -281,6 +295,7 @@ class Player:
         self.on, self.stamp = True, None
         self.volume = DEFAULT_SETTINGS["volume"]
         self.brake_volume = DEFAULT_SETTINGS["parking_brake_volume"]
+        self.engine_volume = DEFAULT_SETTINGS["engine_volume"]
         self.brake_take = DEFAULT_SETTINGS["parking_brake_take"]
         self.takes: dict[str, list[str]] = {}
         self.pack_stamp, self.spare = None, "toyota_gr86"
@@ -295,6 +310,7 @@ class Player:
                 now = {**DEFAULT_SETTINGS, **json.loads(path.read_text(encoding="utf-8"))}
                 self.volume = min(1.0, max(0.0, float(now["volume"])))
                 self.brake_volume = min(1.0, max(0.0, float(now["parking_brake_volume"])))
+                self.engine_volume = min(1.0, max(0.0, float(now["engine_volume"])))
                 self.brake_take = now["parking_brake_take"]
                 self.on = bool(now["on"])
         except (OSError, ValueError, TypeError):
@@ -361,9 +377,10 @@ def log(text: str) -> None:
         pass
 
 
-def follow(game, player: Player, cars: Cars, board, menu, still_wanted, notes=None) -> None:
+def follow(game, player: Player, cars: Cars, board, menu, still_wanted, notes=None, physics=None) -> None:
     lever, car, sound, ready, next_check, turn = Lever(), None, None, [], 0.0, 0
     brake, mixer = BrakeSounds(player), player.mixer
+    engine, next_engine = engine_ticking.EngineTicking(mixer, log), 0.0
     while True:
         now = time.monotonic()
         mixer.tick()
@@ -378,11 +395,14 @@ def follow(game, player: Player, cars: Cars, board, menu, still_wanted, notes=No
                 except OSError as exc:
                     log(f"settings not saved: {exc}")
             player.load_settings()
+            engine.volume = player.engine_volume
             ready = player.prepare(sound, car)
             if said and said["tried"] == "signal" and ready:
                 mixer.play(ready[0], player.volume)
             elif said and said["tried"] == "brake":
                 brake.play(True)
+            elif said and said["tried"] == "engine":
+                engine.sample()
         moved = board.news()
         raw = game.read()
         if raw is None:
@@ -394,7 +414,16 @@ def follow(game, player: Player, cars: Cars, board, menu, still_wanted, notes=No
             sound, why = cars.find(name)
             ready = player.prepare(sound, car)
             brake.load(cars.find_brake(name))
-            log(f"{name}: {sound or 'no sound'} ({why}), parking brake: {brake.sound or 'no sound'}")
+            engine.load(cars.find_engine(name))
+            log(f"{name}: {sound or 'no sound'} ({why}), parking brake: {brake.sound or 'no sound'}, "
+                f"engine: {engine.sounds.car if engine.sounds.clips else 'no sound'}")
+        if physics and live and now >= next_engine:
+            next_engine = now + ENGINE_EVERY
+            data = physics.read()
+            if data:
+                gas = struct.unpack_from("<f", data, engine_ticking.OFF_GAS)[0]
+                revs = struct.unpack_from("<i", data, engine_ticking.OFF_REVS)[0]
+                engine.step(now, gas, revs, struct.unpack_from("<i", data, engine_ticking.OFF_MAX_REVS)[0])
         if moved is not None and live and player.on:
             played = brake.play(moved)
             if played:
@@ -462,6 +491,10 @@ def check(cars: Cars, player: Player) -> int:
                         look(inside, files.read(inside), longest=1500, latest=100)
     except (OSError, KeyError, ValueError, zipfile.BadZipFile) as exc:
         problems.append(f"handbrakes.zip: {exc}")
+    for path in sorted(soundset.SETS.glob("*.zip")):
+        count, files, wrong = soundset.problems(path, {e["sound"] for e in cars.cars}, lambda n, d: look(n, d, latest=10))
+        problems += wrong
+        print(f"{count} cars, {files} files in {path.name}")
     for path in sorted((HERE / "my_sounds").glob("*.wav")):
         look(f"my_sounds/{path.name}", path.read_bytes())
     covered = sum(entry["sound"] in pack for entry in cars.cars)
@@ -473,6 +506,8 @@ def check(cars: Cars, player: Player) -> int:
 
 def refresh_page(cars: Cars, player: Player) -> None:
     page = HERE / "Listen to the clicks.html"
+    if not page.is_file():
+        return  # not part of the download
     pack, sounds = player.pack(), {}
     with zipfile.ZipFile(HERE / "sounds.zip") as files:
         for entry in cars.cars:
@@ -518,6 +553,11 @@ def test(cars: Cars, player: Player, name: str) -> int:
         player.mixer.wait()
         time.sleep(0.4)
 
+    ticking = engine_ticking.EngineTicking(player.mixer)
+    if ticking.sounds.load(cars.find_engine(name)):
+        print("Engine ticking")
+        for kind in ("tick", "tick", "tick", "ping", "clunk"):
+            one(ticking.sounds.pick(kind), player.engine_volume * engine_ticking.LOUDEST * engine_ticking.GAIN[kind])
     for clip in clicks:
         one(clip, player.volume)
     for pair in brake.pairs:
@@ -561,11 +601,12 @@ def main() -> int:
     if not only_one():
         print("KS Car Sounds is already running.")
         return 0
-    log("on")
+    log(f"on, version {VERSION}")
     player = Player(Mixer(log))
     player.spare = cars.other
     try:
-        follow(GameData(MAP_NAME, MAP_SIZE), player, cars, BrakeBoard(), SideMenu(), parent_check(opts.parent), notes())
+        follow(GameData(MAP_NAME, MAP_SIZE), player, cars, BrakeBoard(), SideMenu(), parent_check(opts.parent), notes(),
+               GameData(*engine_ticking.PHYSICS))
     except KeyboardInterrupt:
         pass
     player.mixer.close()

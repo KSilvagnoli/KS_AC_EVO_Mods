@@ -9,6 +9,9 @@ itself through Steam when something else starts it, so this covers other launche
 
 Without a command ("Play with sounds.bat") it opens the game through Steam itself, or joins the game
 that is already running. That works without the launch options.
+
+After an update of the mod it also puts the new side menu page into the game, before the game opens:
+replacing it while the game runs can crash the game.
 """
 from __future__ import annotations
 
@@ -24,6 +27,8 @@ GAME_EXE = "AssettoCorsaEVO.exe"
 STEAM_PLAY = "steam://rungameid/3058630"
 OPENS_WITHIN = 300  # seconds; shaders and updates can make the first start slow
 NO_WINDOW = 0x08000000
+PAGE = HERE / "ingame" / "kscarsounds"
+PAGE_IN_GAME = HERE.parent / "mods" / "uiresources" / "ACEUIAppLoader" / "kscarsounds"
 
 
 def start_helpers() -> list[subprocess.Popen]:
@@ -57,10 +62,22 @@ def still_open(name: str) -> bool:
     return name.lower() in found.stdout.lower()
 
 
+def update_page() -> None:
+    """The side menu page belongs to the version of the mod. Only replaces one that Install.bat put there."""
+    try:
+        new = (PAGE / "app.json").read_bytes()
+        if PAGE_IN_GAME.is_dir() and (PAGE_IN_GAME / "app.json").read_bytes() != new and not still_open(GAME_EXE):
+            for file in sorted(PAGE.iterdir(), key=lambda f: f.name == "app.json"):  # app.json last: it marks the version
+                (PAGE_IN_GAME / file.name).write_bytes(file.read_bytes())
+    except (OSError, subprocess.SubprocessError):
+        pass  # the old page still works
+
+
 def play() -> int:
     """Open the game through Steam unless it runs already, and stay until it closes."""
     running = still_open(GAME_EXE)
     if not running:
+        update_page()
         os.startfile(STEAM_PLAY)
     helpers = start_helpers()
     give_up = time.monotonic() + OPENS_WITHIN
@@ -77,6 +94,7 @@ def play() -> int:
 def main(command: list[str]) -> int:
     if not command:
         return play()
+    update_page()
     game = subprocess.Popen(command)
     helpers = start_helpers()
     code = game.wait()

@@ -1,21 +1,41 @@
 # KS Car Sounds
 
-Two sounds Assetto Corsa EVO leaves out: the turn signal lever springing back after a turn, and the parking brake going on and off. 47 cars have their own.
+**Version 1.3.0** for Assetto Corsa EVO 0.10. Adds car sounds the game leaves out:
 
-**Install:** close the game and run `Install.bat`. It opens the game's properties in Steam: paste the line it copied into Launch Options. The sounds then start and close with the game, and nothing runs when you are not playing. Other launchers work too, because the game sends itself through Steam.
+- **Turn signal lever** clicking back after a turn. 47 cars have their own sound.
+- **Parking brake** going on and off. 47 cars, levers and electric switches.
+- **Hot engine ticking** after you switch off. It depends on how hard you drove: a gentle trip gives none, a hard drive ticks for several minutes. 45 cars have their own, and race cars borrow a related one.
+
+## You need
+
+- Windows 10 or 11
+- [Python](https://www.python.org/downloads/) 3.10 or newer
+- [ACE UI App Loader](https://github.com/dreasgrech/ACEUIAppLoader) 0.28 or newer, for the volume sliders in the game
+- KS Parking Brake, only for the parking brake sounds
+
+## Install
+
+1. Close the game.
+2. Copy the folder `ks_car_sounds` into `Saved Games\ACE` in your user folder.
+3. Run `Install.bat` in it. It adds the side menu page, copies a line for Steam and opens the game's properties.
+4. Paste the line into **Launch Options**.
+
+The sounds now start and close with the game. Nothing runs when you don't play, and nothing starts with Windows. Other launchers work too, because the game sends itself through Steam.
 
 **Without Launch Options:** start the game with `Play with sounds.bat`. If the game is already running, it adds the sounds to it.
 
-**Remove:** run `Uninstall.bat` and clear the Launch Options before you delete this folder.
+**Update:** copy the new `ks_car_sounds` over the old one. Your settings and own recordings stay. The side menu page updates itself the next time the game starts.
 
-**Volume:** open the side menu in the game and click KS Car Sounds. You hear each volume as you set it. Switching the app off there mutes the sounds.
+**Remove:** run `Uninstall.bat` and clear the Launch Options before you delete the folder.
 
-**Parking brake sounds** need KS Parking Brake (folder `ks_parking_brake` beside this one). It starts with the game too.
+## Use
 
-**Several sounds at once:** they mix through the sound engine that comes with Windows 10 and 11. If that can't start, `log.txt` says "simple sound" and they play one at a time.
+**Volume:** open the side menu in the game and click KS Car Sounds. You hear each volume as you set it. At 0 that sound is off. Switching the app off there mutes everything.
 
-**Listen:** open `Listen to the clicks.html` or `Listen to the handbrakes.html`. `Check sounds.bat` tests all files.
+**Your own click:** put a WAV in `my_sounds`, named like the car (`Mazda MX-5 NA.wav`), or `all.wav` for every car.
 
-**Needs:** Python 3.10 or newer, and the ACE UI App Loader for the side menu page.
+**Something's wrong:** `Check sounds.bat` tests all sound files. `log.txt` shows what the mod heard and played.
 
-If you share this, keep `Sources.md` and `Handbrake sources.md` with it. They hold the credits.
+## Credits
+
+All recordings are CC0 or credited in `Sources.md`, `Handbrake sources.md` and the `Sources.md` inside `sets\engine_ticking.zip`. Keep them with the mod if you share it. They're edited to suit each car, not recorded in it.

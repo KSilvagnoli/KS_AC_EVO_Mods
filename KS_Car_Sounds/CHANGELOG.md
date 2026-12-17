@@ -1,5 +1,9 @@
 # KS Car Sounds changelog
 
+## 1.3.0, 2026-12-16
+- New: hot engine ticking after a hard drive, with its own volume.
+- The side menu page now updates itself before the game starts.
+
 ## 1.2.0, 2026-12-16
 - Several sounds at once. Before, a new sound cut off the last one.
 - Ready for loops, fades and pitch changes.
