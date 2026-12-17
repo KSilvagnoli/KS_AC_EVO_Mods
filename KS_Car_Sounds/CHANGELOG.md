@@ -1,5 +1,8 @@
 # KS Car Sounds changelog
 
+## 1.8.2, 2026-12-17
+- Also starts KS Look Around with the game, if that is installed. One line in Steam is enough for all KS mods.
+
 ## 1.8.1, 2026-12-16
 - Fixed: no sound at all when the first version of this mod, `ks_signal_sounds`, was running too. Some EifelRP versions start it.
 - `log.txt` now says so when a second copy stops, or when the old program is still running.
