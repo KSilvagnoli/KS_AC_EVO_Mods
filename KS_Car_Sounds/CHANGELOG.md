@@ -1,5 +1,10 @@
 # KS Car Sounds changelog
 
+## 1.2.0, 2026-12-16
+- Several sounds at once. Before, a new sound cut off the last one.
+- Ready for loops, fades and pitch changes.
+- Finds the sound device again when it was unplugged.
+
 ## 1.1.0, 2026-12-16
 - New: parking brake sounds. New name, was KS Signal Sounds.
 - Volumes in the game's side menu.

@@ -12,6 +12,8 @@ Two sounds Assetto Corsa EVO leaves out: the turn signal lever springing back af
 
 **Parking brake sounds** need KS Parking Brake (folder `ks_parking_brake` beside this one). It starts with the game too.
 
+**Several sounds at once:** they mix through the sound engine that comes with Windows 10 and 11. If that can't start, `log.txt` says "simple sound" and they play one at a time.
+
 **Listen:** open `Listen to the clicks.html` or `Listen to the handbrakes.html`. `Check sounds.bat` tests all files.
 
 **Needs:** Python 3.10 or newer, and the ACE UI App Loader for the side menu page.

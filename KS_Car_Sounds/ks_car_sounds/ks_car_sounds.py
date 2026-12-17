@@ -7,11 +7,13 @@ data the game publishes for dashboards (steering, turn signals, car name) and pl
 The KS Parking Brake helper tells it when the lever moves; without that helper the parking brake
 stays silent.
 
-It is a mod of its own: `with_game.py` starts it together with the game and closes it afterwards. The volumes are in the game's side menu (KS Car Sounds); that page writes them to the
-game's log, where this program picks them up and keeps them in settings.json.
+It is a mod of its own: `with_game.py` starts it together with the game and closes it afterwards. The
+volumes are in the game's side menu (KS Car Sounds); that page writes them to the game's log, where
+this program picks them up and keeps them in settings.json. `mixer.py` does the playing, with as many
+sounds at once as needed.
 
-For the turn signal your own recordings win: put a WAV in the folder my_sounds, named like the car ("Mazda MX-5 NA.wav"),
-or "all.wav" for every car whose lever springs back.
+For the turn signal your own recordings win: put a WAV in the folder my_sounds, named like the car
+("Mazda MX-5 NA.wav"), or "all.wav" for every car whose lever springs back.
 
   --parent PID     close when that program closes
   --test [CAR]     play a car's sounds, for example: --test "Mazda MX-5 NA"
@@ -36,14 +38,14 @@ import mmap
 from pathlib import Path
 import random
 import re
-import shutil
 import struct
 import sys
-import tempfile
 import time
 import unicodedata
 import wave
 import zipfile
+
+from mixer import Clip, Mixer
 
 HERE = Path(__file__).resolve().parent
 MAP_NAME = "Local\\acevo_pmf_graphics"
@@ -58,7 +60,7 @@ LOGS = Path.home() / "Saved Games" / "ACE" / "Logs"
 FROM_GAME = re.compile(rb"KSCARSOUNDS (\{.*?\})")
 DEFAULT_SETTINGS = {"on": True, "volume": 0.6, "parking_brake_volume": 0.6, "parking_brake_take": "vary"}
 BOARD_NAME, BOARD_SIZE = "Local\\KS_Parking_Brake_Board", 4  # written by KS Parking Brake
-FADE_MS = 10
+CUT_FADE = 0.01  # seconds; a lever that turns around cuts its own sound off without a click
 
 
 def plain(name: str) -> str:
@@ -114,7 +116,8 @@ class Lever:
 class GameData:
     """Read-only view of the game's shared memory."""
 
-    def __init__(self) -> None:
+    def __init__(self, name: str, size: int) -> None:
+        self.name, self.size = name, size
         k = ctypes.WinDLL("kernel32", use_last_error=True)
         k.OpenFileMappingW.restype = ctypes.c_void_p
         k.OpenFileMappingW.argtypes = [ctypes.c_uint32, ctypes.c_int, ctypes.c_wchar_p]
@@ -135,43 +138,19 @@ class GameData:
     def read(self) -> bytes | None:
         now = time.monotonic()
         if not self.view:
-            self.handle = self.k.OpenFileMappingW(4, False, MAP_NAME)
-            self.view = self.k.MapViewOfFile(self.handle, 4, 0, 0, MAP_SIZE) if self.handle else None
+            self.handle = self.k.OpenFileMappingW(4, False, self.name)
+            self.view = self.k.MapViewOfFile(self.handle, 4, 0, 0, self.size) if self.handle else None
             if not self.view:
                 self.close()
                 return None
             self.packet, self.moved = None, now
-        raw = ctypes.string_at(self.view, MAP_SIZE)
+        raw = ctypes.string_at(self.view, self.size)
         if raw[:4] != self.packet:
             self.packet, self.moved = raw[:4], now
         elif now - self.moved > 5:  # paused or closed: let go, so a restarted game is found again
             self.close()
             return None
         return raw
-
-
-def louder(source: bytes, volume: float) -> bytes:
-    try:
-        with wave.open(io.BytesIO(source), "rb") as src:
-            params, data = src.getparams(), src.readframes(src.getnframes())
-    except (wave.Error, EOFError):
-        return source
-    if params.sampwidth != 2:
-        return source  # a 24-bit or other file plays as it is
-    samples = array.array("h", data)
-    for i, value in enumerate(samples):
-        samples[i] = int(value * volume)
-    return wav_bytes(samples, params.nchannels, params.framerate)
-
-
-def wav_bytes(samples: array.array, channels: int, rate: int) -> bytes:
-    out = io.BytesIO()
-    with wave.open(out, "wb") as dst:
-        dst.setnchannels(channels)
-        dst.setsampwidth(2)
-        dst.setframerate(rate)
-        dst.writeframes(samples.tobytes())
-    return out.getvalue()
 
 
 class BrakeBoard:
@@ -255,39 +234,26 @@ class BrakeSounds:
     """The parking brake of the car being driven: three matched pairs of pull and release."""
 
     def __init__(self, player: Player) -> None:
-        self.player, self.sound, self.made = player, None, None
-        self.pairs: list[dict[bool, tuple[Path, array.array]]] = []
-        self.take, self.last = None, None
-        self.playing: tuple[array.array, float] | None = None
-        self.cuts = 0
+        self.player, self.sound = player, None
+        self.pairs: list[dict[bool, Clip]] = []
+        self.take, self.last, self.voice = None, None, None
 
     def load(self, sound: str | None) -> None:
-        """Have the car's six clips ready at the chosen volume."""
-        self.player.load_settings()
-        wanted = (sound, self.player.brake_volume)
-        if wanted == self.made:
+        """Have the car's six clips ready."""
+        if sound == self.sound:
             return
-        if sound != self.sound:
-            self.sound, self.take, self.last = sound, None, None
-        self.pairs = []
+        self.sound, self.take, self.last, self.pairs = sound, None, None, []
+        if not sound:
+            return
         try:
-            if sound and self.player.brake_volume > 0:
-                with zipfile.ZipFile(HERE / "handbrakes.zip") as pack:
-                    entry = next((c for c in json.loads(pack.read("handbrakes.json"))["cars"] if c["sound"] == sound), None)
-                    for pair in entry["takes"] if entry else []:
-                        self.pairs.append({up: self.ready(pack, pair["pull" if up else "release"]) for up in (True, False)})
-        except (OSError, KeyError, TypeError, ValueError, EOFError, wave.Error, zipfile.BadZipFile) as exc:
-            self.pairs = []
+            with zipfile.ZipFile(HERE / "handbrakes.zip") as pack:
+                entry = next((c for c in json.loads(pack.read("handbrakes.json"))["cars"] if c["sound"] == sound), None)
+                self.pairs = [
+                    {True: Clip(pack.read(pair["pull"])), False: Clip(pack.read(pair["release"]))}
+                    for pair in (entry["takes"] if entry else [])
+                ]
+        except (OSError, KeyError, TypeError, ValueError, zipfile.BadZipFile) as exc:
             log(f"no parking brake sound: {exc}")
-        self.made = wanted
-
-    def ready(self, pack: zipfile.ZipFile, inside: str) -> tuple[Path, array.array]:
-        data = louder(pack.read(inside), self.player.brake_volume)
-        out = self.player.folder / f"{Path(inside).stem}_{round(self.player.brake_volume * 100)}.wav"
-        if not out.exists():
-            out.write_bytes(data)
-        with wave.open(io.BytesIO(data), "rb") as src:
-            return out, array.array("h", src.readframes(src.getnframes()))
 
     def choose(self) -> int:
         fixed = self.player.brake_take
@@ -296,43 +262,29 @@ class BrakeSounds:
         others = [i for i in range(len(self.pairs)) if i != self.last]
         return random.choice(others or [0])
 
-    def play(self, up: bool, now: float) -> str | None:
-        if not self.pairs:
+    def play(self, up: bool) -> str | None:
+        if not self.pairs or self.player.brake_volume <= 0:
             return None
         if up or self.take is None:  # the release belongs to the pull before it
             self.take = self.last = self.choose()
-        path, samples = self.pairs[self.take][up]
-        if self.playing:
-            old, started = self.playing
-            at = int((now - started) * 48000)
-            if at < len(old):
-                path, samples = self.cut_over(old, at, samples)
-        self.player.play(path)
-        self.playing = (samples, now)
+        if self.voice:
+            self.voice.stop(CUT_FADE)  # one lever: turning it around ends the sound it was making
+        self.voice = self.player.mixer.play(self.pairs[self.take][up], self.player.brake_volume)
         return f"{'pull' if up else 'release'}, take {self.take + 1}"
-
-    def cut_over(self, old: array.array, at: int, new: array.array) -> tuple[Path, array.array]:
-        """The new sound with the last one fading out under its start, so cutting it off doesn't click."""
-        mixed, length = array.array("h", new), min(48 * FADE_MS, len(old) - at, len(new))
-        for i in range(length):
-            mixed[i] = max(-32768, min(32767, mixed[i] + int(old[at + i] * (1 - i / length))))
-        self.cuts = (self.cuts + 1) % 4
-        out = self.player.folder / f"cut_{self.cuts}.wav"
-        out.write_bytes(wav_bytes(mixed, 1, 48000))
-        return out, mixed
 
 
 class Player:
-    def __init__(self) -> None:
-        self.folder = Path(tempfile.gettempdir()) / "ks_car_sounds"
-        shutil.rmtree(self.folder, ignore_errors=True)
-        self.folder.mkdir(exist_ok=True)
-        self.on = True
-        self.volume, self.stamp = DEFAULT_SETTINGS["volume"], None
+    """The settings, and the turn signal clips of the car being driven."""
+
+    def __init__(self, mixer: Mixer | None) -> None:
+        self.mixer = mixer
+        self.on, self.stamp = True, None
+        self.volume = DEFAULT_SETTINGS["volume"]
         self.brake_volume = DEFAULT_SETTINGS["parking_brake_volume"]
         self.brake_take = DEFAULT_SETTINGS["parking_brake_take"]
         self.takes: dict[str, list[str]] = {}
         self.pack_stamp, self.spare = None, "toyota_gr86"
+        self.made, self.clips = None, []
 
     def load_settings(self) -> None:
         path = HERE / "settings.json"
@@ -366,33 +318,29 @@ class Player:
             self.takes, self.pack_stamp = takes, stamp
         return self.takes
 
-    def prepare(self, sound: str, car: str = "") -> list[Path]:
-        """The car's sounds at the chosen volume, as ready files. Empty when there are none."""
-        self.load_settings()
-        own, ready = self.own(car), []
+    def prepare(self, sound: str | None, car: str = "") -> list[Clip]:
+        """The car's clicks, read again only when the car or a file changed. Empty when there are none."""
+        if not sound:
+            return []
+        own = None
         try:
-            files = [own] if own else self.pack().get(sound) or self.pack().get(self.spare) or []
-            for number, file in enumerate(files, 1):
-                stamp = own.stat().st_mtime_ns if own else self.pack_stamp
-                name = own.stem if own else f"{sound}_{number}"
-                out = self.folder / f"{name}_{stamp}_{round(self.volume * 100)}.wav"
-                if not out.exists():
-                    if own:
-                        source = own.read_bytes()
-                    else:
-                        with zipfile.ZipFile(HERE / "sounds.zip") as pack:
-                            source = pack.read(file)
-                    out.write_bytes(louder(source, self.volume))
-                ready.append(out)
+            own = self.own(car)
+            wanted = (sound, own, own.stat().st_mtime_ns if own else (HERE / "sounds.zip").stat().st_mtime_ns)
+            if wanted == self.made:
+                return self.clips
+            if own:
+                clips = [Clip(own.read_bytes())]
+            else:
+                files = self.pack().get(sound) or self.pack().get(self.spare) or []
+                with zipfile.ZipFile(HERE / "sounds.zip") as pack:
+                    clips = [Clip(pack.read(file)) for file in files]
+            self.made, self.clips = wanted, clips
+        except ValueError as exc:  # not a WAV this can play; say so once
+            log(f"{own.name if own else 'sounds.zip'}: {exc}")
+            self.made, self.clips = wanted, []
         except (OSError, KeyError, zipfile.BadZipFile):
-            pass  # being replaced right now, or damaged: the next check tries again
-        return ready
-
-    def play(self, path: Path, wait: bool = False) -> None:
-        import winsound
-
-        flags = winsound.SND_FILENAME | winsound.SND_NODEFAULT | (0 if wait else winsound.SND_ASYNC)
-        winsound.PlaySound(str(path), flags)
+            return []  # being replaced right now, or damaged: the next check tries again
+        return self.clips
 
 
 def decode(raw: bytes) -> tuple[bool, bool, bool, bool, int, str]:
@@ -413,11 +361,12 @@ def log(text: str) -> None:
         pass
 
 
-def follow(game, player: Player, cars: Cars, board, menu, still_wanted) -> None:
+def follow(game, player: Player, cars: Cars, board, menu, still_wanted, notes=None) -> None:
     lever, car, sound, ready, next_check, turn = Lever(), None, None, [], 0.0, 0
-    brake, brake_sound = BrakeSounds(player), None
+    brake, mixer = BrakeSounds(player), player.mixer
     while True:
         now = time.monotonic()
+        mixer.tick()
         if now >= next_check:
             next_check = now + 1
             if not still_wanted():
@@ -428,36 +377,40 @@ def follow(game, player: Player, cars: Cars, board, menu, still_wanted) -> None:
                     keep_settings(said["settings"])
                 except OSError as exc:
                     log(f"settings not saved: {exc}")
-            if sound:
-                ready = player.prepare(sound, car)
-            brake.load(brake_sound)
+            player.load_settings()
+            ready = player.prepare(sound, car)
             if said and said["tried"] == "signal" and ready:
-                player.play(ready[0])
+                mixer.play(ready[0], player.volume)
             elif said and said["tried"] == "brake":
-                brake.play(True, now)
+                brake.play(True)
         moved = board.news()
         raw = game.read()
         if raw is None:
-            time.sleep(0.5)
+            time.sleep(0.02 if mixer.voices else 0.5)
             continue
         live, left, right, hazard, steer, name = decode(raw)
         if name and name != car:
             car = name
             sound, why = cars.find(name)
-            ready = player.prepare(sound, car) if sound else []
-            brake_sound = cars.find_brake(name)
-            brake.load(brake_sound)
-            log(f"{name}: {sound or 'no sound'} ({why}), parking brake: {brake_sound or 'no sound'}")
+            ready = player.prepare(sound, car)
+            brake.load(cars.find_brake(name))
+            log(f"{name}: {sound or 'no sound'} ({why}), parking brake: {brake.sound or 'no sound'}")
         if moved is not None and live and player.on:
-            played = brake.play(moved, now)
+            played = brake.play(moved)
             if played:
                 log(f"parking brake {played}, {car}")
         if lever.step(live, left, right, hazard, steer) and ready and player.on:
-            player.play(ready[turn % len(ready)])
+            mixer.play(ready[turn % len(ready)], player.volume)
             turn += 1
             log(f"click, {car}")
         elif lever.by_hand:
             log("signal off by hand, no click")
+        if notes and live:
+            try:
+                notes.step(now, car, raw)
+            except Exception as exc:
+                log(f"no more notes: {exc}")
+                notes = None
         time.sleep(CHECK_EVERY)
 
 
@@ -473,7 +426,7 @@ def check(cars: Cars, player: Player) -> int:
             problems.append(f"{name}: not a plain WAV ({exc})")
             return
         if p.sampwidth != 2:
-            problems.append(f"{name}: {p.sampwidth * 8}-bit, so it ignores the volume setting (16-bit works best)")
+            problems.append(f"{name}: {p.sampwidth * 8}-bit, which plays fine but can't be checked here")
             return
         samples = array.array("h", raw)
         peak = max((abs(v) for v in samples), default=0)
@@ -550,41 +503,72 @@ def only_one() -> bool:
     return ctypes.get_last_error() != 183
 
 
+def test(cars: Cars, player: Player, name: str) -> int:
+    """Every sound of a car one after the other, then both kinds at once."""
+    player.spare = cars.other
+    player.load_settings()
+    sound, why = cars.find(name)
+    clicks, brake = player.prepare(sound, name), BrakeSounds(player)
+    brake.load(cars.find_brake(name))
+    print(f"{name}: {sound or 'no sound'} ({why}), parking brake: {brake.sound or 'no sound'}")
+
+    def one(clip: Clip, volume: float) -> None:
+        player.mixer.play(clip, volume)
+        time.sleep(clip.seconds if player.mixer.simple else 0)
+        player.mixer.wait()
+        time.sleep(0.4)
+
+    for clip in clicks:
+        one(clip, player.volume)
+    for pair in brake.pairs:
+        one(pair[True], player.brake_volume)
+        one(pair[False], player.brake_volume)
+    if clicks and brake.pairs and not player.mixer.simple:
+        print("Both at once")
+        player.mixer.play(brake.pairs[0][True], player.brake_volume)
+        time.sleep(0.15)
+        one(clicks[0], player.volume)
+    player.mixer.close()
+    return 0
+
+
+def notes():
+    """Writes down live data the coming sounds need, until it has been checked (see live_notes.py)."""
+    try:
+        from live_notes import Notes
+
+        return Notes(GameData)
+    except Exception as exc:  # optional: the sounds never depend on it
+        if not isinstance(exc, ImportError):
+            log(f"no notes: {exc}")
+        return None
+
+
 def main() -> int:
     args = argparse.ArgumentParser()
     args.add_argument("--parent", type=int)
     args.add_argument("--test", nargs="?", const="Mazda MX-5 NA")
     args.add_argument("--check", action="store_true")
     opts = args.parse_args()
-    cars, player = Cars(), Player()
-    player.spare = cars.other
+    cars = Cars()
     if opts.check:
+        player = Player(None)
         result = check(cars, player)
         refresh_page(cars, player)
         return result
     if opts.test:
-        sound, why = cars.find(opts.test)
-        print(f"{opts.test}: {sound or 'no sound'} ({why})")
-        if sound:
-            for path in player.prepare(sound, opts.test):
-                player.play(path, wait=True)
-                time.sleep(0.5)
-        brake = BrakeSounds(player)
-        brake.load(cars.find_brake(opts.test))
-        print(f"Parking brake: {brake.sound or 'no sound'}")
-        for pair in brake.pairs:
-            for up in (True, False):
-                player.play(pair[up][0], wait=True)
-                time.sleep(0.5)
-        return 0
+        return test(cars, Player(Mixer()), opts.test)
     if not only_one():
         print("KS Car Sounds is already running.")
         return 0
     log("on")
+    player = Player(Mixer(log))
+    player.spare = cars.other
     try:
-        follow(GameData(), player, cars, BrakeBoard(), SideMenu(), parent_check(opts.parent))
+        follow(GameData(MAP_NAME, MAP_SIZE), player, cars, BrakeBoard(), SideMenu(), parent_check(opts.parent), notes())
     except KeyboardInterrupt:
         pass
+    player.mixer.close()
     log("off")
     return 0
 
