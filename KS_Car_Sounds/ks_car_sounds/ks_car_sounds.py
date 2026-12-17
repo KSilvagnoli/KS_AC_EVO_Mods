@@ -77,7 +77,7 @@ import soundset
 import speed_chime
 import switches
 
-VERSION = "1.8.0"
+VERSION = "1.8.1"
 HERE = Path(__file__).resolve().parent
 MAP_NAME = "Local\\acevo_pmf_graphics"
 MAP_SIZE = 3200
@@ -643,10 +643,19 @@ def parent_check(pid: int | None):
 
 
 def only_one() -> bool:
-    """The name is the one this mod had first, so an old copy started by EifelRP steps aside too."""
+    """Says in the log why it stops, or that the first version of this mod runs as well."""
     k = ctypes.WinDLL("kernel32", use_last_error=True)
-    k.CreateMutexW(None, False, "KS_Signal_Sounds")
-    return ctypes.get_last_error() != 183
+
+    def taken(name: str) -> bool:
+        k.CreateMutexW(None, False, name)
+        return ctypes.get_last_error() == 183
+
+    if taken("KS_Car_Sounds"):
+        log("another copy of KS Car Sounds is already running, so this one stops")
+        return False
+    if taken("KS_Signal_Sounds"):  # what the first version called itself; one that starts later steps aside
+        log("the old ks_signal_sounds is running too: turn signal and parking brake play twice until it's closed")
+    return True
 
 
 def test(cars: Cars, player: Player, name: str) -> int:
@@ -728,7 +737,6 @@ def main() -> int:
     if opts.test:
         return test(cars, Player(Mixer()), opts.test)
     if not only_one():
-        print("KS Car Sounds is already running.")
         return 0
     log(f"on, version {VERSION}")
     player = Player(Mixer(log))

@@ -1,5 +1,9 @@
 # KS Car Sounds changelog
 
+## 1.8.1, 2026-12-16
+- Fixed: no sound at all when the first version of this mod, `ks_signal_sounds`, was running too. Some EifelRP versions start it.
+- `log.txt` now says so when a second copy stops, or when the old program is still running.
+
 ## 1.8.0, 2026-12-16
 - New: light switch, wipers, high beam and hazard button. Pedals. Warning tones. Ignition click and fuel pump. Radiator fan. Brake squeal. Rattles and creaks. Reverse gear. 65 mph chime. Passengers. Each has its own volume.
 - With EifelRP, the passenger and the car's wear and damage now change what you hear. Without it, rattles follow the damage the game shows.

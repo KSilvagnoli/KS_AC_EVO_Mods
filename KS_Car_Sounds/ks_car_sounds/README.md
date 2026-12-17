@@ -1,6 +1,6 @@
 # KS Car Sounds
 
-**Version 1.8.0** for Assetto Corsa EVO 0.10. Adds car sounds the game leaves out:
+**Version 1.8.1** for Assetto Corsa EVO 0.10. Adds car sounds the game leaves out:
 
 - **Turn signal lever** clicking back after a turn. 47 cars have their own sound.
 - **Parking brake** going on and off. 47 cars, levers and electric switches.
