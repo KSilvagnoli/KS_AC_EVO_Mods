@@ -1,0 +1,33 @@
+# KS Trip Computer
+
+**Version 1.0.0** for Assetto Corsa EVO 0.10. A small window with the numbers a car's trip computer shows:
+
+- **Right now:** fuel economy at this moment.
+- **Average:** fuel economy of the trip.
+- **Range:** how far the fuel left takes you, going by how you drove over the last few miles. It turns amber under 30 miles and red under 10.
+- **Distance and time** of the trip.
+- **Average speed, fuel left and fuel used,** if you switch them on.
+
+In US or metric units. Electric cars show the charge of the battery instead. Display only: it never changes the car or your save.
+
+## You need
+
+- [ACE UI App Loader](https://github.com/dreasgrech/ACEUIAppLoader) 0.28 or newer
+
+## Install
+
+1. Close the game. Replacing these files while it runs can crash it.
+2. Copy `mods` and `Video` from this folder into `Saved Games\ACE` in your user folder. The file in `Video` is empty on purpose: it tells the loader the app is there.
+3. Start the game. The app is in the side menu, and in Settings > Gameplay > UI APPS.
+
+**Remove:** delete `mods\uiresources\ACEUIAppLoader\kstripcomputer` and `Video\ACEUIAppLoader-kstripcomputer.settingspreset`.
+
+## Use
+
+Drag the window where you want it. Right-click it for the settings: which numbers to show, a list or one line, size, background, and keys to hide it or start a new trip.
+
+**The trip** starts at zero when you change cars, or only when you press Reset, whichever you choose. It survives menus and restarting the game.
+
+**The range** shows up after the first 1,000 feet or so in a car. After that the mod remembers what that car uses, so next time it's there right away.
+
+**With fuel use switched off** in the game, the economy shows 99.9 and the range stays empty.

@@ -1,0 +1,151 @@
+/*
+ * KS Trip Computer -- stylesheet. Everything inside is sized in em, so one font-size scales it all.
+ */
+
+.ks-trip {
+    position: absolute;
+    left: 2rem;
+    top: 12rem;
+    display: flex;
+    flex-direction: column;
+    width: 11.5em;
+    border: 2px solid transparent;
+    color: rgba(255, 255, 255, 0.75);
+    font-family: var(--font-family-main);
+    font-size: 1rem;
+    cursor: pointer;
+}
+
+.ks-trip.dragging {
+    border-color: #fff;
+}
+
+.ks-trip.kt-no-car {
+    visibility: hidden !important;
+}
+
+body.hide-hud .ks-trip {
+    visibility: hidden !important;
+}
+
+.ks-trip .kt-back {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 100%;
+    background: #000;
+}
+
+.ks-trip .kt-header {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 1.7em;
+    padding: 0 0.7em;
+    color: #fff;
+    font-weight: 600;
+}
+
+.ks-trip .kt-title {
+    font-size: 0.65em;
+    letter-spacing: 0.06em;
+}
+
+.ks-trip .kt-reset {
+    padding: 0.25em 0.6em;
+    background: rgba(255, 255, 255, 0.14);
+    color: #fff;
+    font-size: 0.58em;
+    letter-spacing: 0.06em;
+}
+
+.ks-trip .kt-reset:hover {
+    background: #bd0000;
+}
+
+.ks-trip .kt-rows {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    padding: 0.15em 0.7em 0.45em 0.7em;
+}
+
+.ks-trip .kt-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 1.5em;
+}
+
+.ks-trip .kt-row.kt-off {
+    display: none;
+}
+
+.ks-trip .kt-label {
+    font-size: 0.7em;
+}
+
+.ks-trip .kt-reading {
+    display: flex;
+    align-items: center;
+}
+
+.ks-trip .kt-value {
+    color: #fff;
+    font-size: 1.05em;
+    font-weight: 600;
+}
+
+.ks-trip .kt-unit {
+    width: 4.2em;
+    padding-left: 0.4em;
+    font-size: 0.6em;
+}
+
+.ks-trip .kt-row.kt-low .kt-value {
+    color: #ffb42e;
+}
+
+.ks-trip .kt-row.kt-empty .kt-value {
+    color: #ff5a4d;
+}
+
+/* One line across, for above or below the dashboard. */
+.ks-trip.kt-strip {
+    flex-direction: row-reverse;
+    align-items: center;
+    width: auto;
+}
+
+.ks-trip.kt-strip .kt-title {
+    display: none;
+}
+
+.ks-trip.kt-strip .kt-header {
+    height: auto;
+    padding: 0 0.7em 0 0;
+}
+
+.ks-trip.kt-strip .kt-rows {
+    flex-direction: row;
+    padding: 0.35em 0.3em;
+}
+
+.ks-trip.kt-strip .kt-row {
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: auto;
+    min-width: 4.6em;
+    padding: 0 0.5em;
+}
+
+.ks-trip.kt-strip .kt-label {
+    font-size: 0.55em;
+}
+
+.ks-trip.kt-strip .kt-unit {
+    width: auto;
+}
