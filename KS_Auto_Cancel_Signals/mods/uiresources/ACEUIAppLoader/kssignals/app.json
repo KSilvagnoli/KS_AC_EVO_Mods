@@ -1,5 +1,5 @@
 {
-  "version": "1.1.0",
+  "version": "1.1.1",
   "title": "KS Auto Cancel Signals",
   "pages": ["hud.html", "menu.html", "singleplayer.html", "multiplayer.html", "vehicles.html", "ingame.html"],
   "scripts": ["kssignals.js"]
