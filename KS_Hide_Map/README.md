@@ -1,6 +1,6 @@
 # KS Hide Map
 
-**Version 1.1.0** for Assetto Corsa EVO 0.10. Hides the game's own map on the HUD, to make room for another one.
+**Version 1.1.1** for Assetto Corsa EVO 0.10. Hides the game's own map on the HUD, to make room for another one.
 
 ## You need
 

@@ -9,7 +9,7 @@ Small mods that make the cars and the game feel more real. Made for Assetto Cors
 | [KS Auto Cancel Signals](KS_Auto_Cancel_Signals/README.md) | Turn signals switch off after the turn, like in a real car | 1.1.0 | [Changes](KS_Auto_Cancel_Signals/CHANGELOG.md) |
 | [KS Pop-up Headlights](KS_Popup_Headlights/README.md) | Pop-up headlights close when you switch the lights off | 1.0.0 | [Changes](KS_Popup_Headlights/CHANGELOG.md) |
 | [KS Imperial Units](KS_Imperial_Units/README.md) | mph, miles and feet, gallons, °F and hp instead of metric | 1.1.0 | [Changes](KS_Imperial_Units/CHANGELOG.md) |
-| [KS Hide Map](KS_Hide_Map/README.md) | Hides the game's own map, to make room for another one | 1.1.0 | [Changes](KS_Hide_Map/CHANGELOG.md) |
+| [KS Hide Map](KS_Hide_Map/README.md) | Hides the game's own map, to make room for another one | 1.1.1 | [Changes](KS_Hide_Map/CHANGELOG.md) |
 
 ## Install a mod
 

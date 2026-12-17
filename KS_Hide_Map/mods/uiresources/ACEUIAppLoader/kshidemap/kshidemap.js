@@ -17,10 +17,19 @@
     ];
 
     const options = ACEUIAppLoader.settings.define("kshidemap", [
-        { key: "minimap", type: "toggle", label: "Hide the free roam mini map", value: true },
-        { key: "trackmap", type: "toggle", label: "Hide the racing track map", value: false },
-        { key: "hotkey", type: "key", label: "Show / hide key", value: "" }
-    ]);
+        {
+            key: "minimap", type: "toggle", label: "Hide the free roam mini map", value: true,
+            hint: "The game's own map in free roam. Hide it when you use another map."
+        },
+        {
+            key: "trackmap", type: "toggle", label: "Hide the racing track map", value: false,
+            hint: "The outline of the track with the other cars, during races."
+        },
+        {
+            key: "hotkey", type: "key", label: "Show / hide key", value: "",
+            hint: "A key that brings the map back or hides it. Click, then press a key, for example M. Delete removes it."
+        }
+    ], { width: "26rem", hints: "footer" });
 
     const EVONAV_CHECK_MS = 500;
 
