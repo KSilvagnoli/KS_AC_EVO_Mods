@@ -1,5 +1,7 @@
 # KS Mods for Assetto Corsa EVO
 
+![KS Mods: car sounds, dash lights, a trip computer and more](images/hero.png)
+
 ![An MX-5 at the Touristenfahrten meeting point at dusk, with KS Dash Lights and the KS Trip Computer gauges on the dashboard](images/in_game.jpg)
 
 Nine small mods that add the things I missed while driving around: the click of the turn signal, a check engine light, a parking brake that stays on, miles instead of kilometers. They're all free, and you can install only the ones you like.
@@ -25,8 +27,6 @@ Tested on game version 0.10.2.
 | [Hide Map](#hide-map) | Hides the game's own map | |
 
 There's also [EifelRP](#eifelrp-extended), my extended version of somebody else's great mod.
-
-![The mods' own windows: car sounds, dash lights, the trip computer and more](images/hero.png)
 
 **Is something missing from this list?** [Tell me what to make next](#got-an-idea-for-a-mod).
 
