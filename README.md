@@ -1,1 +1,25 @@
-# ACEVO_KS_Mods
+# KS mods for Assetto Corsa EVO
+
+Small mods that make the cars and the game feel more real. Made for Assetto Corsa EVO 0.10.
+
+| Mod | What it does | Version | History |
+|---|---|---|---|
+| [KS Imperial Units](KS_Imperial_Units/README.md) | mph, miles and feet, gallons, °F and hp instead of metric | 1.1.0 | [Changes](KS_Imperial_Units/CHANGELOG.md) |
+
+## Install a mod
+
+1. Download this repository: green **Code** button, then **Download ZIP**.
+2. Open the mod's folder and follow its README. Each mod works on its own.
+
+Most of them need the [ACE UI App Loader](https://github.com/dreasgrech/ACEUIAppLoader) 0.28 or newer.
+
+**An older version:** open the branch list at the top left, choose **Tags**, and pick for example `KS_Car_Sounds-v1.6.1`. Then download that ZIP.
+
+## For anyone working in this repository
+
+- One folder per mod, with a `README.md` (what it does, how to install) and a `CHANGELOG.md`. The folder always holds the newest version.
+- One commit per new version, tagged `Mod_Name-v1.2.0`. New features raise the second number, fixes the third.
+- The version in the mod, its README, its changelog, the table above and the tag must match.
+- Don't commit settings, logs, saves or paths with a user name.
+- Every recording, picture or piece of code from someone else is credited, and its license allows sharing.
+- Several people and tools push here: fetch first, and only touch your own mod's folder and its row above.

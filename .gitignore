@@ -1,0 +1,6 @@
+__pycache__/
+settings.json
+log.txt
+live_data.txt
+on_board.json
+*.tmp
