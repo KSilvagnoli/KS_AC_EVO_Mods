@@ -84,7 +84,7 @@ The phone's route also shows on the map of the in-game mod KS EvoNav.
 
 Use EifelRP on your own phone or tablet over your home Wi-Fi: take jobs, set routes, use the bank and the garage.
 
-- **How:** Settings, **Real Phone** ON, **Pair a Phone**, then scan the QR code. Step by step: [real_phone.md](../research/real_phone.md).
+- **How:** Settings, **Real Phone** ON, **Pair a Phone**, then scan the QR code. Your phone has to be on the same home network as the PC, not on guest Wi-Fi.
 - **Numbers:** a code has 6 digits, works once, for 5 minutes, and is void after 5 wrong tries. Up to 10 phones. The port is always 18777.
 - **Switch:** Real Phone. **OFF** at first.
 - **Safety:** only paired phones get in. The connection is plain HTTP, so use it at home only, not on public or shared Wi-Fi. A paired phone can do everything in your career, including a reset.

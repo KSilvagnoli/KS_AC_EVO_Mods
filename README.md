@@ -6,6 +6,8 @@ Nine small mods that add the things I missed while driving around: the click of 
 
 **[Download the latest version](https://github.com/KSilvagnoli/KS_AC_EVO_Mods/releases/latest)** · [What you need](#what-you-need) · [How to install](#install) · [Something doesn't work](#if-something-doesnt-work)
 
+[![Support me on Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/kevinsilvagnoli)
+
 Tested on game version 0.10.2. The pictures show the mods' own windows. Shots from inside the game are coming.
 
 | Mod | What it does | Needs Python |
@@ -239,6 +241,10 @@ Still stuck? [Open an issue](https://github.com/KSilvagnoli/KS_AC_EVO_Mods/issue
 A phone next to the game, with jobs, money, cars and maps for Eifel free roam. The idea and the original are by stralec: **[get the original EifelRP here](https://github.com/stralec/EifelRP)**. My version adds more on top of it and has its own installation, so it isn't part of the releases on this page.
 
 [About my version](EifelRP/README.md) · [Changes](EifelRP/CHANGELOG.md)
+
+## Say thanks
+
+Every KS mod is free and stays free, with nothing held back. If one of them made your drives better, you can [leave a tip on Ko-fi](https://ko-fi.com/kevinsilvagnoli). It's completely optional. Telling me what you'd like to see next helps just as much: [open an issue](https://github.com/KSilvagnoli/KS_AC_EVO_Mods/issues).
 
 ## Made with AI
 

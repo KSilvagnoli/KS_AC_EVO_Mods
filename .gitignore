@@ -5,3 +5,4 @@ live_data.txt
 on_board.json
 *.tmp
 dist/
+EifelRP/research/

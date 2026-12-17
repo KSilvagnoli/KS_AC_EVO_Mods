@@ -161,7 +161,6 @@ EifelRP/
 ├── data/                       # Created at runtime: SQLite save DB & cached map vectors
 ├── ingame/                     # Optional in-game apps: KS Workshop, KS Weight, KS Cargo, and two test apps
 ├── docs/                       # FEATURES.md and INSTALL.md
-├── research/                   # Notes: what was found out about the game, and how it was tested
 ├── tests/                      # python -m unittest discover tests
 └── tools/                      # Cargo package maker, measuring and inspection tools
 ```

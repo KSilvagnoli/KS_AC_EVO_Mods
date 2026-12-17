@@ -17,7 +17,7 @@ Good to know:
 - Your career is in `data/eifel_rpg.db`. Keep that file when you update, and make a copy of it now and then.
 - Run only one copy of EifelRP at a time. Two folders have two separate careers.
 - You can bring a save from the original EifelRP 0.2.0: close EifelRP and copy `data/eifel_rpg.db` over. The original can still open it afterwards.
-- To use your own phone or tablet, see [research/real_phone.md](../research/real_phone.md).
+- To use your own phone or tablet, see "Real Phone" in [FEATURES.md](FEATURES.md).
 
 ## 2. In-game apps (optional)
 

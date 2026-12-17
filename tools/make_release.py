@@ -25,6 +25,7 @@ SKIP = {"__pycache__", "log.txt", "settings.json"}
 FIRST = "READ ME FIRST.txt"
 GAME = "0.10.2"  # the newest version of the game the mods were tested with
 SITE = "https://github.com/KSilvagnoli/KS_AC_EVO_Mods"
+TIPS = "https://ko-fi.com/kevinsilvagnoli"
 LOADER = "https://github.com/dreasgrech/ACEUIAppLoader/releases/latest"
 PYTHON = "https://www.python.org/downloads/"
 NEEDS_PYTHON = ("KS_Car_Sounds", "KS_Look_Around", "KS_Parking_Brake")
@@ -85,7 +86,8 @@ def read_me(mods: tuple[str, ...]) -> str:
     lines += ["", "How to install"] + [f"  {number}. {step}" for number, step in enumerate(steps, 1)]
     if several:
         lines += ["", "Don't want all of them? Switch a mod off in the side menu, or download only the ones you like."]
-    lines += ["", "Updating? Do the same over the old files. Your settings stay.", "", f"More about each mod: the folder \"{GUIDES}\"", f"Pictures, help and new versions: {SITE}", ""]
+    lines += ["", "Updating? Do the same over the old files. Your settings stay.", "", f"More about each mod: the folder \"{GUIDES}\"", f"Pictures, help and new versions: {SITE}",
+              f"The mods are free. If you like them, you can leave a tip: {TIPS}", ""]
     return "\n".join(lines)
 
 
@@ -110,7 +112,8 @@ def notes() -> str:
               f"- [ACE UI App Loader]({LOADER}) 0.28 or newer, for the mods marked above",
               f"- [Python]({PYTHON}) 3.10 or newer, for the mods marked above", "",
               f"Each zip has a `{FIRST}` with the steps. They're also on the [front page]({SITE}#install).", "",
-              "**Updating?** Close the game and unzip over the old files. Your settings stay.", "", "## Newest changes", ""]
+              "**Updating?** Close the game and unzip over the old files. Your settings stay.", "",
+              f"The mods are free. If you like them, you can [leave a tip on Ko-fi]({TIPS}).", "", "## Newest changes", ""]
     for mod in MODS:
         title, version = title_and_version(mod)
         lines += [f"**{title} {version}**", "", newest_changes(mod), ""]
