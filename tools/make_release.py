@@ -72,7 +72,7 @@ def pack(name: str, mods: tuple[str, ...]) -> None:
 
 def notes() -> str:
     lines = ["**New here?** Get `KS_Mods_All.zip` for everything, or only the mods you want. How to install them is on the "
-             "[front page](https://github.com/KSilvagnoli/ACEVO_KS_Mods#install).", "",
+             "[front page](https://github.com/KSilvagnoli/KS_AC_EVO_Mods#install).", "",
              "**Updating?** Close the game and unzip over the old files. Your settings stay.", "", "| Mod | Version | Download |", "|---|---|---|"]
     for mod in MODS:
         title, version = title_and_version(mod)

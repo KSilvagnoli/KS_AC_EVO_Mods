@@ -19,9 +19,9 @@
 - **65 mph chime** in the AE86, as Japanese cars once had. Six more can have it too, see Use.
 - **Passengers** who get in, buckle up, gasp and laugh. Only with EifelRP, because the game has no passengers.
 
-**[Download](https://github.com/KSilvagnoli/ACEVO_KS_Mods/releases/latest/download/KS_Car_Sounds.zip)** · [All KS mods](https://github.com/KSilvagnoli/ACEVO_KS_Mods)
+**[Download](https://github.com/KSilvagnoli/KS_AC_EVO_Mods/releases/latest/download/KS_Car_Sounds.zip)** · [All KS mods](https://github.com/KSilvagnoli/KS_AC_EVO_Mods)
 
-![The mod in the game's menu](https://raw.githubusercontent.com/KSilvagnoli/ACEVO_KS_Mods/main/images/car_sounds_switches.png)
+![The mod in the game's menu](https://raw.githubusercontent.com/KSilvagnoli/KS_AC_EVO_Mods/main/images/car_sounds_switches.png)
 
 ## You need
 

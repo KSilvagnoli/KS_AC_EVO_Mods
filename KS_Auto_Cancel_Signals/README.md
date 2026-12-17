@@ -2,9 +2,9 @@
 
 **Version 1.1.1** for Assetto Corsa EVO 0.10. Switches the turn signal off after the turn, like a real car. A lane change or a gentle bend leaves it on, like in real life.
 
-**[Download](https://github.com/KSilvagnoli/ACEVO_KS_Mods/releases/latest/download/KS_Auto_Cancel_Signals.zip)** · [All KS mods](https://github.com/KSilvagnoli/ACEVO_KS_Mods)
+**[Download](https://github.com/KSilvagnoli/KS_AC_EVO_Mods/releases/latest/download/KS_Auto_Cancel_Signals.zip)** · [All KS mods](https://github.com/KSilvagnoli/KS_AC_EVO_Mods)
 
-![The mod in the game's menu](https://raw.githubusercontent.com/KSilvagnoli/ACEVO_KS_Mods/main/images/signals_settings.png)
+![The mod in the game's menu](https://raw.githubusercontent.com/KSilvagnoli/KS_AC_EVO_Mods/main/images/signals_settings.png)
 
 ## You need
 

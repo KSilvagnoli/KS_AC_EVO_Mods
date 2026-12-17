@@ -2,7 +2,7 @@
 
 **Version 1.0.0** for Assetto Corsa EVO 0.10. Closes pop-up headlights when you switch the lights off. The game leaves them up. Headlights you raise by hand stay up until you lower them.
 
-**[Download](https://github.com/KSilvagnoli/ACEVO_KS_Mods/releases/latest/download/KS_Popup_Headlights.zip)** · [All KS mods](https://github.com/KSilvagnoli/ACEVO_KS_Mods)
+**[Download](https://github.com/KSilvagnoli/KS_AC_EVO_Mods/releases/latest/download/KS_Popup_Headlights.zip)** · [All KS mods](https://github.com/KSilvagnoli/KS_AC_EVO_Mods)
 
 ## You need
 
