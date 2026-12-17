@@ -59,7 +59,7 @@ import popup_headlights
 import shifter
 import soundset
 
-VERSION = "1.6.0"
+VERSION = "1.6.1"
 HERE = Path(__file__).resolve().parent
 MAP_NAME = "Local\\acevo_pmf_graphics"
 MAP_SIZE = 3200
@@ -406,7 +406,7 @@ def log(text: str) -> None:
         pass
 
 
-def follow(game, player: Player, cars: Cars, board, menu, still_wanted, notes=None, physics=None) -> None:
+def follow(game, player: Player, cars: Cars, board, menu, still_wanted, physics=None) -> None:
     lever, car, sound, ready, next_check, turn = Lever(), None, None, [], 0.0, 0
     brake, mixer = BrakeSounds(player), player.mixer
     engine, next_engine = engine_ticking.EngineTicking(mixer, log), 0.0
@@ -485,12 +485,6 @@ def follow(game, player: Player, cars: Cars, board, menu, still_wanted, notes=No
             log(f"click, {car}")
         elif lever.by_hand:
             log("signal off by hand, no click")
-        if notes and live:
-            try:
-                notes.step(now, car, raw)
-            except Exception as exc:
-                log(f"no more notes: {exc}")
-                notes = None
         time.sleep(CHECK_EVERY)
 
 
@@ -619,7 +613,7 @@ def test(cars: Cars, player: Player, name: str) -> int:
     if lever.sounds.clips:
         print("Paddles" if lever.paddles else "Gear lever")
         for event in ("paddle_up", "paddle_down") if lever.paddles else ("in", "out", "in", "out", "in_hard", "out", "reverse"):
-            one(lever.sounds.pick(event), player.settings["shifter_volume"] * shifter.LOUDEST)
+            one(lever.sounds.pick(event), player.settings["shifter_volume"] * shifter.LOUDEST * (shifter.PADDLES if lever.paddles else 1.0))
     things = cargo.Cargo(player.mixer)
     things.volume, things.picked = player.settings["cargo_volume"], list(player.settings["cargo"])
     if things.picked:
@@ -645,18 +639,6 @@ def test(cars: Cars, player: Player, name: str) -> int:
     return 0
 
 
-def notes():
-    """Writes down live data the coming sounds need, until it has been checked (see live_notes.py)."""
-    try:
-        from live_notes import Notes
-
-        return Notes(GameData)
-    except Exception as exc:  # optional: the sounds never depend on it
-        if not isinstance(exc, ImportError):
-            log(f"no notes: {exc}")
-        return None
-
-
 def main() -> int:
     args = argparse.ArgumentParser()
     args.add_argument("--parent", type=int)
@@ -678,7 +660,7 @@ def main() -> int:
     player = Player(Mixer(log))
     player.spare = cars.other
     try:
-        follow(GameData(MAP_NAME, MAP_SIZE), player, cars, BrakeBoard(), SideMenu(), parent_check(opts.parent), notes(),
+        follow(GameData(MAP_NAME, MAP_SIZE), player, cars, BrakeBoard(), SideMenu(), parent_check(opts.parent),
                GameData(*engine_ticking.PHYSICS))
     except KeyboardInterrupt:
         pass

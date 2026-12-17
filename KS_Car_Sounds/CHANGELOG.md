@@ -1,5 +1,11 @@
 # KS Car Sounds changelog
 
+## 1.6.1, 2026-12-16
+- The shifter's credits are complete.
+- Paddles are quieter than the gear lever, and choosing reverse or drive no longer clicks.
+- The shifter is a bit quieter overall.
+- Took out the logger for live data (`live_notes.py`). Everything it was for is checked.
+
 ## 1.6.0, 2026-12-16
 - New: the gear lever leaving a gear and going into the next, reverse, and shift paddles, with their own volume.
 - Before sharing: the shifter's full list of recordings is still missing in `sets/shifter.zip`.

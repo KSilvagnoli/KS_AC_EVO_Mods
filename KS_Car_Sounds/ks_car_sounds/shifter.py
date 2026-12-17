@@ -10,7 +10,7 @@ from soundset import SoundSet
 
 OFF_GEAR = 16  # physics page: 0 is reverse, 1 neutral, 2 first gear and so on
 REVERSE, NEUTRAL = 0, 1
-LOUDEST = 1.0  # the sound at 100 %
+LOUDEST, PADDLES = 0.8, 0.75  # the sound at 100 %, and how loud paddles are next to the lever
 QUICK = 0.2  # seconds from gear to gear
 SETTLED = 1.0  # seconds in a car before a change counts, so getting in plays nothing
 PAUSE = 0.5  # seconds without news (the pause menu) after which a change isn't a shift
@@ -53,7 +53,7 @@ class Shifter:
         if before is None or paused or now - self.since < SETTLED:
             return
         if self.paddles:
-            if gear != NEUTRAL and gear != was:
+            if min(gear, was) > NEUTRAL and gear != was:  # choosing reverse or drive is not a paddle
                 self.play("paddle_up" if gear > was else "paddle_down")
             return
         if before != NEUTRAL:
@@ -74,7 +74,7 @@ class Shifter:
     def play(self, event: str) -> None:
         clip = self.sounds.pick(event)
         if clip and self.volume > 0:
-            self.mixer.play(clip, self.volume * LOUDEST)
+            self.mixer.play(clip, self.volume * LOUDEST * (PADDLES if self.paddles else 1.0))
 
     def sample(self) -> None:
         """What the volume slider plays when it's moved: the car's own, or the Miata's."""
