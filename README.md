@@ -12,6 +12,7 @@ Small mods that make the cars and the game feel more real. Made for Assetto Cors
 | [KS Hide Map](KS_Hide_Map/README.md) | Hides the game's own map, to make room for another one | 1.1.1 | [Changes](KS_Hide_Map/CHANGELOG.md) |
 | [KS Look Around](KS_Look_Around/README.md) | Hold the right mouse button to turn your head while you drive | 1.0.0 | [Changes](KS_Look_Around/CHANGELOG.md) |
 | [KS Trip Computer](KS_Trip_Computer/README.md) | Miles per gallon, miles left in the tank, and the distance and time of your trip | 1.0.0 | [Changes](KS_Trip_Computer/CHANGELOG.md) |
+| [KS Dash Lights](KS_Dash_Lights/README.md) | The small lights of a real dashboard: signals, fuel, check engine, parking brake and more | 1.0.0 | [Changes](KS_Dash_Lights/CHANGELOG.md) |
 | [EifelRP](EifelRP/README.md) | A career next to the game: a phone with jobs, money, cars and maps for Eifel free roam. Extended version of [EifelRP by stralec](https://github.com/stralec/EifelRP) | 0.15.3 | [Changes](EifelRP/CHANGELOG.md) |
 
 ## Install a mod

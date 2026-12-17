@@ -1,0 +1,7 @@
+{
+  "version": "1.0.0",
+  "title": "KS Dash Lights",
+  "pages": ["hud.html"],
+  "styles": ["ksdashlights.css"],
+  "scripts": ["icons.js", "ksdashlights.js"]
+}
