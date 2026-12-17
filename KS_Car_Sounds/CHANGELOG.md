@@ -1,5 +1,9 @@
 # KS Car Sounds changelog
 
+## 1.6.0, 2026-12-16
+- New: the gear lever leaving a gear and going into the next, reverse, and shift paddles, with their own volume.
+- Before sharing: the shifter's full list of recordings is still missing in `sets/shifter.zip`.
+
 ## 1.5.0, 2026-12-16
 - New: cargo that slides, knocks and rattles. 19 kinds, picked in the side menu, on the seat or in the trunk.
 - Another program, such as EifelRP, can say what's on board.

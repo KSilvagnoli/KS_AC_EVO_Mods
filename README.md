@@ -4,7 +4,7 @@ Small mods that make the cars and the game feel more real. Made for Assetto Cors
 
 | Mod | What it does | Version | History |
 |---|---|---|---|
-| [KS Car Sounds](KS_Car_Sounds/README.md) | 47 cars sound like themselves: switches, gear lever, pedals, rattles, brakes, a hot engine ticking, cargo and more | 1.5.0 | [Changes](KS_Car_Sounds/CHANGELOG.md) |
+| [KS Car Sounds](KS_Car_Sounds/README.md) | 47 cars sound like themselves: switches, gear lever, pedals, rattles, brakes, a hot engine ticking, cargo and more | 1.6.0 | [Changes](KS_Car_Sounds/CHANGELOG.md) |
 | [KS Parking Brake](KS_Parking_Brake/README.md) | The handbrake key stays on until you tap it again | 1.1.0 | [Changes](KS_Parking_Brake/CHANGELOG.md) |
 | [KS Auto Cancel Signals](KS_Auto_Cancel_Signals/README.md) | Turn signals switch off after the turn, like in a real car | 1.1.0 | [Changes](KS_Auto_Cancel_Signals/CHANGELOG.md) |
 | [KS Pop-up Headlights](KS_Popup_Headlights/README.md) | Pop-up headlights close when you switch the lights off | 1.0.0 | [Changes](KS_Popup_Headlights/CHANGELOG.md) |

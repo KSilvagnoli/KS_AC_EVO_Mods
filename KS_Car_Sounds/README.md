@@ -1,12 +1,13 @@
 # KS Car Sounds
 
-**Version 1.5.0** for Assetto Corsa EVO 0.10. Adds car sounds the game leaves out:
+**Version 1.6.0** for Assetto Corsa EVO 0.10. Adds car sounds the game leaves out:
 
 - **Turn signal lever** clicking back after a turn. 47 cars have their own sound.
 - **Parking brake** going on and off. 47 cars, levers and electric switches.
 - **Hot engine ticking** after you switch off. It depends on how hard you drove: a gentle trip gives none, a hard drive ticks for several minutes. 45 cars have their own, and race cars borrow a related one.
 - **Pop-up headlights** going up and down. All six cars that have them.
 - **Cargo** that slides in corners, knocks against the side and rattles over bumps. 19 kinds, on the seat or in the trunk.
+- **Gear lever and shift paddles.** The lever sounds as it leaves a gear and as it goes into the next, and quick shifts sound harder. 45 cars.
 
 ## You need
 
@@ -42,4 +43,4 @@ The sounds now start and close with the game. Nothing runs when you don't play, 
 
 ## Credits
 
-The Miata's headlights use "[Pop up headlights.mp3](https://freesound.org/people/TurboTheSergal/sounds/523355/)" by TurboTheSergal, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), edited, filtered, retimed and layered. All other recordings are listed in `Sources.md`, `Handbrake sources.md` and the `Sources.md` inside each zip in `sets`. Keep them with the mod if you share it. Apart from that Miata recording, the sounds are edited to suit each car, not recorded in it.
+The Miata's headlights use "[Pop up headlights.mp3](https://freesound.org/people/TurboTheSergal/sounds/523355/)" by TurboTheSergal, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), edited, filtered, retimed and layered. Its gear lever uses "[Gear Shifts.mp3](https://freesound.org/people/TurboTheSergal/sounds/523348/)" by TurboTheSergal, CC BY 4.0, cut, filtered, resampled, retimed and layered. All other recordings are listed in `Sources.md`, `Handbrake sources.md` and the `Sources.md` inside each zip in `sets`. Keep them with the mod if you share it. Apart from those two Miata recordings, the sounds are edited to suit each car, not recorded in it.

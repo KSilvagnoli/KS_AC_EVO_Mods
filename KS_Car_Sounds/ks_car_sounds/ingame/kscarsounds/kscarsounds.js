@@ -35,6 +35,7 @@
         { key: "brake", type: "range", label: "Parking brake", value: 60, min: 0, max: 100, step: 5, unit: "%", digits: 0 },
         { key: "engine", type: "range", label: "Engine ticking", value: 85, min: 0, max: 100, step: 5, unit: "%", digits: 0 },
         { key: "popups", type: "range", label: "Pop-up headlights", value: 60, min: 0, max: 100, step: 5, unit: "%", digits: 0 },
+        { key: "shifter", type: "range", label: "Shifter", value: 60, min: 0, max: 100, step: 5, unit: "%", digits: 0 },
         { key: "cargo", type: "range", label: "Cargo", value: 60, min: 0, max: 100, step: 5, unit: "%", digits: 0 },
         { key: "more", type: "section", label: "Parking brake" },
         {
@@ -57,8 +58,8 @@
 
         console.log("KSCARSOUNDS " + JSON.stringify({
             on: on, signal: get("signal"), brake: get("brake"), engine: get("engine"),
-            popups: get("popups"), cargo: get("cargo"), where: get("where"), take: get("take"),
-            load: load, tried: tried || ""
+            popups: get("popups"), shifter: get("shifter"), cargo: get("cargo"),
+            where: get("where"), take: get("take"), load: load, tried: tried || ""
         }));
 
         for (let i = 0; i < PUSH_LINES; i += 1) { console.log(PUSH_LINE); }
