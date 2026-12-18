@@ -1,0 +1,390 @@
+/*
+ * KS Sky -- stylesheet. No box, faint until lit. Everything is sized in em, so one font-size scales it all.
+ */
+
+.ks-sky {
+    position: absolute;
+    left: 27%;
+    top: 68%;
+    width: 38em;
+    border: 2px solid transparent;
+    background: rgba(0, 0, 0, 0.01);
+    color: #fff;
+    font-family: var(--font-family-main);
+    font-size: 1rem;
+    text-shadow: 0 0 0.25em rgba(0, 0, 0, 0.8);
+    cursor: pointer;
+}
+
+.ks-sky.dragging {
+    border-color: #fff;
+}
+
+body.hide-hud .ks-sky {
+    visibility: hidden !important;
+}
+
+.ks-sky .sk-back {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 100%;
+    border-radius: 1.2em;
+    background: #000;
+    transition: opacity 0.4s;
+}
+
+.ks-sky .sk-box {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 0.3em 0.5em;
+    transition: opacity 0.4s;
+}
+
+.ks-sky .sk-row {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+}
+
+.ks-sky .sk-side {
+    display: flex;
+    width: 8.6em;
+}
+
+.ks-sky .sk-left {
+    flex-direction: column;
+    align-items: flex-end;
+}
+
+.ks-sky .sk-right {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+}
+
+/* ---- Icons and lamps: the lit one lies on top of the unlit one ---- */
+
+.ks-sky .sk-icon {
+    position: relative;
+    width: 1.35em;
+    height: 1.35em;
+}
+
+.ks-sky .sk-face {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 100%;
+    transition: opacity 0.2s;
+}
+
+.ks-sky .sk-face svg,
+.ks-sky .sk-plus svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
+.ks-sky .sk-shine {
+    position: absolute;
+    left: -50%;
+    top: -50%;
+    width: 200%;
+    height: 200%;
+    pointer-events: none;
+}
+
+.ks-sky .sk-lit {
+    width: 100%;
+    height: 100%;
+    border-radius: inherit;
+    opacity: 0;
+    transition: opacity 0.12s;
+}
+
+/* ---- Sliders ---- */
+
+.ks-sky .sk-slider {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    height: 1.9em;
+}
+
+.ks-sky .sk-bars {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    height: 1.6em;
+    margin-left: 0.5em;
+    cursor: ew-resize;
+}
+
+.ks-sky .sk-slot {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    width: 0.56em;
+    height: 0.95em;
+}
+
+.ks-sky .sk-bar {
+    width: 0.42em;
+    height: 0.5em;
+    border-radius: 0.09em;
+}
+
+/* ---- The way of the sun ---- */
+
+.ks-sky .sk-middle {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 19em;
+}
+
+.ks-sky .sk-arc {
+    position: relative;
+    width: 18em;
+    height: 5.8em;
+    cursor: ew-resize;
+}
+
+.ks-sky .sk-dot {
+    position: absolute;
+    width: 0.24em;
+    height: 0.24em;
+    margin-left: -0.12em;
+    margin-top: -0.12em;
+    border-radius: 0.12em;
+}
+
+.ks-sky .sk-body {
+    position: absolute;
+    width: 1.2em;
+    height: 1.2em;
+    margin-left: -0.6em;
+    margin-top: -0.6em;
+    border-radius: 0.6em;
+    opacity: 0;
+}
+
+.ks-sky .sk-moon {
+    width: 1em;
+    height: 1em;
+    margin-left: -0.5em;
+    margin-top: -0.5em;
+    border-radius: 0.5em;
+}
+
+.ks-sky .sk-line {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    height: 2em;
+}
+
+.ks-sky .sk-button {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.6em;
+    height: 1.6em;
+    margin: 0 0.1em;
+    border-radius: 0.8em;
+    background: rgba(6, 8, 10, 0.4);
+}
+
+.ks-sky .sk-button .sk-icon {
+    width: 0.9em;
+    height: 0.9em;
+}
+
+.ks-sky .sk-button .sk-over {
+    position: absolute;
+    left: 0.35em;
+    top: 0.35em;
+    opacity: 0;
+}
+
+.ks-sky .sk-button:hover,
+.ks-sky .sk-word:hover {
+    background: rgba(255, 255, 255, 0.25);
+}
+
+.ks-sky .sk-time {
+    display: flex;
+    flex-direction: row;
+    align-items: flex-end;
+    justify-content: center;
+    width: 7.4em;
+}
+
+.ks-sky .sk-clock {
+    height: 1.1em;
+    font-size: 1.8em;
+    font-weight: 600;
+    line-height: 1.1em;
+}
+
+.ks-sky .sk-half {
+    padding: 0 0 0.35em 0.35em;
+    font-size: 0.62em;
+}
+
+.ks-sky .sk-said {
+    height: 1.5em;
+    font-size: 0.65em;
+    line-height: 1.5em;
+    text-align: center;
+    white-space: nowrap;
+}
+
+/* ---- Weather and moods ---- */
+
+.ks-sky .sk-cell {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.4em;
+    height: 2.1em;
+    border-radius: 0.5em;
+}
+
+.ks-sky .sk-cell:hover {
+    background: rgba(255, 255, 255, 0.14);
+}
+
+.ks-sky .sk-moods {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: center;
+    width: 100%;
+    padding-top: 0.35em;
+}
+
+.ks-sky .sk-mood {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 4.1em;
+    height: 2.7em;
+}
+
+.ks-sky .sk-ring {
+    width: 1.35em;
+    height: 1.35em;
+    margin-top: 0.15em;
+    border-radius: 0.68em;
+    overflow: hidden;
+}
+
+.ks-sky .sk-picture {
+    width: 100%;
+    height: 100%;
+    border-radius: 0.68em;
+}
+
+.ks-sky .sk-plus {
+    box-shadow: 0 0 0 0.06em rgba(255, 255, 255, 0.6);
+}
+
+.ks-sky .sk-name {
+    padding-top: 0.45em;
+    font-size: 0.56em;
+    text-align: center;
+    white-space: nowrap;
+}
+
+.ks-sky .sk-drop {
+    position: absolute;
+    right: 0.75em;
+    top: -0.15em;
+    width: 1.5em;
+    height: 1.5em;
+    border-radius: 0.75em;
+    background: rgba(0, 0, 0, 0.75);
+    font-size: 0.6em;
+    line-height: 1.35em;
+    text-align: center;
+    opacity: 0;
+}
+
+.ks-sky .sk-mood:hover .sk-drop {
+    opacity: 1;
+}
+
+.ks-sky .sk-drop:hover {
+    background: #bd0000;
+}
+
+.ks-sky .sk-naming {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    margin-top: 0.3em;
+    padding: 0.4em 0.7em;
+    border-radius: 0.5em;
+    background: rgba(6, 8, 10, 0.85);
+    cursor: default;
+}
+
+.ks-sky .sk-naming-text {
+    font-size: 0.7em;
+}
+
+.ks-sky .sk-input {
+    width: 11em;
+    height: 1.8em;
+    margin: 0 0.6em;
+    padding: 0 0.5em;
+    border: 1px solid rgba(255, 255, 255, 0.5);
+    background: #000;
+    color: #fff;
+    font-family: var(--font-family-main);
+    font-size: 0.8em;
+}
+
+.ks-sky .sk-word {
+    margin-left: 0.3em;
+    padding: 0.35em 0.8em;
+    border-radius: 0.4em;
+    background: rgba(255, 255, 255, 0.14);
+    font-size: 0.7em;
+    cursor: pointer;
+}
+
+/* ---- When EvoForge is missing ---- */
+
+.ks-sky .sk-trouble {
+    position: relative;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    margin: 0.4em 5em;
+    padding: 0.7em 1em;
+    border-radius: 0.7em;
+    background: rgba(6, 8, 10, 0.8);
+}
+
+.ks-sky .sk-trouble-title {
+    color: #ffb42e;
+    font-weight: 600;
+}
+
+.ks-sky .sk-trouble-text {
+    padding-top: 0.4em;
+    font-size: 0.75em;
+    line-height: 1.4em;
+    text-align: center;
+}

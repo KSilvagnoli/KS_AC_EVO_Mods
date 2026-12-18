@@ -19,7 +19,7 @@ DIST = ROOT / "dist"
 GUIDES = "KS Mods guides"
 # in the order of the front page
 MODS = ("KS_Car_Sounds", "KS_Dash_Lights", "KS_Trip_Computer", "KS_Look_Around", "KS_Parking_Brake", "KS_Auto_Cancel_Signals",
-        "KS_Popup_Headlights", "KS_Imperial_Units", "KS_Hide_Map")
+        "KS_Popup_Headlights", "KS_Imperial_Units", "KS_Hide_Map", "KS_Sky")
 PARTS = ("mods", "Video", "ks_car_sounds", "ks_look_around", "ks_parking_brake")
 SKIP = {"__pycache__", "log.txt", "settings.json"}
 FIRST = "READ ME FIRST.txt"
@@ -29,6 +29,8 @@ TIPS = "https://ko-fi.com/kevinsilvagnoli"
 IDEAS = "https://github.com/KSilvagnoli/KS_AC_EVO_Mods/issues/new?template=1_mod_idea.yml"
 LOADER = "https://github.com/dreasgrech/ACEUIAppLoader/releases/latest"
 PYTHON = "https://www.python.org/downloads/"
+EVOFORGE = "https://www.patreon.com/EvoForge"
+NEEDS_EVOFORGE = ("KS_Sky",)
 NEEDS_PYTHON = ("KS_Car_Sounds", "KS_Look_Around", "KS_Parking_Brake")
 NO_LOADER = ("KS_Parking_Brake",)
 INSTALLERS = {"KS_Car_Sounds": "ks_car_sounds", "KS_Look_Around": "ks_look_around"}
@@ -66,11 +68,14 @@ def read_me(mods: tuple[str, ...]) -> str:
     several = len(mods) > 1
     lines = ["KS MODS FOR ASSETTO CORSA EVO" if several else names[mods[0]][0].upper(), "", "What's inside"]
     lines += [f"  {title} {version}" for title, version in names.values()]
+    evoforge = [mod for mod in mods if mod in NEEDS_EVOFORGE]
     lines += ["", "What you need", f"  Windows 10 or 11, and Assetto Corsa EVO (tested with {GAME})"]
     if loader:
         lines += ["  ACE UI App Loader 0.28 or newer" + (", for every mod except KS Parking Brake" if several else ""), f"    {LOADER}"]
     if python:
         lines += ["  Python 3.10 or newer" + (f", only for {', '.join(python[:-1])} and {python[-1]}" if several else ""), f"    {PYTHON}"]
+    if evoforge:
+        lines += ["  EvoForge, with its in-game module allowed (in EvoForge: Settings > Online)" + (", only for KS Sky" if several else ""), f"    {EVOFORGE}"]
     steps = ["Close the game."]
     if loader:
         steps.append("Install the ACE UI App Loader, if you don't have it. Its page explains how.")
@@ -83,6 +88,8 @@ def read_me(mods: tuple[str, ...]) -> str:
                 " It copies a line and opens the game's properties\n     in Steam. Paste the line into Launch Options." if mod == "KS_Car_Sounds" or not several else ""))
     if mods == ("KS_Parking_Brake",):
         steps.append('Run "Start parking brake.bat" in the folder ks_parking_brake whenever you play.\n     With KS Car Sounds installed you don\'t need to: it starts this for you.')
+    if evoforge:
+        steps.append("Start EvoForge" + (" if you use KS Sky" if several else "") + ", and leave it open while you drive.")
     steps.append("Start the game." + (" While driving, move the mouse to the right edge of the screen\n     to open the side menu with the mods and their settings." if loader else ""))
     lines += ["", "How to install"] + [f"  {number}. {step}" for number, step in enumerate(steps, 1)]
     if several:
@@ -105,13 +112,14 @@ def pack(name: str, mods: tuple[str, ...]) -> None:
 def notes() -> str:
     here = f"{SITE}/releases/latest/download"
     lines = [f"## [Download all the mods]({here}/KS_Mods_All.zip)", "", "Or only the ones you want:", "",
-             "| Mod | Version | App Loader | Python | |", "|---|---|:---:|:---:|---|"]
+             "| Mod | Version | App Loader | Python | EvoForge | |", "|---|---|:---:|:---:|:---:|---|"]
     for mod in MODS:
         title, version = title_and_version(mod)
-        lines.append(f"| {title} | {version} | {'' if mod in NO_LOADER else 'Yes'} | {'Yes' if mod in NEEDS_PYTHON else ''} | [Download]({here}/{mod}.zip) |")
+        lines.append(f"| {title} | {version} | {'' if mod in NO_LOADER else 'Yes'} | {'Yes' if mod in NEEDS_PYTHON else ''} | {'Yes' if mod in NEEDS_EVOFORGE else ''} | [Download]({here}/{mod}.zip) |")
     lines += ["", "## What you need", "", f"- Windows 10 or 11, and Assetto Corsa EVO (tested with {GAME})",
               f"- [ACE UI App Loader]({LOADER}) 0.28 or newer, for the mods marked above",
-              f"- [Python]({PYTHON}) 3.10 or newer, for the mods marked above", "",
+              f"- [Python]({PYTHON}) 3.10 or newer, for the mods marked above",
+              f"- [EvoForge]({EVOFORGE}), with its in-game module allowed, for KS Sky", "",
               f"Each zip has a `{FIRST}` with the steps. They're also on the [front page]({SITE}#install).", "",
               "**Updating?** Close the game and unzip over the old files. Your settings stay.", "",
               f"The mods are free. If you like them, you can [leave a tip on Ko-fi]({TIPS}).", "",

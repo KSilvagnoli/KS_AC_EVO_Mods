@@ -4,7 +4,7 @@
 
 ![An MX-5 at the Touristenfahrten meeting point at dusk, with KS Dash Lights and the KS Trip Computer gauges on the dashboard](images/in_game.jpg)
 
-Nine small mods that add the things I missed while driving around: the click of the turn signal, a check engine light, a parking brake that stays on, miles instead of kilometers. They're all free, and you can install only the ones you like.
+Ten small mods that add the things I missed while driving around: the click of the turn signal, a check engine light, a parking brake that stays on, miles instead of kilometers, and a sunset whenever I want one. They're all free, and you can install only the ones you like.
 
 **[Download the latest version](https://github.com/KSilvagnoli/KS_AC_EVO_Mods/releases/latest)** · [What you need](#what-you-need) · [How to install](#install) · [Something doesn't work](#if-something-doesnt-work) · [Request a mod](#got-an-idea-for-a-mod)
 
@@ -25,6 +25,7 @@ Tested on game version 0.10.2.
 | [Pop-up Headlights](#pop-up-headlights) | Pop-ups go down when you switch the lights off | |
 | [Imperial Units](#imperial-units) | mph, miles, gallons and °F | |
 | [Hide Map](#hide-map) | Hides the game's own map | |
+| [Sky](#sky) | Time of day and weather, live while you drive (needs EvoForge) | |
 
 There's also [EifelRP](#eifelrp-extended), my extended version of somebody else's great mod.
 
@@ -230,6 +231,40 @@ Hides the free roam mini map, the racing track map or both. Useful when you use 
 
 ---
 
+## Sky
+
+Change the time of day and the weather while you drive. Drag the sun to sunset, roll in some fog, or let a whole day go by in ten minutes.
+
+![KS Sky: sliders for clouds, rain and fog, the sun on its path through the day, weather icons and moods](images/sky_hud.png)
+
+![KS Sky in the game at dusk, at the Touristenfahrten meeting point](images/sky_in_game.jpg)
+
+- **Drag the sun or the moon** along its path to set the time.
+- **Sliders** for clouds, rain and fog, and weather icons for a quick pick.
+- **Moods** set everything at once, from Sunrise to Rainy night. **Save this sky** keeps up to nine of your own.
+- **Time-lapse:** press play and the sun moves by itself.
+
+It needs [EvoForge](https://www.patreon.com/EvoForge), with its in-game module allowed. EvoForge changes the sky in the game, and KS Sky is the remote for it. Works in single player.
+
+**Settings worth trying**
+
+- **Time-lapse: a day in:** 60 minutes is a whole day in an hour. 10 shows a sunset in about a minute.
+- **New weather takes:** no time for photos, a minute for video.
+- **Fade away:** set it to 0 % and it disappears while you film. Move the mouse near it and it's back.
+
+<details><summary>Show the time-lapse, rain and the settings</summary>
+
+![A time-lapse from day to night](images/sky_timelapse.gif)
+![Rain and fog](images/sky_rain.png)
+![The settings](images/sky_settings.png)
+![What it says when EvoForge isn't running](images/sky_needs_evoforge.png)
+
+</details>
+
+[Download](https://github.com/KSilvagnoli/KS_AC_EVO_Mods/releases/latest/download/KS_Sky.zip) · [Full guide](KS_Sky/README.md) · [Changes](KS_Sky/CHANGELOG.md)
+
+---
+
 ## What you need
 
 | | For which mods |
@@ -237,6 +272,7 @@ Hides the free roam mini map, the racing track map or both. Useful when you use 
 | Windows 10 or 11, and Assetto Corsa EVO | All of them |
 | [ACE UI App Loader](https://github.com/dreasgrech/ACEUIAppLoader/releases/latest) 0.28 or newer, by dreasgrech | All except Parking Brake |
 | [Python](https://www.python.org/downloads/) 3.10 or newer | Car Sounds, Look Around and Parking Brake |
+| [EvoForge](https://www.patreon.com/EvoForge), with its in-game module allowed (Settings > Online) | Sky |
 
 The app loader puts apps like these into the game. Install it first and check that its side menu shows up.
 
@@ -307,6 +343,7 @@ The KS mods are under the [PolyForm Noncommercial License](LICENSE.md): use them
 - **Recordings** in Car Sounds are CC0 or CC BY 4.0. They're all listed in the `Sources.md` files in its folder and in each sound pack, and they keep their own licenses.
 - **ACE UI App Loader** is by [dreasgrech](https://github.com/dreasgrech/ACEUIAppLoader). Most of these mods wouldn't exist without it.
 - **Look Around**'s plug-in follows the one from [OpenTrack](https://github.com/opentrack/opentrack).
+- **Sky** changes the sky through [EvoForge](https://www.patreon.com/EvoForge), which does the real work.
 - **EifelRP** is by [stralec](https://github.com/stralec/EifelRP) and stays under its own [MIT license](EifelRP/LICENSE).
 
 This is fan work. It has nothing to do with KUNOS Simulazioni or 505 Games.

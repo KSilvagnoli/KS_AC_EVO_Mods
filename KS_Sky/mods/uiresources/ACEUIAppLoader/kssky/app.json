@@ -1,0 +1,7 @@
+{
+  "version": "0.2.1",
+  "title": "KS Sky",
+  "pages": ["hud.html"],
+  "styles": ["kssky.css"],
+  "scripts": ["evoforge.js", "draw.js", "kssky.js"]
+}
