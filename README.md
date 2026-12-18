@@ -10,6 +10,10 @@ Ten small mods that add the things I missed while driving around: the click of t
 
 [![Support me on Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/kevinsilvagnoli)
 
+**See them in action:** all ten mods in two minutes.
+
+[![Watch the KS Mods video on YouTube: 10 free Assetto Corsa EVO mods](images/video.jpg)](https://youtu.be/4Zs-e7HNQX4)
+
 Tested on game version 0.10.2.
 
 ![Switching the ignition on: every dash light comes on for a moment and the trip computer's gauges sweep](images/ignition.gif)
