@@ -51,6 +51,7 @@ The sounds EVO leaves out, with different recordings for 47 cars.
 
 <details><summary>Show the volume and cargo pages</summary>
 
+![Picking cargo in the game: a toolbox, tires and more](images/car_sounds_in_game.jpg)
 ![Volume of each sound](images/car_sounds_volume.png)
 ![Picking cargo](images/car_sounds_cargo.png)
 
@@ -64,7 +65,7 @@ The sounds EVO leaves out, with different recordings for 47 cars.
 
 A row of dashboard lights you can drag anywhere. You barely see them until one comes on.
 
-![The row while driving: lights on, cold engine, low fuel, turning right](images/dash_driving.png)
+![Dash Lights above the dashboard of an MX-5 at night: low beam, parking lights, a cold engine and the right turn signal](images/dash_in_game.jpg)
 
 - 28 lights: turn signals, high beam, parking brake, check engine, oil, battery, low fuel, ABS, seat belt and more.
 - Switch the ignition on and they all light up for a moment, like in a real car.
@@ -79,6 +80,7 @@ A row of dashboard lights you can drag anywhere. You barely see them until one c
 
 <details><summary>Show the shapes and the settings</summary>
 
+![The row while driving: lights on, cold engine, low fuel, turning right](images/dash_driving.png)
 ![Arc](images/dash_arc.png)
 ![Two lines](images/dash_two.png)
 ![Choosing the lights](images/dash_settings_lights.png)
@@ -94,7 +96,7 @@ A row of dashboard lights you can drag anywhere. You barely see them until one c
 
 Fuel economy right now and on average, how far the tank will still take you, and the distance and time of your trip. As gauges, as a small window, or both.
 
-![The gauges: range and fuel, economy dial, odometer](images/trip_gauges.png)
+![The trip computer gauges on a night drive: range and fuel, economy dial, odometer](images/trip_in_game.jpg)
 
 - The range learns from how you drive, so it drops when you push.
 - The dot on the dial is your average. Beat it and the leaf lights up.
@@ -111,6 +113,7 @@ Fuel economy right now and on average, how far the tank will still take you, and
 
 <details><summary>Show the window, the other looks and the settings</summary>
 
+![The gauges: range and fuel, economy dial, odometer](images/trip_gauges.png)
 ![The window](images/trip_list.png)
 ![The window as one line](images/trip_strip.png)
 ![Gauges in amber](images/trip_gauges_amber.png)
@@ -128,7 +131,7 @@ Fuel economy right now and on average, how far the tank will still take you, and
 
 Hold the right mouse button and move the mouse to turn your head while you drive. Let go and the view stays there. Double-click to look straight ahead again.
 
-![Look Around settings](images/look_around_settings.png)
+![Looking left, right and over the shoulder with the mouse](images/look_around.gif)
 
 It uses the game's own TrackIR support, and it works next to OpenTrack.
 
@@ -138,6 +141,12 @@ It uses the game's own TrackIR support, and it works next to OpenTrack.
 - **Mouse button:** the wheel or a thumb button, if you need the right button for something else.
 - **Speed and smoothness.** A low smoothness follows your hand exactly, a high one looks better on video.
 
+<details><summary>Show the settings</summary>
+
+![Look Around settings](images/look_around_settings.png)
+
+</details>
+
 [Download](https://github.com/KSilvagnoli/KS_AC_EVO_Mods/releases/latest/download/KS_Look_Around.zip) · [Full guide](KS_Look_Around/README.md) · [Changes](KS_Look_Around/CHANGELOG.md)
 
 ---
@@ -145,6 +154,8 @@ It uses the game's own TrackIR support, and it works next to OpenTrack.
 ## Parking Brake
 
 Tap the handbrake key while standing still and the brake stays on. Tap it again to let go. While you drive, the key works as always, so handbrake turns are fine.
+
+![The handbrake lever up between the seats, with the car in gear and standing still](images/parking_brake_in_game.jpg)
 
 There's nothing to set. With Car Sounds installed you also hear the lever.
 
@@ -156,9 +167,15 @@ There's nothing to set. With Car Sounds installed you also hear the lever.
 
 Turn signals switch off after the turn, like in a real car. A lane change leaves them on, also like in a real car.
 
-![Auto Cancel Signals settings](images/signals_settings.png)
+![The right turn signal switching itself off as the wheel comes back](images/signals.gif)
 
 **Settings worth trying:** how far you have to turn the wheel before it cancels, and how straight the wheel has to be again. Lower both if you drive with a small steering range.
+
+<details><summary>Show the settings</summary>
+
+![Auto Cancel Signals settings](images/signals_settings.png)
+
+</details>
 
 [Download](https://github.com/KSilvagnoli/KS_AC_EVO_Mods/releases/latest/download/KS_Auto_Cancel_Signals.zip) · [Full guide](KS_Auto_Cancel_Signals/README.md) · [Changes](KS_Auto_Cancel_Signals/CHANGELOG.md)
 
@@ -167,6 +184,8 @@ Turn signals switch off after the turn, like in a real car. A lane change leaves
 ## Pop-up Headlights
 
 The game leaves pop-up headlights up when you switch the lights off. This closes them. If you raise them by hand, they stay up until you lower them.
+
+![An MX-5's pop-up headlights going down with the lights off, then up again](images/popups.gif)
 
 Nothing to set, it just works in every car with pop-ups.
 
@@ -178,9 +197,16 @@ Nothing to set, it just works in every car with pop-ups.
 
 Speed in mph, distances in miles and feet, fuel in gallons, temperature in °F, and horsepower, pounds and lb-ft when you choose a car.
 
-![Imperial Units settings](images/imperial_settings.png)
+![The gear dial in mph and the fuel in gallons, with the Imperial Units settings open](images/imperial_in_game.jpg)
 
 **Settings worth trying:** each unit has its own switch, so you can have miles but keep liters.
+
+<details><summary>Show the same car before, and the settings</summary>
+
+![Before: km/h and liters](images/imperial_off_in_game.jpg)
+![Imperial Units settings](images/imperial_settings.png)
+
+</details>
 
 [Download](https://github.com/KSilvagnoli/KS_AC_EVO_Mods/releases/latest/download/KS_Imperial_Units.zip) · [Full guide](KS_Imperial_Units/README.md) · [Changes](KS_Imperial_Units/CHANGELOG.md)
 
@@ -190,9 +216,15 @@ Speed in mph, distances in miles and feet, fuel in gallons, temperature in °F, 
 
 Hides the free roam mini map, the racing track map or both. Useful when you use another map, or none.
 
-![Hide Map settings](images/hide_map_settings.png)
+![The mini map in the corner coming back for a moment with the key, then hidden again](images/hide_map.gif)
 
 **Settings worth trying:** set a key that brings the map back when you're lost.
+
+<details><summary>Show the settings</summary>
+
+![Hide Map settings](images/hide_map_settings.png)
+
+</details>
 
 [Download](https://github.com/KSilvagnoli/KS_AC_EVO_Mods/releases/latest/download/KS_Hide_Map.zip) · [Full guide](KS_Hide_Map/README.md) · [Changes](KS_Hide_Map/CHANGELOG.md)
 
