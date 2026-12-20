@@ -12,6 +12,7 @@
     const NAME = "kstripcomputer";
     const GAUGES = ACEUIAppLoader.shared.get("kstripcomputer.gauges");
     const percar = ACEUIAppLoader.shared.get("kstripcomputer.percar");
+    const garage = ACEUIAppLoader.shared.get("kstripcomputer.mileage");
     const SAMPLE_MS = 100;
     const DRAW_MS = 500;
     const SAVE_MS = 3000;
@@ -210,10 +211,11 @@
         rateNow(next);
 
         if (next.id && trip.miles.id !== next.id) {
-            trip.miles = { id: next.id, base: next.odometer, km: 0 };
-            me.log("the car's odometer " + next.odometer + " km, current_km " + car.current_km);
+            trip.miles = { id: next.id, base: next.odometer, km: 0, from: next.odometer > 0 ? "the HUD" : "" };
+            findMileage(trip.miles);
         } else if (!trip.miles.base && next.odometer > 0) {
             trip.miles.base = next.odometer;
+            trip.miles.from = "the HUD";
         }
 
         if (!(next.tank > 0)) { return; }       // still loading, or no fuel gauge at all
@@ -255,6 +257,58 @@
             learn(km, fuel);
             note(km, fuel);
             trip.dirty = true;
+        }
+    };
+
+    /** The ids this car may go by: the HUD's, and the one free roam lists it under. */
+    const carIds = function (miles) {
+        const roam = window.ModelUIFreeRoamState;
+        const cars = roam && roam.cars_on_freeroam;
+        const mine = cars && typeof cars.filter === "function" ? cars.filter(function (one) { return one && one.is_player; })[0] : null;
+
+        return [miles.id].concat(mine && mine.car_guid ? [mine.car_guid] : []);
+    };
+
+    /**
+     * On the road the game gives the HUD 0 for the mileage. The garage shows it, and mileage.js notes it there; failing
+     * that, the game is asked for the current car, as car selection does.
+     */
+    const findMileage = function (miles) {
+        if (miles.base > 0) { return; }
+
+        const noted = garage ? garage.lookup(carIds(miles)) : null;
+
+        if (noted) {
+            miles.base = noted.km;
+            miles.from = "the garage";
+            me.log("mileage " + noted.km.toFixed(1) + " km, from the garage" + (noted.name ? " (" + noted.name + ")" : ""));
+
+            return;
+        }
+
+        const vehicles = window.VEHICLES;
+
+        if (!vehicles || !vehicles.Client || typeof vehicles.Client.request !== "function") {
+            me.log("no mileage for this car yet: open it in the garage once (" + carIds(miles).join(", ") + ", "
+                + (garage ? garage.count() : 0) + " cars noted)");
+
+            return;
+        }
+
+        try {
+            vehicles.Client.request("CurrentCar", { mode: vehicles.dataFilters ? vehicles.dataFilters.carSelectionMode : undefined }, function (data) {
+                const model = data && data.model;
+                const km = model ? Number(model.total_km) : 0;
+
+                me.log("the game's current car: " + (model ? (model.display_name || model.name) + ", " + km + " km, id " + model.car_guid : "no answer"));
+
+                if (trip.miles === miles && isFinite(km) && km > 0 && !(miles.base > 0)) {
+                    miles.base = km;
+                    miles.from = "the game";
+                }
+            });
+        } catch (e) {
+            me.log("could not ask the game for the mileage: " + ACEUIAppLoader.errorText(e));
         }
     };
 
@@ -770,6 +824,9 @@
         trip.ignition = null;
         save();
     };
+
+    // the other pages only note the mileage (mileage.js); the trip computer itself is on the HUD
+    if (ACEUIAppLoader.page !== ACEUIAppLoader.HUD_PAGE) { return; }
 
     me.mount(attach, detach);
     me.toggle(function () { return get("toggleKey"); });

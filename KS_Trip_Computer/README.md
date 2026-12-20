@@ -41,7 +41,7 @@ Choose **Window, Gauges or Both** at the top of the settings. Each one can be dr
 - **Icons** is a calmer version: one slim line with icons and numbers.
 - If the dial hardly moves in your car, lower "Dial goes up to".
 
-**Mileage:** the car's own odometer, the one your garage shows, in the window and on the gauges' odometer. Switch the odometer to "This trip" for the trip instead. A car you don't own has no mileage, so it shows the trip.
+**Mileage:** the car's own odometer, the one your garage shows, in the window and on the gauges' odometer. On the road the game doesn't tell the HUD a car's mileage, so the trip computer notes it whenever the garage or car selection shows a car: open a car there once and it knows it from then on, adding what you drive. Switch the odometer to "This trip" for the trip instead. A car it hasn't seen in the garage yet, or one you don't own, shows the trip.
 
 **Each car its own:** every car keeps where you put the window and the gauges, which numbers show and their look, such as a lower "Dial goes up to" for a thirsty car. A car you haven't changed yet takes the last car's, and the first change makes it its own. Units, keys and how a trip starts are shared.
 

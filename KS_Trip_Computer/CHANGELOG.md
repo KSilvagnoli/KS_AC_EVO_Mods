@@ -1,7 +1,7 @@
 # KS Trip Computer changelog
 
 ## 1.2.0, 2026-12-20
-- The car's own mileage, as your garage shows it: a Mileage line in the window, and the gauges' odometer shows it too (or the trip, if you choose).
+- The car's own mileage, as your garage shows it: a Mileage line in the window, and the gauges' odometer shows it too (or the trip, if you choose). The garage and car selection note each car's mileage, because the game doesn't give it on the road.
 - Right now uses the game's own figure for this moment, smoothed. The tank's level moves in small steps, so it read 99.9 mpg most of the time.
 - The odometer's digits roll on only when every digit below them turns over, like a real one.
 - Each car keeps its own place for the window and the gauges, and its own settings; a car you haven't changed takes the last car's. Units, keys and how a trip starts are shared.

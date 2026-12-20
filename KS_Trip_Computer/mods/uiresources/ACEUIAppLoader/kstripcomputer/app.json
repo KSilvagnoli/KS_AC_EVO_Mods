@@ -2,7 +2,7 @@
   "version": "1.2.0",
   "title": "KS Trip Computer",
   "pages": [
-    "hud.html"
+    "*"
   ],
   "styles": [
     "kstripcomputer.css"
@@ -10,6 +10,7 @@
   "scripts": [
     "gauges.js",
     "percar.js",
+    "mileage.js",
     "kstripcomputer.js"
   ]
 }

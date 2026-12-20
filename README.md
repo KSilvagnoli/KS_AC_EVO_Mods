@@ -140,7 +140,9 @@ Fuel economy right now and on average, how far the tank will still take you, and
 
 A head-up display on the windshield: what you need while driving, in one small piece above the wheel, so you never have to look elsewhere. It can stand in for the game's own speedometer and tire widget.
 
-![KS HUD switching on, pulling through the gears with the shift light and ABS, then Gauges and Retro](images/hud.gif)
+![KS HUD in an Audi R8 on the windshield: Show everything lights up every piece](images/hud_show_everything.gif)
+
+![Driving with KS HUD: speed, gear, G-forces and the map with the route](images/hud_drive.gif)
 
 ![KS HUD in its three styles: Clean, Gauges and Retro](images/hud_styles.png)
 
@@ -156,7 +158,10 @@ A head-up display on the windshield: what you need while driving, in one small p
 - **Hide the game's speedometer and tire widget,** each with its own switch and key.
 - **G-forces and pedals,** if you like to see them.
 
-<details><summary>Show more looks and the arch</summary>
+<details><summary>Show the map zoom, more looks and the arch</summary>
+
+![Zooming the map with the mouse wheel](images/hud_map_zoom.gif)
+![The HUD on its own: switching on, through the gears with the shift light and ABS, then the styles](images/hud.gif)
 
 ![Nine ways to set it up: Clean with just the basics or everything on, Clean in cyan on an arch, Gauges wide or on dark glass, Retro in green, amber or cyan, and the shift light](images/hud_looks.png)
 ![The arch, bent up and down](images/hud_arch.png)
