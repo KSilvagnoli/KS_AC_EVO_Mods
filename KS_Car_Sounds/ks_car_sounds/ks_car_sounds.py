@@ -77,7 +77,7 @@ import soundset
 import speed_chime
 import switches
 
-VERSION = "1.8.2"
+VERSION = "1.8.3"
 HERE = Path(__file__).resolve().parent
 MAP_NAME = "Local\\acevo_pmf_graphics"
 MAP_SIZE = 3200

@@ -30,6 +30,7 @@ GAME_EXE = "AssettoCorsaEVO.exe"
 STEAM_PLAY = "steam://rungameid/3058630"
 OPENS_WITHIN = 300  # seconds; shaders and updates can make the first start slow
 NO_WINDOW = 0x08000000
+LAUNCHER = 2  # this copy's version: Install.bat of any KS mod spreads the newest copy to the others
 PAGES_IN_GAME = HERE.parent / "mods" / "uiresources" / "ACEUIAppLoader"
 
 
@@ -65,13 +66,17 @@ def start_helpers() -> list[subprocess.Popen]:
 
 
 def still_open(name: str) -> bool:
-    """Is a program of that name running? The first process of the game may only start the real one."""
+    """Is a program of that name running? The first process of the game may only start the real one.
+    Reads tasklist as bytes: its messages come in the language of Windows, in the console's code page
+    (German "ausgeführt" broke reading it as text), but the program's name is plain ASCII."""
     if sys.platform != "win32":
         return False
-    found = subprocess.run(
-        ["tasklist", "/FI", f"IMAGENAME eq {name}", "/NH"], capture_output=True, text=True, creationflags=NO_WINDOW
-    )
-    return name.lower() in found.stdout.lower()
+    try:
+        found = subprocess.run(["tasklist", "/FI", f"IMAGENAME eq {name}", "/NH"], capture_output=True,
+                               creationflags=NO_WINDOW, timeout=30)
+    except (OSError, subprocess.SubprocessError):
+        return False
+    return name.lower().encode("ascii", "ignore") in (found.stdout or b"").lower()
 
 
 def update_pages() -> None:
@@ -84,8 +89,8 @@ def update_pages() -> None:
                 if in_game.is_dir() and (in_game / "app.json").read_bytes() != new and not still_open(GAME_EXE):
                     for file in sorted(page.iterdir(), key=lambda f: f.name == "app.json"):  # app.json last: it marks the version
                         (in_game / file.name).write_bytes(file.read_bytes())
-            except (OSError, subprocess.SubprocessError):
-                pass  # the old page still works
+            except Exception:  # noqa: BLE001 - the old page still works, and the game must start
+                pass
 
 
 def play() -> int:
@@ -111,8 +116,11 @@ def play() -> int:
 def main(command: list[str]) -> int:
     if not command:
         return play()
-    update_pages()
-    plug_in("--prepare")
+    try:
+        update_pages()
+        plug_in("--prepare")
+    except Exception:  # noqa: BLE001 - whatever goes wrong with the mods, the game still starts
+        pass
     game = subprocess.Popen(command)
     helpers = start_helpers()
     code = game.wait()

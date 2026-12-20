@@ -1,6 +1,6 @@
 # KS Look Around
 
-**Version 1.0.0** for Assetto Corsa EVO 0.10. Turn your head with the mouse while you drive.
+**Version 1.0.1** for Assetto Corsa EVO 0.10. Turn your head with the mouse while you drive.
 
 - **Hold the right mouse button** and move the mouse to look around.
 - **Let go** and the view stays where you left it.

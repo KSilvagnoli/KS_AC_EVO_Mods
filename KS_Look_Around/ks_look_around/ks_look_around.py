@@ -24,7 +24,7 @@ import struct
 import sys
 import time
 
-VERSION = "1.0.0"
+VERSION = "1.0.1"
 HERE = Path(__file__).resolve().parent
 LOGS = Path.home() / "Saved Games" / "ACE" / "Logs"
 SETTINGS, STATE, PLUGIN = HERE / "settings.json", HERE / "registry_before.json", HERE / "NPClient64.dll"

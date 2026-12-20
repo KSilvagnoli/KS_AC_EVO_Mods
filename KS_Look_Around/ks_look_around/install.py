@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import sys
@@ -22,10 +23,34 @@ NO_WINDOW = 0x08000000
 
 
 def game_runs() -> bool:
-    found = subprocess.run(
-        ["tasklist", "/FI", "IMAGENAME eq AssettoCorsaEVO.exe", "/NH"], capture_output=True, text=True, creationflags=NO_WINDOW
-    )
-    return "assettocorsaevo.exe" in found.stdout.lower()
+    """Reads tasklist as bytes: its messages come in the language of Windows, in the console's code page
+    (German "ausgeführt" broke reading it as text), but the game's name is plain ASCII."""
+    try:
+        found = subprocess.run(
+            ["tasklist", "/FI", "IMAGENAME eq AssettoCorsaEVO.exe", "/NH"], capture_output=True, creationflags=NO_WINDOW, timeout=30
+        )
+    except (OSError, subprocess.SubprocessError):
+        return False
+    return b"assettocorsaevo.exe" in (found.stdout or b"").lower()
+
+
+def copy_line(line: str) -> None:
+    """Onto the clipboard. UTF-16 with its mark, so a user folder like C:\\Users\\Jürgen survives."""
+    subprocess.run(["clip"], input=("\ufeff" + line).encode("utf-16-le"), creationflags=NO_WINDOW, timeout=30)
+
+
+def launcher_version(path: Path) -> int:
+    found = re.search(r"^LAUNCHER = (\d+)", path.read_text(encoding="utf-8", errors="replace"), re.M)
+    return int(found.group(1)) if found else 1
+
+
+def spread_launcher() -> None:
+    """Steam's line may point at the with_game.py of any KS mod. Every one of them gets the newest copy."""
+    mine = HERE / "with_game.py"
+    for name in ("ks_car_sounds", "ks_look_around"):
+        other = HERE.parent / name / "with_game.py"
+        if other.is_file() and other.parent != HERE and launcher_version(other) < launcher_version(mine):
+            shutil.copy2(mine, other)
 
 
 def add_page() -> bool:
@@ -41,16 +66,15 @@ def install() -> None:
     if HERE.parent != GAME:
         print(f"Note: this folder belongs in {GAME}\n")
     print("Side menu page: " + ("added" if add_page() else "skipped, the ACE UI App Loader is not installed"))
+    spread_launcher()
     if CAR_SOUNDS.is_file():
-        if "ks_look_around" not in CAR_SOUNDS.read_text(encoding="utf-8"):
-            shutil.copy2(HERE / "with_game.py", CAR_SOUNDS)
         print("\nKS Car Sounds is installed. The line you gave Steam for it now starts KS Look Around too, so you are done.")
         return
     python = Path(sys.executable).with_name("pythonw.exe")
     if not python.is_file():
         raise RuntimeError(f"pythonw.exe is missing beside {sys.executable}")
     line = f'"{python}" "{HERE / "with_game.py"}" %command%'
-    subprocess.run(["clip"], input=line, text=True, creationflags=NO_WINDOW)
+    copy_line(line)
     print("\nLast step, once only. This line is already copied:\n\n" + line)
     print("\nSteam opens the game's properties now. Under General, paste it into LAUNCH OPTIONS (Ctrl+V).")
     os.startfile(STEAM_PAGE)
