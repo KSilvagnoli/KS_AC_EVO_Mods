@@ -4,13 +4,13 @@
 
 ![An MX-5 at the Touristenfahrten meeting point at dusk, with KS Dash Lights and the KS Trip Computer gauges on the dashboard](images/in_game.jpg)
 
-Ten small mods that add the things I missed while driving around: the click of the turn signal, a check engine light, a parking brake that stays on, miles instead of kilometers, and a sunset whenever I want one. They're all free, and you can install only the ones you like.
+Eleven small mods that add the things I missed while driving around: the click of the turn signal, a check engine light, a parking brake that stays on, miles instead of kilometers, and a sunset whenever I want one. They're all free, and you can install only the ones you like.
 
 **[Download the latest version](https://github.com/KSilvagnoli/KS_AC_EVO_Mods/releases/latest)** · [What you need](#what-you-need) · [How to install](#install) · [Something doesn't work](#if-something-doesnt-work) · [Request a mod](#got-an-idea-for-a-mod)
 
 [![Support me on Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/kevinsilvagnoli)
 
-**See them in action:** all ten mods in two minutes.
+**See them in action:** the first ten mods in two minutes.
 
 [![Watch the KS Mods video on YouTube: 10 free Assetto Corsa EVO mods](images/video.jpg)](https://youtu.be/4Zs-e7HNQX4)
 
@@ -22,7 +22,8 @@ Tested on game version 0.10.2.
 |---|---|:---:|
 | [Car Sounds](#car-sounds) | Turn signal clicks, gear lever, rattles, a hot engine ticking and more | Yes |
 | [Dash Lights](#dash-lights) | The small lights of a real dashboard, anywhere on your screen | |
-| [Trip Computer](#trip-computer) | Fuel economy, range, distance and time | |
+| [Trip Computer](#trip-computer) | Fuel economy, range, distance, time and the car's mileage | |
+| [HUD](#hud) | A windshield head-up display in place of the game's gauges | |
 | [Look Around](#look-around) | Hold the right mouse button to turn your head | Yes |
 | [Parking Brake](#parking-brake) | Tap the handbrake key and it stays on | Yes |
 | [Auto Cancel Signals](#auto-cancel-signals) | Turn signals switch off after the turn | |
@@ -82,6 +83,7 @@ A row of dashboard lights you can drag anywhere. You barely see them until one c
 - **Shape:** one line, two lines, an arc or a column.
 - **Colors:** real ones, or everything amber or white for a calmer look.
 - **Unlit icons:** set it to 0 and a light is invisible until it comes on.
+- **Each car its own:** every car keeps where you put the row, which lights show and their look.
 
 <details><summary>Show the shapes and the settings</summary>
 
@@ -107,10 +109,12 @@ Fuel economy right now and on average, how far the tank will still take you, and
 - The dot on the dial is your average. Beat it and the leaf lights up.
 - The odometer rolls like a real one, and the bars show how you did over the last miles.
 - Everything sweeps up and back down when you switch the ignition on.
+- The odometer shows the car's own mileage, the one your garage shows, or the trip.
 
 **Settings worth trying**
 
 - **Show:** window, gauges or both. Each one has its own place on the screen.
+- **Each car its own:** every car keeps where you put it and its settings.
 - **US or metric.**
 - **Dial goes up to:** lower it for a thirsty car, so the dial moves more.
 - **Colors:** real ones, or everything amber or white.
@@ -129,6 +133,35 @@ Fuel economy right now and on average, how far the tank will still take you, and
 </details>
 
 [Download](https://github.com/KSilvagnoli/KS_AC_EVO_Mods/releases/latest/download/KS_Trip_Computer.zip) · [Full guide](KS_Trip_Computer/README.md) · [Changes](KS_Trip_Computer/CHANGELOG.md)
+
+---
+
+## HUD
+
+A head-up display on the windshield: what you need while driving, in one small piece above the wheel, so you never have to look elsewhere. It can stand in for the game's own speedometer and tire widget.
+
+![KS HUD in its three styles: Clean, Gauges and Retro](images/hud_styles.png)
+
+- **Three styles:** Clean, like the HUD in a real car. Gauges, thin analog dials with amber needles. Retro, the glowing digital dash of the 80s.
+- **Quiet until it matters:** speed, gear and RPM are always there. TC, ABS and ESC light up while they work, the tires take a color only when they're cold or too hot, and fuel and engine temp show when they need you.
+- **The map:** the game's own free roam map, beside the HUD. Zoom it with the mouse wheel, double-click it for the world map.
+- Dim with the ignition off, and the RPM sweeps up when you switch it on.
+
+**Settings worth trying**
+
+- **Layout:** in one line, compact, or along an arch, in the order you drag the pieces into.
+- **Each car its own:** a green Retro HUD for the F40, Gauges for the MX-5. Every car keeps its place and its settings.
+- **Hide the game's speedometer and tire widget,** each with its own switch and key.
+- **G-forces and pedals,** if you like to see them.
+
+<details><summary>Show more looks and the arch</summary>
+
+![Nine ways to set it up: Clean with just the basics or everything on, Clean in cyan on an arch, Gauges wide or on dark glass, Retro in green, amber or cyan, and the shift light](images/hud_looks.png)
+![The arch, bent up and down](images/hud_arch.png)
+
+</details>
+
+[Download](https://github.com/KSilvagnoli/KS_AC_EVO_Mods/releases/latest/download/KS_HUD.zip) · [Full guide](KS_HUD/README.md) · [Changes](KS_HUD/CHANGELOG.md)
 
 ---
 
@@ -301,7 +334,7 @@ That one line starts Car Sounds, Look Around and Parking Brake with the game and
 
 <img src="images/side_menu.png" alt="The side menu with all the mods" width="370">
 
-While driving, move the mouse to the right edge of the screen. The side menu slides in, with a switch for each mod and **OPTIONS** for its settings. Right-clicking the trip computer or the dash lights opens theirs directly.
+While driving, move the mouse to the right edge of the screen. The side menu slides in, with a switch for each mod and **OPTIONS** for its settings. Right-clicking the trip computer, the dash lights or the HUD opens theirs directly.
 
 Point at any option, and the line at the bottom of the window tells you what it does.
 

@@ -1,0 +1,437 @@
+/*
+ * KS HUD -- stylesheet. Everything is sized in em, so one font-size scales the whole HUD.
+ * The script places each piece; this only says what a piece looks like.
+ */
+
+.ks-hud {
+    position: absolute;
+    left: 40%;
+    top: 56%;
+    border: 2px solid transparent;
+    background: rgba(0, 0, 0, 0.01);
+    font-size: 1rem;
+    cursor: pointer;
+}
+
+.ks-hud.dragging {
+    border-color: #fff;
+}
+
+.ks-hud.kh-no-car,
+body.hide-hud .ks-hud {
+    visibility: hidden !important;
+}
+
+/* A dark glass, like the screen of a dash-top HUD. */
+.ks-hud .kh-back {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 100%;
+    border-radius: 1.1em;
+    background-image: linear-gradient(180deg, #10151b 0%, #000000 100%);
+    border: 0.06em solid rgba(255, 255, 255, 0.35);
+}
+
+.ks-hud .kh-box {
+    transition: opacity 0.8s;
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 100%;
+}
+
+.ks-hud .kh-piece {
+    position: absolute;
+    transition: opacity 0.35s;
+}
+
+.ks-hud .kh-quiet {
+    opacity: 0;
+    transition: opacity 0.6s;
+}
+
+.ks-hud .kh-layer {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 6.6em;
+    height: 6.6em;
+}
+
+.ks-hud .kh-layer svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
+.ks-hud .kh-text {
+    position: absolute;
+    left: 0;
+    width: 100%;
+    text-align: center;
+    white-space: nowrap;
+    font-weight: 600;
+}
+
+/* ---- Clean ---------------------------------------------------------------------- */
+
+.ks-hud .kh-dash {
+    opacity: 0;
+    transition: opacity 0.12s;
+}
+
+.ks-hud .kh-dash.kh-on {
+    opacity: 1;
+    transition: opacity 0.04s;
+}
+
+.ks-hud .kh-digits {
+    font-size: 2.9em;
+    line-height: 1em;
+    letter-spacing: -0.02em;
+}
+
+.ks-hud .kh-unit {
+    font-size: 0.7em;
+    letter-spacing: 0.18em;
+    opacity: 0.75;
+}
+
+.ks-hud .kh-gear {
+    top: 0.2em;
+    font-size: 2.4em;
+    line-height: 1.2em;
+    font-weight: 500;
+}
+
+/* ---- lights, the Dash Lights way --------------------------------------------------- */
+
+.ks-hud .kh-lamp {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 1.8em;
+    height: 1.8em;
+}
+
+.ks-hud .kh-lamp svg {
+    display: block;
+    width: 1.4em;
+    height: 1.4em;
+}
+
+.ks-hud .kh-unlit,
+.ks-hud .kh-lit {
+    position: absolute;
+    left: 0.2em;
+    top: 0.2em;
+    width: 1.4em;
+    height: 1.4em;
+}
+
+.ks-hud .kh-lit,
+.ks-hud .kh-glow {
+    opacity: 0;
+    transition: opacity 0.22s;
+}
+
+.ks-hud .kh-lit.kh-on,
+.ks-hud .kh-glow.kh-on {
+    opacity: 1;
+    transition: opacity 0.09s;
+}
+
+.ks-hud .kh-glow {
+    position: absolute;
+    left: -0.4em;
+    top: -0.4em;
+    width: 2.6em;
+    height: 2.6em;
+}
+
+.ks-hud .kh-aid {
+    position: absolute;
+    width: 3.4em;
+    height: 1.8em;
+    transition: opacity 0.35s;
+}
+
+/* positions of small texts are in their own em */
+.ks-hud .kh-aid-name {
+    left: 4.64em;
+    top: 2.6em;
+    width: auto;
+    font-size: 0.42em;
+    letter-spacing: 0.05em;
+    text-align: left;
+}
+
+.ks-hud .kh-aid-level {
+    left: 2.29em;
+    top: 0.5em;
+    width: auto;
+    text-align: left;
+    font-size: 0.85em;
+}
+
+/* TC and ESC have the same light, so their name goes under the level */
+.ks-hud .kh-named .kh-aid-level {
+    top: 0.2em;
+}
+
+.ks-hud .kh-info .kh-lamp {
+    top: 0.05em;
+}
+
+.ks-hud .kh-info-value {
+    left: 2.29em;
+    top: 0.29em;
+    width: auto;
+    text-align: left;
+    font-size: 0.85em;
+}
+
+.ks-hud .kh-info-small {
+    left: 3.15em;
+    top: 1.85em;
+    width: auto;
+    text-align: left;
+    font-size: 0.62em;
+    opacity: 0.75;
+}
+
+/* ---- tires, g-forces, pedals ---------------------------------------------------- */
+
+/* The outline and the color are both placed from the same plain box, so the color sits in the middle
+   whichever way an engine measures a border. */
+.ks-hud .kh-tire {
+    position: absolute;
+    width: 1.3em;
+    height: 2em;
+}
+
+.ks-hud .kh-tire-edge {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 1.3em;
+    height: 2em;
+    box-sizing: border-box;
+    border: 0.1em solid #ffffff;
+    border-radius: 0.35em;
+}
+
+.ks-hud .kh-tire-fill {
+    position: absolute;
+    left: 0.32em;
+    top: 0.32em;
+    width: 0.66em;
+    height: 1.36em;
+    border-radius: 0.22em;
+    opacity: 0;
+    transition: opacity 0.4s;
+}
+
+.ks-hud .kh-g .kh-layer {
+    width: 3.6em;
+    height: 3.6em;
+}
+
+.ks-hud .kh-g-dot {
+    position: absolute;
+    width: 0.5em;
+    height: 0.5em;
+    border-radius: 50%;
+}
+
+.ks-hud .kh-g-value {
+    top: 6.3em;
+    font-size: 0.55em;
+    opacity: 0.7;
+}
+
+.ks-hud .kh-pedal {
+    position: absolute;
+    top: 0;
+    width: 0.32em;
+    height: 4em;
+    border-radius: 0.16em;
+}
+
+.ks-hud .kh-pedal-fill {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    width: 100%;
+    height: 0%;
+    border-radius: 0.16em;
+}
+
+/* ---- Gauges --------------------------------------------------------------------- */
+
+.ks-hud .kh-dial {
+    font-family: inherit;
+}
+
+.ks-hud .kh-dial text {
+    font-weight: 600;
+}
+
+.ks-hud .kh-needle {
+    position: absolute;
+    left: 3.24em;
+    top: 0.75em;
+    width: 0.12em;
+    height: 2.55em;
+    border-radius: 0.06em;
+    transform-origin: 50% 100%;
+}
+
+.ks-hud .kh-hub {
+    position: absolute;
+    left: 3.06em;
+    top: 3.06em;
+    width: 0.36em;
+    height: 0.36em;
+    border-radius: 50%;
+    border: 0.08em solid #ffffff;
+    background: #000000;
+}
+
+.ks-hud .kh-dial-gear {
+    top: 2.7em;
+    font-size: 1.5em;
+    line-height: 1em;
+}
+
+.ks-hud .kh-dial-digits {
+    top: 3.1em;
+    font-size: 1.3em;
+    line-height: 1em;
+}
+
+.ks-hud .kh-dial-caption {
+    top: 12.6em;
+    font-size: 0.45em;
+    letter-spacing: 0.15em;
+    opacity: 0.7;
+}
+
+.ks-hud .kh-shifting .kh-needle {
+    background-color: #ff4034 !important;
+}
+
+/* the small half dials: the same drawing, cut to its top half */
+.ks-hud .kh-small .kh-small-face,
+.ks-hud .kh-small .kh-small-face .kh-layer {
+    width: 3.6em;
+    height: 3.6em;
+}
+
+.ks-hud .kh-small .kh-needle {
+    left: 1.74em;
+    top: 0.4em;
+    width: 0.1em;
+    height: 1.4em;
+}
+
+.ks-hud .kh-small .kh-hub {
+    left: 1.63em;
+    top: 1.68em;
+    width: 0.24em;
+    height: 0.24em;
+}
+
+.ks-hud .kh-small-icon {
+    position: absolute;
+    left: 1.3em;
+    top: 1.85em;
+    width: 1em;
+    height: 1em;
+    opacity: 0.8;
+}
+
+.ks-hud .kh-small-icon svg {
+    display: block;
+    width: 1em;
+    height: 1em;
+}
+
+.ks-hud .kh-small-end {
+    top: 2.3em;
+    width: 1em;
+    font-size: 0.6em;
+}
+
+.ks-hud .kh-small.kh-warning .kh-small-icon,
+.ks-hud .kh-small.kh-warning .kh-small-end {
+    color: #ff4034;
+}
+
+.ks-hud .kh-small.kh-cold .kh-small-icon,
+.ks-hud .kh-small.kh-cold .kh-small-end {
+    color: #4a95ff;
+}
+
+/* ---- Retro ---------------------------------------------------------------------- */
+
+.ks-hud .kh-segments,
+.ks-hud .kh-digit,
+.ks-hud .kh-digit-layer,
+.ks-hud .kh-bar {
+    position: absolute;
+    left: 0;
+    top: 0;
+}
+
+.ks-hud .kh-digit-layer {
+    width: 100%;
+    height: 100%;
+}
+
+.ks-hud .kh-digit-layer svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
+.ks-hud .kh-bar {
+    width: 0.17em;
+    border-radius: 0.03em;
+}
+
+.ks-hud .kh-bar-flat {
+    top: 0.35em;
+    width: 0.22em;
+    height: 0.7em;
+}
+
+/* small texts: positions in their own em */
+.ks-hud .kh-retro-label {
+    top: 6.9em;
+    font-size: 0.5em;
+    letter-spacing: 0.2em;
+    opacity: 0.75;
+}
+
+.ks-hud .kh-retro-mark {
+    top: 6.6em;
+    width: 1.2em;
+    font-size: 0.45em;
+    opacity: 0.7;
+}
+
+.ks-hud .kh-retro-tach .kh-retro-label {
+    top: 7.4em;
+}
+
+.ks-hud .kh-retro-name {
+    top: 0.6em;
+    width: 3.8em;
+    text-align: left;
+    font-size: 0.55em;
+    letter-spacing: 0.12em;
+}

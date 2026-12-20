@@ -18,7 +18,7 @@ ROOT = Path(__file__).resolve().parent.parent
 DIST = ROOT / "dist"
 GUIDES = "KS Mods guides"
 # in the order of the front page
-MODS = ("KS_Car_Sounds", "KS_Dash_Lights", "KS_Trip_Computer", "KS_Look_Around", "KS_Parking_Brake", "KS_Auto_Cancel_Signals",
+MODS = ("KS_Car_Sounds", "KS_Dash_Lights", "KS_Trip_Computer", "KS_HUD", "KS_Look_Around", "KS_Parking_Brake", "KS_Auto_Cancel_Signals",
         "KS_Popup_Headlights", "KS_Imperial_Units", "KS_Hide_Map", "KS_Sky")
 PARTS = ("mods", "Video", "ks_car_sounds", "ks_look_around", "ks_parking_brake")
 SKIP = {"__pycache__", "log.txt", "settings.json"}

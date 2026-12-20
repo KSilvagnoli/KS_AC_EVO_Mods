@@ -11,6 +11,7 @@
 
     const NAME = "kstripcomputer";
     const GAUGES = ACEUIAppLoader.shared.get("kstripcomputer.gauges");
+    const percar = ACEUIAppLoader.shared.get("kstripcomputer.percar");
     const SAMPLE_MS = 100;
     const DRAW_MS = 500;
     const SAVE_MS = 3000;
@@ -54,7 +55,8 @@
         ["time", "Time", true, "Time on the move, in hours and minutes. Waiting at a light doesn't count."],
         ["speed", "Average speed", false, "The distance divided by the time on the move."],
         ["left", "Fuel left", false, "What is in the tank right now. For an electric car, the charge of the battery."],
-        ["used", "Fuel used", false, "What this trip burned so far."]
+        ["used", "Fuel used", false, "What this trip burned so far."],
+        ["mileage", "Mileage", true, "The car's own odometer, the one your garage shows. A car you don't own has none."]
     ];
     const SHOW_KEY = "show_";
 
@@ -76,6 +78,8 @@
         bar: { km: 0, fuel: 0 },
         bars: [],           // km per liter (or per percent) of the last half miles
         ignition: null,
+        miles: { id: "", base: 0, km: 0 },
+        rate: null,         // km per liter right now, smoothed, from the game  // the car's odometer: what the garage said, and what was driven since
         dirty: false,
         restored: false     // nothing is saved before the old trip is back
     };
@@ -110,7 +114,12 @@
             kind: (electric ? "electric" : "fuel") + "/" + Math.round(car.car_steer_lock || 0)
                 + "/" + ((car.low_frequency && car.low_frequency.max_gears) || 0),
             tank: electric ? 100 : (share > 0 ? liters / share : 0),
-            stamp: [car.display_speed_ms, car.rpm, car.fuel_liter_current_quantity, car.current_km].join("|")
+            stamp: [car.display_speed_ms, car.rpm, car.fuel_liter_current_quantity, car.current_km].join("|"),
+            id: String(car.player_car_id || ""),
+            // the game's own economy of this moment, in km per liter: 0 while nothing is burned, as when you coast
+            game: typeof car.instantaneous_km_per_fuel_liter === "number" ? car.instantaneous_km_per_fuel_liter
+                : (typeof car.km_per_fuel_liter === "number" ? car.km_per_fuel_liter : null),
+            odometer: typeof car.total_km === "number" ? car.total_km : 0
         };
     };
 
@@ -198,6 +207,14 @@
 
         trip.last = next;
         next.at = now;
+        rateNow(next);
+
+        if (next.id && trip.miles.id !== next.id) {
+            trip.miles = { id: next.id, base: next.odometer, km: 0 };
+            me.log("the car's odometer " + next.odometer + " km, current_km " + car.current_km);
+        } else if (!trip.miles.base && next.odometer > 0) {
+            trip.miles.base = next.odometer;
+        }
 
         if (!(next.tank > 0)) { return; }       // still loading, or no fuel gauge at all
 
@@ -227,6 +244,7 @@
         if (Math.abs(fuel) > MOST_FUEL_STEP || (fuel < 0 && !next.electric)) { fuel = 0; }
 
         trip.total.km += km;
+        trip.miles.km += km;
         trip.total.s += moving ? seconds : 0;
         trip.total.fuel += fuel;
         trip.recent.push([km, fuel]);
@@ -238,6 +256,19 @@
             note(km, fuel);
             trip.dirty = true;
         }
+    };
+
+    /**
+     * The car's mileage in km, or null for a car you don't own. The game keeps it in whole km and may only add to
+     * it at the end of a drive, so what was driven since is added, and the bigger of the two wins.
+     */
+    const mileage = function () {
+        const last = trip.last;
+        const miles = trip.miles;
+
+        if (!last || !miles.id || miles.id !== last.id || !(miles.base > 0 || last.odometer > 0)) { return null; }
+
+        return Math.max(last.odometer, miles.base + miles.km);
     };
 
     // ---- from numbers to text ----------------------------------------------------
@@ -279,6 +310,29 @@
         return [Math.floor(minutes / 60) + ":" + (rest < 10 ? "0" : "") + rest, "h"];
     };
 
+    const GAME_TOP_KM_PER_L = 42.5;     // 99.9 mpg
+    const RATE_EASE = 0.12;             // a second or so to settle, like a real trip computer
+
+    /**
+     * Fuel economy right now, from the game's own figure, smoothed. The tank alone can't say it: its level moves in
+     * small steps, so over a few seconds it mostly hasn't moved at all, which read as 99.9 mpg.
+     */
+    const rateNow = function (next) {
+        if (next.electric || next.game === null) { trip.rate = null; return; }
+
+        if (next.speed <= MOVING_MS) { trip.rate = 0; return; }
+
+        if (next.at - (trip.rateLogged || 0) > 60000) {
+            trip.rateLogged = next.at;
+            me.log("right now: the game says " + next.game.toFixed(2) + " km/L, smoothed " + (trip.rate || 0).toFixed(2)
+                + ", the tank over the last seconds " + (sum(1) > 0 ? (sum(0) / sum(1)).toFixed(2) : "-") + " km/L");
+        }
+
+        const value = next.game > 0 ? Math.min(GAME_TOP_KM_PER_L, next.game) : GAME_TOP_KM_PER_L;
+
+        trip.rate = trip.rate ? trip.rate + (value - trip.rate) * RATE_EASE : value;
+    };
+
     const sum = function (index) {
         return trip.recent.reduce(function (total, one) { return total + one[index]; }, 0);
     };
@@ -293,7 +347,8 @@
         const reach = each > 0 && last.tank > 0 ? Math.max(0, last.fuel / each) : null;
         const blank = function (pair) { return [NOTHING, pair[1]]; };
         const started = total.km > 0.05;
-        const rightNow = economy(nowKm, sum(1), electric);
+        const rate = trip.rate;
+        const rightNow = rate > 0 ? economy(rate, 1, false) : economy(nowKm, sum(1), electric);
 
         if (nowKm <= 0 && us() && !electric) { rightNow[0] = last.running ? "0.0" : NOTHING; }
 
@@ -306,8 +361,21 @@
             time: clock(total.s),
             speed: [started ? String(Math.round(total.km / total.s * 3600 * (us() ? KM_TO_MI : 1))) : NOTHING, us() ? "mph" : "km/h"],
             left: last.tank > 0 ? amount(last.fuel, electric) : blank(amount(0, electric)),
-            used: amount(Math.max(0, total.fuel), electric)
+            used: amount(Math.max(0, total.fuel), electric),
+            mileage: mileageText()
         };
+    };
+
+    /** 12,345.6 mi */
+    const mileageText = function () {
+        const km = mileage();
+        const unit = us() ? "mi" : "km";
+
+        if (km === null) { return [NOTHING, unit]; }
+
+        const parts = (us() ? km * KM_TO_MI : km).toFixed(1).split(".");
+
+        return [parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ",") + "." + parts[1], unit];
     };
 
     /** The same for the gauges: how far each one is, from 0 to 1. */
@@ -317,14 +385,14 @@
         const total = trip.total;
         const full = last.electric ? FULL_KM_PER_PERCENT : get("full") * KM_PER_L_PER_MPG;
         const part = function (km, fuel) { return km <= 0 ? 0 : (fuel > 0 ? Math.min(1, km / fuel / full) : 1); };
-        const now = part(sum(0), sum(1));
+        const now = trip.rate > 0 ? part(trip.rate, 1) : part(sum(0), sum(1));
         const average = total.km > 0.05 ? part(total.km, total.fuel) : null;
 
         return {
             now: now,
             average: average,
             share: last.share || 0,
-            distance: total.km * (us() ? KM_TO_MI : 1),
+            distance: (get("odometer") === "car" && mileage() !== null ? mileage() : total.km) * (us() ? KM_TO_MI : 1),
             history: trip.bars.map(function (one) { return Math.min(1, one / full); }),
             eco: last.running && now > 0 && now >= (average === null ? 0.5 : average * 1.1),
             reach: said.reach === null ? "" : (said.reach < EMPTY_KM ? "empty" : (said.reach < LOW_KM ? "low" : "")),
@@ -336,7 +404,18 @@
     // ---- settings ----------------------------------------------------------------
 
     const onPage = function (page) { return function () { return get("page") === page; }; };
-    const wanted = { sweep: null };     // set by attach: the button below needs the gauges
+    const wanted = { sweep: null, forget: null };     // set by attach: the buttons below need the gauges
+
+    /**
+     * What each car keeps for itself: where the window and the gauges are and every setting, but the units, the
+     * keys, how a trip starts and the switch for this itself, which are about you rather than the car.
+     */
+    const SHARED_KEYS = ["page", "units", "start", "toggleKey", "resetKey", "per_car"];
+    const perCarKeys = function () {
+        return (ACEUIAppLoader.settings.specs(NAME) || []).filter(function (spec) {
+            return ["toggle", "range", "choice"].indexOf(spec.type) >= 0 && SHARED_KEYS.indexOf(spec.key) < 0;
+        }).map(function (spec) { return spec.key; });
+    };
 
     const size = me.scaleSpec({ label: "Size", value: 1, min: 0.6, max: 2, step: 0.1 });
 
@@ -382,6 +461,17 @@
             key: "resetKey", type: "key", label: "Reset the trip", value: "",
             hint: "A key that starts a new trip. Click, then press a free key, for example F7."
         },
+        { key: "each_car", type: "section", label: "Each car", when: onPage("trip") },
+        {
+            key: "per_car", type: "toggle", label: "Each car its own", value: true,
+            hint: "Each car keeps where you put the window and the gauges, which numbers show and their look. A car you haven't changed yet takes the last car's."
+        },
+        {
+            key: "forget", type: "action", label: "This car", button: "Use the shared layout",
+            when: function () { return get("page") === "trip" && get("per_car") !== false; },
+            hint: "Forgets this car's own layout. It keeps what you see now until you change something, like a new car.",
+            press: function () { if (wanted.forget) { wanted.forget(); } }
+        },
         { key: "look", type: "section", label: "Window", when: onPage("window") },
         {
             key: "shape", type: "choice", label: "Shape", value: "list", options: ["list", "strip"], segmented: true,
@@ -410,6 +500,11 @@
         {
             key: "full", type: "range", label: "Dial goes up to", value: 60, min: 20, max: 150, step: 10, unit: "mpg", digits: 0,
             hint: "A full dial. Try 30 for a thirsty sports car, so the dial moves more."
+        },
+        {
+            key: "odometer", type: "choice", label: "Odometer", value: "car", options: ["car", "trip"], segmented: true,
+            labels: { car: "The car's", trip: "This trip" },
+            hint: "The car's: its own mileage, as in your garage. This trip: the distance since the trip started. A car you don't own shows the trip."
         },
         {
             key: "sweep", type: "toggle", label: "Sweep at the start", value: true,
@@ -585,6 +680,8 @@
             trip.ignition = ignition;
             sample(car, now);
 
+            if (state.percar) { state.percar.tick(car, now); }
+
             if (!state.told && trip.car) {
                 state.told = true;
                 me.log("car " + trip.car + ", fuel " + trip.last.fuel.toFixed(2) + (trip.last.electric ? " %" : " L")
@@ -618,6 +715,7 @@
         state.gauges = GAUGES.create(second, get);
         state.gaugePanel = ACEUIAppLoader.panel.attach(second, {
             hudId: me.hudId + "_gauges", storageKey: me.key("gauges.pos"), log: me.log,
+            onSaved: function (pos) { if (state.percar) { state.percar.moved(pos, "gauges"); } },
             onRightClick: function () { return ACEUIAppLoader.settings.rightClick(NAME, second); }
         });
         wanted.sweep = function () { state.gauges.sweep(Date.now()); };
@@ -627,11 +725,20 @@
             tick(state);
 
             if (get("display") !== "window" && !ACEUIAppLoader.hudHidden()) { state.gauges.frame(Date.now(), gaugeReadings); }
+        }, {
+            onSaved: function (pos) { if (state.percar) { state.percar.moved(pos); } }
         });
         state.scale = me.scale(root, { min: 0.6, max: 2, step: 0.1 });
+        state.percar = percar ? percar.make({
+            me: me, name: NAME, keys: perCarKeys(), root: root, panel: function () { return state.ui; },
+            others: [{ key: "gauges", root: second, panel: function () { return state.gaugePanel; } }]
+        }) : null;
+        wanted.forget = function () { if (state.percar && state.percar.forget()) { me.log("this car uses the shared layout again"); } };
         state.off = [
             ACEUIAppLoader.settings.onChange(NAME, function (key) {
-                if (key === "page") { return; }
+                if (state.percar) { state.percar.changed(key); }
+
+                if (key === "page" || key === "per_car") { return; }
 
                 dress(state);
                 dressGauges(state);
@@ -649,9 +756,12 @@
 
     const detach = function (state) {
         state.off.forEach(function (off) { if (typeof off === "function") { off(); } });
+        if (state.percar) { state.percar.stop(); }
+
         state.scale.stop();
         state.ui.stop();
         wanted.sweep = null;
+        wanted.forget = null;
         ACEUIAppLoader.panel.detach(state.gaugePanel);
 
         if (state.gauges.root.parentNode) { state.gauges.root.parentNode.removeChild(state.gauges.root); }

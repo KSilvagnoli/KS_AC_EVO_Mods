@@ -1,7 +1,15 @@
 {
-  "version": "1.1.0",
+  "version": "1.2.0",
   "title": "KS Trip Computer",
-  "pages": ["hud.html"],
-  "styles": ["kstripcomputer.css"],
-  "scripts": ["gauges.js", "kstripcomputer.js"]
+  "pages": [
+    "hud.html"
+  ],
+  "styles": [
+    "kstripcomputer.css"
+  ],
+  "scripts": [
+    "gauges.js",
+    "percar.js",
+    "kstripcomputer.js"
+  ]
 }

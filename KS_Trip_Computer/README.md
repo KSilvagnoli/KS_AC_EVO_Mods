@@ -1,6 +1,6 @@
 # KS Trip Computer
 
-**Version 1.1.0** for Assetto Corsa EVO 0.10. The numbers a car's trip computer shows, as a small window, as glowing gauges, or both:
+**Version 1.2.0** for Assetto Corsa EVO 0.10. The numbers a car's trip computer shows, as a small window, as glowing gauges, or both:
 
 - **Right now:** fuel economy at this moment.
 - **Average:** fuel economy of the trip.
@@ -40,6 +40,10 @@ Choose **Window, Gauges or Both** at the top of the settings. Each one can be dr
 - Switch the ignition on and everything sweeps up and back down once.
 - **Icons** is a calmer version: one slim line with icons and numbers.
 - If the dial hardly moves in your car, lower "Dial goes up to".
+
+**Mileage:** the car's own odometer, the one your garage shows, in the window and on the gauges' odometer. Switch the odometer to "This trip" for the trip instead. A car you don't own has no mileage, so it shows the trip.
+
+**Each car its own:** every car keeps where you put the window and the gauges, which numbers show and their look, such as a lower "Dial goes up to" for a thirsty car. A car you haven't changed yet takes the last car's, and the first change makes it its own. Units, keys and how a trip starts are shared.
 
 **The trip** starts at zero when you change cars, or only when you press Reset, whichever you choose. It survives menus and restarting the game.
 

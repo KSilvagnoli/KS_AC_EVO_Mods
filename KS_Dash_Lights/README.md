@@ -1,6 +1,6 @@
 # KS Dash Lights
 
-**Version 1.0.0** for Assetto Corsa EVO 0.10. The small lights of a real dashboard, in one row you can put anywhere on the screen. Faint when off, with a soft glow when on.
+**Version 1.1.0** for Assetto Corsa EVO 0.10. The small lights of a real dashboard, in one row you can put anywhere on the screen. Faint when off, with a soft glow when on.
 
 ![All the lights](preview.png)
 
@@ -42,6 +42,8 @@ Drag the row where you want it. Right-click it for the settings. Point at an opt
 **Which lights:** switch each one on or off. A light you switch on shows itself for a moment. "Light them up" shows all of them.
 
 **Look:** one line, two lines, an arc or a column. Size, brightness, glow, how much you see of a light that's off, a dark background, and real colors or all amber or white. Lights a car doesn't have are left out, such as ABS in an AE86.
+
+**Each car its own:** every car keeps where you put the lights and all their settings: which lights show, the look and the speed light. The key is shared. A car you haven't changed yet takes the last car's, and the first change makes it its own. "Use the shared layout" forgets a car's own.
 
 **Good to know**
 

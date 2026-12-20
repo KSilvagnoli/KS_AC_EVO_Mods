@@ -7,6 +7,7 @@
 (function () {
     const me = ACEUIAppLoader.app("ksdashlights");
     const icons = ACEUIAppLoader.shared.get("ksdashlights.icons");
+    const percar = ACEUIAppLoader.shared.get("ksdashlights.percar");
 
     const NAME = "ksdashlights";
     const SAMPLE_MS = 50;
@@ -329,7 +330,15 @@
             }));
     }, []);
 
-    const wanted = { test: null };      // set by attach: the button below needs the lights
+    const wanted = { test: null, forget: null };      // set by attach: the buttons below need the lights
+
+    /** What each car keeps for itself: where the lights are and every setting, but the keys and the switch for this itself. */
+    const SHARED_KEYS = ["page", "toggleKey", "per_car"];
+    const perCarKeys = function () {
+        return (ACEUIAppLoader.settings.specs(NAME) || []).filter(function (spec) {
+            return ["toggle", "range", "choice"].indexOf(spec.type) >= 0 && SHARED_KEYS.indexOf(spec.key) < 0;
+        }).map(function (spec) { return spec.key; });
+    };
 
     ACEUIAppLoader.settings.define(NAME, [
         {
@@ -375,6 +384,17 @@
         {
             key: "dark", type: "range", label: "Background", value: 0, min: 0, max: 100, step: 5, unit: "%", digits: 0,
             hint: "A dark strip behind the lights. Helps on a bright road. 0 is none."
+        },
+        { key: "look_car", type: "section", label: "Each car", when: onPage("look") },
+        {
+            key: "per_car", type: "toggle", label: "Each car its own", value: true,
+            hint: "Each car keeps where you put the lights, which ones show, their look and the speed light. A car you haven't changed yet takes the last car's."
+        },
+        {
+            key: "forget", type: "action", label: "This car", button: "Use the shared layout",
+            when: function () { return get("page") === "look" && get("per_car") !== false; },
+            hint: "Forgets this car's own layout. It keeps what you see now until you change something, like a new car.",
+            press: function () { if (wanted.forget) { wanted.forget(); } }
         },
         { key: "look_more", type: "section", label: "More", when: onPage("look") },
         {
@@ -644,6 +664,8 @@
 
         const now = read(car);
 
+        if (state.percar) { state.percar.tick(car, at); }
+
         warm(state, now, seconds);
 
         if (at - state.looked > 1000) { state.looked = at; state.carries = carries(); }
@@ -679,9 +701,16 @@
         state.box = div(root, "kd-lights");
         restore(state, at);
         arrange(state);
-        state.ui = me.panel(root, function () { tick(state); });
+        state.ui = me.panel(root, function () { tick(state); }, {
+            onSaved: function (pos) { if (state.percar) { state.percar.moved(pos); } }
+        });
         state.scale = me.scale(root, { min: 0.5, max: 3, step: 0.1 });
+        state.percar = percar ? percar.make({ me: me, name: NAME, keys: perCarKeys(), root: root, panel: function () { return state.ui; } }) : null;
         state.off = ACEUIAppLoader.settings.onChange(NAME, function (key, value) {
+            if (state.percar) { state.percar.changed(key); }
+
+            if (key === "per_car") { return; }
+
             if (key === "page" || key === "scale" || key === "check" || key === "limit" || key === "toggleKey") { return; }
 
             arrange(state);
@@ -697,12 +726,16 @@
             }
         });
         wanted.test = function () { sweep(state, Date.now(), true); };
+        wanted.forget = function () { if (state.percar && state.percar.forget()) { me.log("this car uses the shared layout again"); } };
 
         return state;
     };
 
     const detach = function (state) {
         wanted.test = null;
+        wanted.forget = null;
+
+        if (state.percar) { state.percar.stop(); }
 
         if (typeof state.off === "function") { state.off(); }
 

@@ -13,7 +13,8 @@
     const TO_DEG = 120;
     const FUEL_PARTS = 12;
     const BARS = 12;                // of the last miles
-    const DIGITS = 4;               // of the odometer, the last one is tenths
+    const DIGITS = 4;               // of the trip odometer, the last one is tenths
+    const CAR_DIGITS = 6;           // of the car's: up to 99,999.9
     const DIGIT_EM = 1.3;           // how high one is, see the stylesheet
 
     const DRAW_MS = 100;
@@ -112,12 +113,15 @@
 
         // ---- building ----------------------------------------------------------------
 
+        const digits = function () { return get("odometer") === "car" ? CAR_DIGITS : DIGITS; };
+
         const odometer = function (parent) {
             const box = div(parent, "kg-odometer");
             const rolls = [];
+            const count = digits();
 
-            for (let i = 0; i < DIGITS; i += 1) {
-                const window = div(box, i === DIGITS - 1 ? "kg-digit kg-tenths" : "kg-digit");
+            for (let i = 0; i < count; i += 1) {
+                const window = div(box, i === count - 1 ? "kg-digit kg-tenths" : "kg-digit");
                 const strip = div(window, "kg-strip");
 
                 // 0 twice, so nine can roll on to it
@@ -230,12 +234,15 @@
 
         /** The digits roll like the real thing: the tenths all the time, the others as the one before passes nine. */
         const roll = function (value) {
-            for (let i = DIGITS - 1; i >= 0; i -= 1) {
-                const place = value * 10 / Math.pow(10, DIGITS - 1 - i);
-                const digit = Math.floor(place) % 10;
-                const part = place - Math.floor(place);
-                // the last tenth of a turn of the digit before takes this one along
-                const at = i === DIGITS - 1 ? digit + part : digit + Math.max(0, part * 10 - 9);
+            const count = state.parts.rolls.length;
+
+            const tenths = Math.max(0, value) * 10;
+
+            for (let i = count - 1; i >= 0; i -= 1) {
+                const below = Math.pow(10, count - 1 - i);
+                const digit = Math.floor(tenths / below) % 10;
+                // the tenths turn all the time; a digit moves along only while every one below it turns from 9 to 0
+                const at = digit + Math.max(0, (tenths % below) - (below - 1));
                 const one = state.parts.rolls[i];
                 const text = (-at * DIGIT_EM).toFixed(2);
 
