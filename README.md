@@ -140,6 +140,8 @@ Fuel economy right now and on average, how far the tank will still take you, and
 
 A head-up display on the windshield: what you need while driving, in one small piece above the wheel, so you never have to look elsewhere. It can stand in for the game's own speedometer and tire widget.
 
+![KS HUD switching on, pulling through the gears with the shift light and ABS, then Gauges and Retro](images/hud.gif)
+
 ![KS HUD in its three styles: Clean, Gauges and Retro](images/hud_styles.png)
 
 - **Three styles:** Clean, like the HUD in a real car. Gauges, thin analog dials with amber needles. Retro, the glowing digital dash of the 80s.
