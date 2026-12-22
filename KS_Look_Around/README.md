@@ -1,6 +1,6 @@
 # KS Look Around
 
-**Version 1.0.1** for Assetto Corsa EVO 0.10. Turn your head with the mouse while you drive.
+**Version 1.0.2** for Assetto Corsa EVO 0.10. Turn your head with the mouse while you drive.
 
 - **Hold the right mouse button** and move the mouse to look around.
 - **Let go** and the view stays where you left it.
@@ -45,6 +45,8 @@ The game finds the plug-in through one value in the registry of your user accoun
 The source of the plug-in is in `source`, with the line to build it.
 
 **If the view doesn't turn:** look in `log.txt` in the mod's folder. It says whether the game loaded the plug-in and what the mouse did. If the view turns much faster or slower than you want even at the end of the slider, check the TrackIR sensitivity in the game's settings.
+
+**If the game won't start after you pasted the line:** clear the Launch Options and the game starts as usual. Then check that the folder is in `Saved Games\ACE`, that Python comes from python.org and not the Microsoft Store, and run `Install.bat` again for a new line.
 
 **Real TrackIR hardware:** don't use this mod together with it. While the mod runs, the game listens to the mod's plug-in instead.
 

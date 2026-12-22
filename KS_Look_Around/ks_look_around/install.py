@@ -62,17 +62,44 @@ def add_page() -> bool:
     return True
 
 
+def same_folder(a: Path, b: Path) -> bool:
+    return os.path.normcase(str(a.resolve())) == os.path.normcase(str(b.resolve()))
+
+
+def check_place() -> None:
+    """The line for Steam holds this folder's path. Run from the zip or from Downloads, it would point at a
+    folder that is gone once the mod is moved, and Steam could not start the game at all."""
+    if not same_folder(HERE.parent, GAME):
+        raise RuntimeError(
+            f"this folder is in the wrong place:\n  {HERE}\n\n"
+            f"Move the folder ks_look_around into\n  {GAME}\n"
+            "then run Install.bat again from there. Nothing was changed."
+        )
+
+
+def check_python() -> Path:
+    """Steam can't always start the Python from the Microsoft Store: its pythonw.exe is only a link that
+    Windows opens for apps. A line pointing there can keep the game from starting."""
+    python = Path(sys.executable).with_name("pythonw.exe")
+    if "windowsapps" in (sys.executable + str(python)).lower():
+        raise RuntimeError(
+            "this is the Python from the Microsoft Store, and Steam can't always start it.\n"
+            "Install Python from https://www.python.org/downloads/ (tick \"Add python.exe to PATH\"),\n"
+            "then run Install.bat again. Nothing was changed."
+        )
+    if not python.is_file():
+        raise RuntimeError(f"pythonw.exe is missing beside {sys.executable}")
+    return python
+
+
 def install() -> None:
-    if HERE.parent != GAME:
-        print(f"Note: this folder belongs in {GAME}\n")
+    check_place()
+    python = None if CAR_SOUNDS.is_file() else check_python()  # checked before anything is changed
     print("Side menu page: " + ("added" if add_page() else "skipped, the ACE UI App Loader is not installed"))
     spread_launcher()
     if CAR_SOUNDS.is_file():
         print("\nKS Car Sounds is installed. The line you gave Steam for it now starts KS Look Around too, so you are done.")
         return
-    python = Path(sys.executable).with_name("pythonw.exe")
-    if not python.is_file():
-        raise RuntimeError(f"pythonw.exe is missing beside {sys.executable}")
     line = f'"{python}" "{HERE / "with_game.py"}" %command%'
     copy_line(line)
     print("\nLast step, once only. This line is already copied:\n\n" + line)

@@ -1,5 +1,5 @@
 {
-  "version": "1.0.1",
+  "version": "1.0.2",
   "title": "KS Look Around",
   "pages": ["hud.html"],
   "scripts": ["kslookaround.js"]
